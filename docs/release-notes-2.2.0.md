@@ -34,10 +34,10 @@
 
 | 文件 | 大小 | 运行环境 |
 |---|---:|---|
-| `ClickShow-Setup-2.2.0.exe` | 65,860,022 字节 | 自带 .NET 运行时 |
-| `ClickShowPlusPlus-Portable-2.2.0.zip` | 66,458,655 字节 | 解压即用 |
-| `ClickShow-Setup-2.2.0-lite.exe` | 2,262,377 字节 | 需要 .NET 8 桌面运行时（x64） |
-| `ClickShowPlusPlus-Portable-2.2.0-lite.zip` | 174,109 字节 | 同上 |
+| `ClickShow-Setup-2.2.0.exe` | 约 62.8 MB | 自带 .NET 运行时 |
+| `ClickShowPlusPlus-Portable-2.2.0.zip` | 约 63.4 MB | 解压即用 |
+| `ClickShow-Setup-2.2.0-lite.exe` | 约 2.2 MB | 需要 .NET 8 桌面运行时（x64） |
+| `ClickShowPlusPlus-Portable-2.2.0-lite.zip` | 约 0.17 MB | 同上 |
 
 安装器支持自定义路径、磁盘根目录保护、可选桌面/开始菜单快捷方式、覆盖安装保留配置，并在安装前检测正在运行的 ClickShow。
 

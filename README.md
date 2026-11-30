@@ -1,4 +1,4 @@
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 简体中文 | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
@@ -8,7 +8,10 @@
 
 ![波纹效果演示](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![设置界面](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="浅色主题">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="深色主题">
+</p>
 
 ## 功能
 
@@ -16,7 +19,6 @@
 - 五键（左/中/右/X1/X2）独立颜色与启用开关，支持取色器和十六进制精调；
 - **8 套颜色预设主题**：经典默认 / 霓虹夜行 / 糖果 / 海洋 / 夕阳 / 森林 / 莓果 / 马卡龙，一键应用；
 
-![主题预设色卡](docs/theme-presets.png)
 - **动画时长** 200–600ms 可调；
 - **5 种扩散样式**：匀速 / 减速（自然）/ 强减速（水波）/ 轻微回弹 / 弹性波动；
 - 双底色预览区：浅色/深色场景即时试玩效果。
@@ -36,8 +38,8 @@
 
 ### 托盘
 - 左键点击托盘图标打开设置；
-- 右键菜单：打开设置 / 暂停波纹 / 退出；
-- 暂停状态即时生效，恢复后不影响任何配置。
+- 右键菜单：打开设置 / 显示波纹 / 鼠标浮标 / 退出；
+- 波纹和鼠标浮标可即时启停，不会改动外观配置。
 
 ## 系统要求
 
@@ -45,15 +47,15 @@ Windows 10 1809+ 或 Windows 11（x64）。自包含运行时，**无需安装 .
 
 ## 安装
 
-**先选版本**：`ClickShow-Setup-2.1.8.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.1.8-lite.exe` 只有约 2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
+**先选版本**：`ClickShow-Setup-2.2.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.2.0-lite.exe` 只有约 2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
 
-便携包同样分两种：`ClickShowPlusPlus-Portable-2.1.8.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.1.8-lite.zip`（精简，约 0.6MB，同样需要桌面运行时）。
+便携包同样分两种：`ClickShowPlusPlus-Portable-2.2.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.2.0-lite.zip`（精简，约 0.17MB，同样需要桌面运行时）。
 
-1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.1.8.exe；
+1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.2.0.exe；
 2. 运行安装向导：支持自定义安装路径（选择磁盘根目录时会自动套一层文件夹），桌面与开始菜单快捷方式可选；
 3. 若旧版本正在运行，安装器会提示关闭后继续。
 
-便携版：下载 ClickShowPlusPlus-Portable-2.1.8.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
+便携版：下载 ClickShowPlusPlus-Portable-2.2.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
 
 ## 从 1.x 升级
 
@@ -76,6 +78,13 @@ dotnet publish ClickShow\ClickShow.csproj -c Release -r win-x64 --self-contained
 - **卸载后自启动失效项？** 卸载器会自动清理开机自启注册表项。
 
 ## 更新历史
+
+### 2.2.0（2026-11）
+- 全界面按 Windows 11 Fluent Design / Mica 重构，顶栏、导航与内容区使用统一材质；
+- 重做分段选择、开关、滑条、颜色卡片、主题预设和托盘菜单；
+- 调色器重新设计，并补齐键盘操作、透明度预览和错误状态；
+- 全量检查 10 种界面语言与窗口缩放，修复长文案裁切和小窗口布局；
+- 窗口启用 Per-Monitor V2 DPI 感知，完善深浅色与高 DPI 显示效果。
 
 ### 2.1.8（2026-11）
 - 窗口改为系统圆角并加 1px 细描边，和内部卡片圆角统一；

@@ -107,4 +107,15 @@
     <sys:String x:Key="updateVerifyFailed">ダウンロードの検証に失敗しました。再試行してください</sys:String>
     <sys:String x:Key="showRipples">波紋を表示</sys:String>
     <sys:String x:Key="alphaLabel">不透明度</sys:String>
+    <sys:String x:Key="minimizeButton">最小化</sys:String>
+    <sys:String x:Key="maximizeButton">最大化</sys:String>
+    <sys:String x:Key="restoreButton">元に戻す</sys:String>
+    <sys:String x:Key="closeToTrayHint">ウィンドウを閉じて通知領域で実行を続けます。終了するには通知領域のメニューを使用してください。</sys:String>
+    <sys:String x:Key="processEmpty">追加されたアプリはありません</sys:String>
+    <sys:String x:Key="processEmptyInput">プロセス名を入力してください（例: chrome.exe）</sys:String>
+    <sys:String x:Key="processDuplicate">このプロセスは既にサイレント一覧にあります</sys:String>
+    <sys:String x:Key="invalidHex">6 桁または 8 桁の 16 進色を入力してください（例: #FF8EE3EF）</sys:String>
+    <sys:String x:Key="exeFileFilter">プログラム (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">ClickShow 設定 (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">ClickShow 設定 (*.json)|*.json|旧形式の設定 (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

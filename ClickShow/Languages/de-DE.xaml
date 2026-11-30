@@ -30,7 +30,7 @@
     <sys:String x:Key="colorLabel">Farbe</sys:String>
     <sys:String x:Key="secSilence">Stumm</sys:String>
     <sys:String x:Key="enableSilence">Stumm aktiv</sys:String>
-    <sys:String x:Key="silenceMasterHint">Hauptschalter: aus, sind die Optionen unten inaktiv</sys:String>
+    <sys:String x:Key="silenceMasterHint">Wenn der Hauptschalter aus ist, sind die Optionen unten inaktiv</sys:String>
     <sys:String x:Key="fullscreenHide">Vollbild ausblenden</sys:String>
     <sys:String x:Key="fullscreenHideHint">Kein Effekt, wenn das Vordergrundfenster den Bildschirm füllt</sys:String>
     <sys:String x:Key="processSilence">Stumm pro Programm</sys:String>
@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">Wellen anzeigen</sys:String>
     <sys:String x:Key="updateVerifyFailed">Prüfsumme falsch; Datei gelöscht. Bitte erneut versuchen.</sys:String>
     <sys:String x:Key="cancelButton">Abbrechen</sys:String>
+    <sys:String x:Key="minimizeButton">Minimieren</sys:String>
+    <sys:String x:Key="maximizeButton">Maximieren</sys:String>
+    <sys:String x:Key="restoreButton">Wiederherstellen</sys:String>
+    <sys:String x:Key="closeToTrayHint">Fenster schließen und im Infobereich weiter ausführen. Zum Beenden das Infobereichsmenü verwenden.</sys:String>
+    <sys:String x:Key="processEmpty">Noch keine Programme hinzugefügt</sys:String>
+    <sys:String x:Key="processEmptyInput">Prozessnamen eingeben, z. B. chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">Dieser Prozess ist bereits in der Stilleliste</sys:String>
+    <sys:String x:Key="invalidHex">Eine 6- oder 8-stellige Hex-Farbe eingeben, z. B. #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">Programme (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">ClickShow-Konfiguration (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">ClickShow-Konfiguration (*.json)|*.json|Alte Konfiguration (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

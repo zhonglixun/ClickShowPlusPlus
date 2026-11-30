@@ -1,12 +1,15 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | **Deutsch** | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 Mausklick-Wellen-Tool für Windows. Jeder Links-, Mittel-, Rechts-, X1- und X2-Klick entfaltet eine farbige Welle direkt am Cursor.
 
 ![Wellen-Demo](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![Einstellungen](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="Helles Design">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="Dunkles Design">
+</p>
 
 > Moderne Neufassung von [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (basierend auf 1.4.1). Dank an den Originalautor. Oberfläche und Funktionen vollständig neu geschrieben; nur Windows 10/11.
 
@@ -16,7 +19,6 @@ Mausklick-Wellen-Tool für Windows. Jeder Links-, Mittel-, Rechts-, X1- und X2-K
 - Farbe und Ein/Aus unabhängig für alle fünf Tasten (Links/Mitte/Rechts/X1/X2), mit Farbwähler und Hex-Eingabe;
 - **8 Farbthemen**: Klassik / Neon-Nacht / Bonbon / Ozean / Sonnenuntergang / Wald / Beere / Macaron — mit einem Klick;
 
-![Farbthemen](docs/theme-presets.png)
 
 - **Wellengröße** einstellbar über 200–600 ms;
 - **5 Ausbreitungsstile**: linear / abbremsen (natürlich) / stark abbremsen (Wasser) / leicht überschwingen / elastisch;
@@ -37,8 +39,8 @@ Kreisförmiger Indikator, der dem Cursor folgt; Größe und Farbe einstellbar, e
 
 ### Taskleiste
 - Linksklick auf das Symbol öffnet die Einstellungen;
-- Kontextmenü: Einstellungen öffnen / Welle pausieren / Beenden;
-- Die Pause wirkt sofort und stellt sich sauber wieder her.
+- Kontextmenü: Einstellungen öffnen / Wellen anzeigen / Mauszeigerpunkt / Beenden;
+- Wellen und Mauszeigerpunkt lassen sich sofort ein- und ausschalten, ohne ihre Einstellungen zu ändern.
 
 ## Systemanforderungen
 
@@ -46,15 +48,15 @@ Windows 10 1809+ oder Windows 11 (x64). Laufzeit integriert — **keine .NET-Ins
 
 ## Installation
 
-**Version wählen**: `ClickShow-Setup-2.1.8.exe` enthält die .NET-Laufzeit (~63 MB) und läuft unter jedem Windows 10/11; `ClickShow-Setup-2.1.8-lite.exe` ist nur ~2 MB groß, **benötigt aber die .NET 8 Desktop Runtime (x64)** – ohne sie startet die App nicht (das Setup erkennt das und bietet den Download an). Im Zweifel die vollständige Version nehmen.
+**Version wählen**: `ClickShow-Setup-2.2.0.exe` enthält die .NET-Laufzeit (~63 MB) und läuft unter jedem Windows 10/11; `ClickShow-Setup-2.2.0-lite.exe` ist nur ~2 MB groß, **benötigt aber die .NET 8 Desktop Runtime (x64)** – ohne sie startet die App nicht (das Setup erkennt das und bietet den Download an). Im Zweifel die vollständige Version nehmen.
 
-Portable gibt es ebenfalls in zwei Varianten: `ClickShowPlusPlus-Portable-2.1.8.zip` (vollständig, ~63 MB) und `ClickShowPlusPlus-Portable-2.1.8-lite.zip` (Lite, ~0,6 MB, gleiche Voraussetzung).
+Portable gibt es ebenfalls in zwei Varianten: `ClickShowPlusPlus-Portable-2.2.0.zip` (vollständig, ~63 MB) und `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (Lite, ~0,17 MB, gleiche Voraussetzung).
 
-1. ClickShow-Setup-2.1.8.exe von der Releases-Seite dieses Repositories herunterladen;
+1. ClickShow-Setup-2.2.0.exe von der Releases-Seite dieses Repositories herunterladen;
 2. Assistent ausführen: benutzerdefinierter Installationspfad unterstützt (Wahl eines Laufwerksstammverzeichnisses ergänzt automatisch einen Ordner); Desktop- und Startmenü-Verknüpfungen optional;
 3. Läuft eine ältere Version, bittet das Setup sie zu schließen.
 
-Portable Version: ClickShowPlusPlus-Portable-2.1.8.zip herunterladen, entpacken und starten — keine Installation; Einstellungen liegen in %APPDATA%/ClickShow.
+Portable Version: ClickShowPlusPlus-Portable-2.2.0.zip herunterladen, entpacken und starten — keine Installation; Einstellungen liegen in %APPDATA%/ClickShow.
 
 ## Upgrade von 1.x
 
@@ -77,6 +79,13 @@ Installer: `installer/ClickShow.iss` mit [Inno Setup 6](https://jrsoftware.org/i
 - **Autostart-Eintrag nach der Deinstallation defekt?** Der Deinstaller räumt den Registrierungseintrag automatisch auf.
 
 ## Versionshistorie
+
+### 2.2.0 (2026-11)
+- Einstellungs-UI nach Windows 11 Fluent Design / Mica neu aufgebaut; Titelleiste, Navigation und Inhalt bilden eine durchgehende Oberfläche.
+- Segmentauswahl, Schalter, Schieberegler, Farbzeilen, Designvorlagen und Tray-Menü neu gestaltet.
+- Farbwähler mit Tastaturbedienung, Transparenzvorschau und klarer Validierung neu umgesetzt.
+- Alle 10 UI-Sprachen und responsive Layouts geprüft; abgeschnittene Texte beseitigt.
+- Per-Monitor-V2-DPI-Unterstützung sowie helles/dunkles Rendering verbessert.
 
 ### 2.1.8 (2026-11)
 - Abgerundete Fensterecken mit 1-px-Rahmen, passend zu den Karten;

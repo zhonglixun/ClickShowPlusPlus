@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 
@@ -57,7 +56,7 @@ namespace ClickShow.MouseHook
                 HandleToHook = NativeMethods.SetWindowsHookEx(
                     HookType,
                     HookCallback,
-                    GetHookModuleHandle(),
+                    IntPtr.Zero,
                     0);
 
                 // Were we able to sucessfully start hook?  
@@ -120,22 +119,5 @@ namespace ClickShow.MouseHook
             Start();
         }
 
-        // 低级钩子不需要模块句柄；单文件发布下 GetHINSTANCE 返回无效值，
-        // 会导致 SetWindowsHookEx 静默失败（波纹/浮标全部失效）
-        private IntPtr GetHookModuleHandle()
-        {
-            if (HookType == HookType.WH_MOUSE_LL)
-            {
-                return IntPtr.Zero;
-            }
-            try
-            {
-                return Marshal.GetHINSTANCE(Assembly.GetExecutingAssembly().GetModules()[0]);
-            }
-            catch
-            {
-                return IntPtr.Zero;
-            }
-        }
     }
 }

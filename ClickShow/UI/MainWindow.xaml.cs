@@ -12,7 +12,9 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -54,7 +56,11 @@ namespace ClickShow
         private volatile bool _captureArmed;
         private CaptureOverlay _captureOverlay;
         private bool _trayPauseRipples;
-        private System.Windows.Forms.ToolStripMenuItem _pauseMenuItem;
+        private System.Windows.Controls.MenuItem _openSettingsMenuItem;
+        private System.Windows.Controls.MenuItem _pauseMenuItem;
+        private System.Windows.Controls.MenuItem _hoverDotMenuItem;
+        private System.Windows.Controls.MenuItem _exitMenuItem;
+        private System.Windows.Controls.ContextMenu _trayMenu;
         private Version _updateAvailable;
         private string _updateUrl;
         private string _updateAssetUrl;
@@ -96,6 +102,7 @@ namespace ClickShow
         private AppSetting _setting;
         private AppearanceSetting _editing;
         private string _editingKey = "Light";
+        private string _currentSectionKey = "Appearance";
         private ObservableCollection<string> _processList = new ObservableCollection<string>();
         private bool _autoStart;
 
@@ -109,8 +116,26 @@ namespace ClickShow
         public AppearanceSetting Editing
         {
             get => _editing;
-            private set { _editing = value; OnPropertyChanged(nameof(Editing)); }
+            private set
+            {
+                _editing = value;
+                OnPropertyChanged(nameof(Editing));
+                OnPropertyChanged(nameof(HoverDotSidebarLabel));
+                OnPropertyChanged(nameof(EditingProfileLabel));
+                OnPropertyChanged(nameof(EditingProfileShortLabel));
+            }
         }
+
+        public string CurrentSectionLabel =>
+            _currentSectionKey == "Silence" ? L("secSilence")
+            : _currentSectionKey == "General" ? L("secGeneral")
+            : L("navAppearance");
+
+        public string HoverDotSidebarLabel => L("secHoverDot");
+
+        public string EditingProfileLabel => L("editingLabel");
+
+        public string EditingProfileShortLabel => _editingKey == "Dark" ? L("editDark") : L("editLight");
 
         public ObservableCollection<string> ProcessList
         {
@@ -134,8 +159,8 @@ namespace ClickShow
         {
             InitializeComponent();
             // 自绘标题栏后窗口要能真正最大化，这里只限制初始尺寸，不再限制最大尺寸
-            Height = Math.Min(820, SystemParameters.WorkArea.Height - 60);
-            Width = Math.Min(980, SystemParameters.WorkArea.Width - 60);
+            Height = Math.Min(800, SystemParameters.WorkArea.Height - 60);
+            Width = Math.Min(1120, SystemParameters.WorkArea.Width - 60);
             DataContext = this;
             SourceInitialized += OnSourceInitialized;
             Closing += OnClosing;
@@ -156,11 +181,11 @@ namespace ClickShow
         public void StartBackend()
         {
             LoadSetting();
+            ApplyStoredWindowSize();
             LoadAutoStartStatus();
             var version = Assembly.GetExecutingAssembly().GetName().Version;
-            Title = $"ClickShow++ {L("settingsTitle")} {version.ToString(3)}";
+            RefreshLocalizedChrome();
             VersionText.Text = $"v{version.ToString(3)}";
-            VersionPill.Text = "ClickShow++ " + version.ToString(3);
             SidebarVersion.Text = "v" + version.ToString(3);
             ApplyUpdateTexts();
             ApplySettings();
@@ -182,17 +207,73 @@ namespace ClickShow
             });
         }
 
+        /// <summary>有有效历史尺寸时恢复；首次运行才使用适合当前工作区的默认大小。</summary>
+        private void ApplyStoredWindowSize()
+        {
+            var work = SystemParameters.WorkArea;
+            var defaultWidth = Math.Min(1120, Math.Max(MinWidth, work.Width - 60));
+            var defaultHeight = Math.Min(800, Math.Max(MinHeight, work.Height - 60));
+            var hasSavedWidth = Setting.WindowWidth > 0;
+            var hasSavedHeight = Setting.WindowHeight > 0;
+
+            Width = hasSavedWidth
+                ? Math.Min(Math.Max(Setting.WindowWidth, MinWidth), work.Width)
+                : defaultWidth;
+            Height = hasSavedHeight
+                ? Math.Min(Math.Max(Setting.WindowHeight, MinHeight), work.Height)
+                : defaultHeight;
+        }
+
+        private void CaptureWindowSize()
+        {
+            if (Setting == null || !IsLoaded || ActualWidth <= 0 || ActualHeight <= 0)
+            {
+                return;
+            }
+
+            var bounds = WindowState == WindowState.Normal
+                ? new Rect(Left, Top, ActualWidth, ActualHeight)
+                : RestoreBounds;
+            if (bounds.Width < MinWidth || bounds.Height < MinHeight)
+            {
+                return;
+            }
+
+            Setting.WindowWidth = bounds.Width;
+            Setting.WindowHeight = bounds.Height;
+        }
+
         private void OnSourceInitialized(object sender, EventArgs e)
         {
             if (PresentationSource.FromVisual(this) is HwndSource source)
             {
                 source.AddHook(WndProc);
+                source.CompositionTarget.BackgroundColor = Colors.Transparent;
             }
             ApplyTitleBarTheme();
             ThemeWatcher.ThemeChanged += OnSystemThemeChanged;
         }
 
+        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+        {
+            base.OnDpiChanged(oldDpi, newDpi);
+            // 跨显示器后重新应用 Mica/圆角，WPF 内容本身按 DIP 自动重排。
+            Dispatcher.BeginInvoke(new Action(ApplyTitleBarTheme));
+        }
+
         private const int WM_GETMINMAXINFO = 0x0024;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NATIVE_RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out NATIVE_RECT rect);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MI_RECT
@@ -271,8 +352,14 @@ namespace ClickShow
 
         private void ApplyTitleBarTheme()
         {
-            DwmHelper.ApplyDarkTitleBar(this, !ThemeWatcher.IsLightTheme);
+            var dark = !ThemeWatcher.IsLightTheme;
+            DwmHelper.ApplyDarkTitleBar(this, dark);
             DwmHelper.ApplyRoundedCorners(this);
+            var mica = DwmHelper.TryApplyMica(this, dark);
+            if (MicaFallback != null)
+            {
+                MicaFallback.Visibility = mica ? Visibility.Collapsed : Visibility.Visible;
+            }
         }
 
         private void LoadSetting()
@@ -328,6 +415,9 @@ namespace ClickShow
             _suppressRadioEvents = false;
 
             ProcessList = new ObservableCollection<string>(Setting.SilentProcesses);
+            _editingKey = TargetEditingKeyForMode();
+            EditLightRadio.IsChecked = _editingKey == "Light";
+            EditDarkRadio.IsChecked = _editingKey == "Dark";
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
             SyncAllHexBoxes();
             SetEasingSelection();
@@ -355,10 +445,65 @@ namespace ClickShow
             }
             Setting.Language = code;
             App.ApplyLanguage(code);
+            RefreshLocalizedChrome();
+            OnPropertyChanged(nameof(CurrentSectionLabel));
+            OnPropertyChanged(nameof(HoverDotSidebarLabel));
+            OnPropertyChanged(nameof(EditingProfileLabel));
+            OnPropertyChanged(nameof(EditingProfileShortLabel));
+            RefreshTransientLocalizedTexts();
             SetEasingSelection();
             SetPresetSelection();
             ApplyUpdateTexts();
             SaveSettings();
+        }
+
+        /// <summary>刷新由代码即时生成、不会随 DynamicResource 自动更新的错误提示。</summary>
+        private void RefreshTransientLocalizedTexts()
+        {
+            if (HexError != null && HexError.Visibility == Visibility.Visible)
+            {
+                HexError.Text = L("invalidHex");
+            }
+            foreach (var box in new[] { HexLeft, HexMiddle, HexRight, HexX1, HexX2, HexDot })
+            {
+                if (box?.ToolTip is string)
+                {
+                    box.ToolTip = L("invalidHex");
+                }
+            }
+
+            if (ProcessMessage != null)
+            {
+                ProcessMessage.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        /// <summary>语言切换后同步窗口标题与托盘菜单这些非绑定文案。</summary>
+        private void RefreshLocalizedChrome()
+        {
+            var version = Assembly.GetExecutingAssembly().GetName().Version;
+            Title = $"ClickShow++ {L("settingsTitle")} {version.ToString(3)}";
+
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.BalloonTipText = "ClickShow++\n" + L("trayBalloon");
+            }
+            if (_openSettingsMenuItem != null)
+            {
+                _openSettingsMenuItem.Header = L("trayOpenSettings");
+            }
+            if (_pauseMenuItem != null)
+            {
+                _pauseMenuItem.Header = L("showRipples");
+            }
+            if (_hoverDotMenuItem != null)
+            {
+                _hoverDotMenuItem.Header = L("secHoverDot");
+            }
+            if (_exitMenuItem != null)
+            {
+                _exitMenuItem.Header = L("trayExit");
+            }
         }
 
         private void SetEasingSelection()
@@ -469,8 +614,43 @@ namespace ClickShow
                 return;
             }
             Setting.ProfileMode = (ProfileMode)Enum.Parse(typeof(ProfileMode), (string)((RadioButton)sender).Tag);
+            AlignEditingToMode();
             ApplySettings();
             SaveSettings();
+        }
+
+        private string TargetEditingKeyForMode()
+        {
+            if (Setting.ProfileMode == ProfileMode.Light)
+            {
+                return "Light";
+            }
+            if (Setting.ProfileMode == ProfileMode.Dark)
+            {
+                return "Dark";
+            }
+            return ThemeWatcher.IsLightTheme ? "Light" : "Dark";
+        }
+
+        private void AlignEditingToMode()
+        {
+            if (Setting == null)
+            {
+                return;
+            }
+            var target = TargetEditingKeyForMode();
+            if (_editingKey == target)
+            {
+                return;
+            }
+            if (target == "Dark")
+            {
+                EditDarkRadio.IsChecked = true;
+            }
+            else
+            {
+                EditLightRadio.IsChecked = true;
+            }
         }
 
         private void EditRadio_Checked(object sender, RoutedEventArgs e)
@@ -481,6 +661,7 @@ namespace ClickShow
             }
             _editingKey = (string)((RadioButton)sender).Tag;
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
+            OnPropertyChanged(nameof(HoverDotSidebarLabel));
             SyncAllHexBoxes();
             SetEasingSelection();
             SetPresetSelection();
@@ -594,7 +775,10 @@ namespace ClickShow
             }
 
             e.Handled = true;
-            if (Editing == null || !Editing.MouseButtonSettings.TryGetValue(button, out var bs) || !bs.IsEnabled)
+            if (Editing == null
+                || !Editing.EnableClickCircle
+                || !Editing.MouseButtonSettings.TryGetValue(button, out var bs)
+                || !bs.IsEnabled)
             {
                 return;
             }
@@ -664,6 +848,8 @@ namespace ClickShow
             if (buttonSetting != null)
             {
                 buttonSetting.Color = argb;
+                Editing.RipplePreset = "Custom";
+                SetPresetSelection();
             }
             else
             {
@@ -697,13 +883,22 @@ namespace ClickShow
             var text = box.Text.Trim();
             if (IsValidHexColor(text))
             {
+                HideHexError();
                 SetColorByKey((string)box.Tag, NormalizeHex(text));
             }
         }
 
         private void HexBox_LostFocus(object sender, RoutedEventArgs e)
         {
-            SyncHexBox((TextBox)sender);
+            var box = (TextBox)sender;
+            if (IsValidHexColor(box.Text.Trim()))
+            {
+                SyncHexBox(box);
+            }
+            else
+            {
+                ShowHexError(box);
+            }
         }
 
         private void HexBox_KeyDown(object sender, KeyEventArgs e)
@@ -713,7 +908,15 @@ namespace ClickShow
                 return;
             }
             e.Handled = true;
-            SyncHexBox((TextBox)sender);
+            var box = (TextBox)sender;
+            if (IsValidHexColor(box.Text.Trim()))
+            {
+                SyncHexBox(box);
+            }
+            else
+            {
+                ShowHexError(box);
+            }
         }
 
         private void SyncHexBox(TextBox box)
@@ -726,9 +929,38 @@ namespace ClickShow
 
         private void SyncAllHexBoxes()
         {
+            HideHexError();
             foreach (var box in new[] { HexLeft, HexMiddle, HexRight, HexX1, HexX2, HexDot })
             {
                 SyncHexBox(box);
+            }
+        }
+
+        private void ShowHexError(TextBox box)
+        {
+            if (HexError != null)
+            {
+                HexError.Text = L("invalidHex");
+                HexError.Visibility = Visibility.Visible;
+            }
+            box.BorderBrush = (Brush)FindResource("Danger");
+            box.ToolTip = L("invalidHex");
+        }
+
+        private void HideHexError()
+        {
+            if (HexError != null)
+            {
+                HexError.Visibility = Visibility.Collapsed;
+            }
+            foreach (var box in new[] { HexLeft, HexMiddle, HexRight, HexX1, HexX2, HexDot })
+            {
+                if (box == null)
+                {
+                    continue;
+                }
+                box.ClearValue(System.Windows.Controls.Control.BorderBrushProperty);
+                box.ClearValue(FrameworkElement.ToolTipProperty);
             }
         }
 
@@ -782,6 +1014,7 @@ namespace ClickShow
                 bs.Color = value;
                 // 手动改色后不再匹配预设
                 Editing.RipplePreset = "Custom";
+                SetPresetSelection();
             }
         }
 
@@ -793,6 +1026,15 @@ namespace ClickShow
 
         private void MouseHookOnMouseDown(object sender, MouseEventArgs e)
         {
+            if (_trayMenu?.IsOpen == true)
+            {
+                if (!IsPointInsideTrayMenu(e.Location))
+                {
+                    _ = Dispatcher.InvokeAsync(() => _trayMenu.IsOpen = false);
+                }
+                return;
+            }
+
             if (_captureArmed)
             {
                 return;
@@ -821,6 +1063,10 @@ namespace ClickShow
 
         private void MouseHookOnMouseUp(object sender, MouseEventArgs e)
         {
+            if (_trayMenu?.IsOpen == true)
+            {
+                return;
+            }
             if (_captureArmed)
             {
                 return;
@@ -847,6 +1093,22 @@ namespace ClickShow
             {
                 Dispatcher.InvokeAsync(() => { ShowIndicator(e.Button, point, false); });
             }
+        }
+
+        private bool IsPointInsideTrayMenu(Point screenPoint)
+        {
+            if (_trayMenu == null || PresentationSource.FromVisual(_trayMenu) is not HwndSource source)
+            {
+                return false;
+            }
+            if (!GetWindowRect(source.Handle, out var rect))
+            {
+                return false;
+            }
+            return screenPoint.X >= rect.Left
+                   && screenPoint.X <= rect.Right
+                   && screenPoint.Y >= rect.Top
+                   && screenPoint.Y <= rect.Bottom;
         }
 
         private void MouseHookOnMouseMove(object sender, MouseEventArgs e)
@@ -879,12 +1141,13 @@ namespace ClickShow
 
         #region 指定程序静默
 
-        private void AddProcess(string name)
+        private bool AddProcess(string name)
         {
             name = (name ?? "").Trim().ToLowerInvariant();
             if (name.Length == 0)
             {
-                return;
+                ShowProcessMessage(L("processEmptyInput"));
+                return false;
             }
             if (!name.EndsWith(".exe"))
             {
@@ -892,25 +1155,52 @@ namespace ClickShow
             }
             if (Setting.SilentProcesses.Contains(name))
             {
-                return;
+                ShowProcessMessage(L("processDuplicate"));
+                return false;
             }
             Setting.SilentProcesses.Add(name);
             ProcessList.Add(name);
             SaveSettings();
+            if (ProcessMessage != null)
+            {
+                ProcessMessage.Visibility = Visibility.Collapsed;
+            }
+            return true;
         }
 
         private void AddProcess_Click(object sender, RoutedEventArgs e)
         {
-            AddProcess(AddProcessBox.Text);
-            AddProcessBox.Text = "";
+            if (AddProcess(AddProcessBox.Text))
+            {
+                AddProcessBox.Text = "";
+            }
         }
 
         private void AddProcessBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                AddProcess(AddProcessBox.Text);
-                AddProcessBox.Text = "";
+                if (AddProcess(AddProcessBox.Text))
+                {
+                    AddProcessBox.Text = "";
+                }
+            }
+        }
+
+        private void AddProcessBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (ProcessMessage != null)
+            {
+                ProcessMessage.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void ShowProcessMessage(string message)
+        {
+            if (ProcessMessage != null)
+            {
+                ProcessMessage.Text = message;
+                ProcessMessage.Visibility = Visibility.Visible;
             }
         }
 
@@ -918,7 +1208,7 @@ namespace ClickShow
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "程序 (*.exe)|*.exe"
+                Filter = L("exeFileFilter")
             };
             if (dlg.ShowDialog(this) == true)
             {
@@ -938,6 +1228,10 @@ namespace ClickShow
             CaptureHint.Visibility = Visibility.Visible;
             // 保持动态资源引用，语言切换时按钮文字跟随更新
             CaptureButton.SetResourceReference(ContentProperty, "captureCancel");
+            CaptureButton.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "AccentSoft");
+            CaptureButton.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Accent");
+            CaptureButton.SetResourceReference(System.Windows.Controls.Control.ForegroundProperty, "Accent");
+            CaptureButton.FontWeight = FontWeights.SemiBold;
 
             _captureOverlay = new CaptureOverlay();
             _captureOverlay.Captured += OnCaptureOverlayCaptured;
@@ -955,6 +1249,10 @@ namespace ClickShow
             }
             CaptureHint.Visibility = Visibility.Collapsed;
             CaptureButton.SetResourceReference(ContentProperty, "captureStart");
+            CaptureButton.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            CaptureButton.ClearValue(System.Windows.Controls.Control.BorderBrushProperty);
+            CaptureButton.ClearValue(System.Windows.Controls.Control.ForegroundProperty);
+            CaptureButton.ClearValue(System.Windows.Controls.Control.FontWeightProperty);
         }
 
         private void OnCaptureOverlayCaptured(System.Windows.Point screenPoint)
@@ -1055,7 +1353,7 @@ namespace ClickShow
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Filter = "ClickShow 配置 (*.json)|*.json",
+                Filter = L("configFileFilter"),
                 FileName = "clickshow-setting.json"
             };
             if (dlg.ShowDialog(this) == true)
@@ -1074,7 +1372,7 @@ namespace ClickShow
 
         private void Import_Click(object sender, RoutedEventArgs e)
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "ClickShow 配置 (*.json)|*.json|旧版配置 (*.setting)|*.setting" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = L("configImportFilter") };
             if (dlg.ShowDialog(this) != true)
             {
                 return;
@@ -1272,7 +1570,7 @@ namespace ClickShow
                     break;
                 case "latest":
                     UpdateTitle.Text = L("updateLatest");
-                    UpdateSub.Text = "ClickShow++ " + current.ToString(3);
+                    UpdateSub.Text = "";
                     UpdateButton.Content = L("updateCheck");
                     break;
                 case "checkFailed":
@@ -1286,6 +1584,9 @@ namespace ClickShow
                     UpdateButton.Content = L("updateCheck");
                     break;
             }
+            UpdateSub.Visibility = string.IsNullOrWhiteSpace(UpdateSub.Text)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
             var highlight = _updateStatus == "found" || _updateStatus == "downloading"
                 || _updateStatus == "downloadFailed" || _updateStatus == "verifyFailed";
             UpdateButton.Style = (Style)FindResource(highlight ? "PrimaryButton" : "GhostButton");
@@ -1484,37 +1785,71 @@ namespace ClickShow
             _notifyIcon.MouseClick += NotifyIconOnClick;
             _notifyIcon.Visible = true;
 
-            var contextMenu = new System.Windows.Forms.ContextMenuStrip();
-            var openItem = new System.Windows.Forms.ToolStripMenuItem(L("trayOpenSettings"), null, (sender, args) => ShowSettingsWindow());
-            var pauseItem = new System.Windows.Forms.ToolStripMenuItem(L("showRipples"))
+            _trayMenu = new System.Windows.Controls.ContextMenu
             {
-                CheckOnClick = true,
-                Checked = true
+                StaysOpen = false
             };
-            _pauseMenuItem = pauseItem;
-            pauseItem.CheckedChanged += (sender, args) =>
+            _openSettingsMenuItem = new System.Windows.Controls.MenuItem
             {
-                var enabled = pauseItem.Checked;
+                Header = L("trayOpenSettings")
+            };
+            _openSettingsMenuItem.Click += (sender, args) => ShowSettingsWindow();
+
+            _pauseMenuItem = new System.Windows.Controls.MenuItem
+            {
+                Header = L("showRipples"),
+                IsCheckable = true,
+                IsChecked = true
+            };
+            _pauseMenuItem.Click += (sender, args) =>
+            {
+                var enabled = _pauseMenuItem.IsChecked;
                 _trayPauseRipples = !enabled;
                 if (RipplesSwitch != null && RipplesSwitch.IsChecked != enabled)
                 {
                     RipplesSwitch.IsChecked = enabled;
                 }
             };
-            contextMenu.Items.Add(openItem);
-            contextMenu.Items.Add(pauseItem);
-            contextMenu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-            var menuItem = new System.Windows.Forms.ToolStripMenuItem(L("trayExit"), null, (sender, args) =>
+
+            _hoverDotMenuItem = new System.Windows.Controls.MenuItem
+            {
+                Header = L("secHoverDot"),
+                IsCheckable = true,
+                IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true
+            };
+            _hoverDotMenuItem.Click += (sender, args) =>
+            {
+                if (Setting != null)
+                {
+                    Setting.ActiveAppearance.EnableHoverDot = _hoverDotMenuItem.IsChecked;
+                }
+            };
+
+            _exitMenuItem = new System.Windows.Controls.MenuItem
+            {
+                Header = L("trayExit")
+            };
+            _exitMenuItem.Click += (sender, args) =>
             {
                 _forceClose = true;
                 this.Close();
-            });
-            contextMenu.Items.Add(menuItem);
-            _notifyIcon.ContextMenuStrip = contextMenu;
-            // 钩子死亡时“暂停波纹”没有意义，置灰
-            contextMenu.Opening += (sender, args) =>
+            };
+
+            _trayMenu.Items.Add(_openSettingsMenuItem);
+            _trayMenu.Items.Add(_pauseMenuItem);
+            _trayMenu.Items.Add(_hoverDotMenuItem);
+            _trayMenu.Items.Add(new System.Windows.Controls.Separator());
+            _trayMenu.Items.Add(_exitMenuItem);
+            _trayMenu.Opened += (sender, args) =>
             {
-                pauseItem.Enabled = _mouseHook != null && _mouseHook.IsStarted;
+                if (_pauseMenuItem == null)
+                {
+                    return;
+                }
+                _pauseMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
+                _pauseMenuItem.IsChecked = !_trayPauseRipples;
+                _hoverDotMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
+                _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
             };
         }
 
@@ -1524,15 +1859,32 @@ namespace ClickShow
             {
                 ShowSettingsWindow();
             }
+            else if (e is System.Windows.Forms.MouseEventArgs right && right.Button == System.Windows.Forms.MouseButtons.Right)
+            {
+                Dispatcher.InvokeAsync(() =>
+                {
+                    if (_trayMenu == null)
+                    {
+                        return;
+                    }
+                    _pauseMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
+                    _pauseMenuItem.IsChecked = !_trayPauseRipples;
+                    _hoverDotMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
+                    _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
+                    _trayMenu.PlacementTarget = this;
+                    _trayMenu.Placement = PlacementMode.MousePoint;
+                    _trayMenu.IsOpen = true;
+                });
+            }
         }
 
         private void RipplesSwitch_Changed(object sender, RoutedEventArgs e)
         {
             var enabled = RipplesSwitch.IsChecked == true;
             _trayPauseRipples = !enabled;
-            if (_pauseMenuItem != null && _pauseMenuItem.Checked != enabled)
+            if (_pauseMenuItem != null && _pauseMenuItem.IsChecked != enabled)
             {
-                _pauseMenuItem.Checked = enabled;
+                _pauseMenuItem.IsChecked = enabled;
             }
         }
 
@@ -1543,9 +1895,28 @@ namespace ClickShow
                 return;
             }
             var tag = (sender as RadioButton)?.Tag as string;
+            if (!string.IsNullOrEmpty(tag))
+            {
+                _currentSectionKey = tag;
+                OnPropertyChanged(nameof(CurrentSectionLabel));
+            }
             AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
             SilencePage.Visibility = tag == "Silence" ? Visibility.Visible : Visibility.Collapsed;
             GeneralPage.Visibility = tag == "General" ? Visibility.Visible : Visibility.Collapsed;
+
+            var target = tag == "Silence" ? SilencePage : tag == "General" ? GeneralPage : AppearancePage;
+            target.BeginAnimation(OpacityProperty, null);
+            target.Opacity = 1;
+            if (IsLoaded && SystemParameters.ClientAreaAnimation)
+            {
+                target.Opacity = 0;
+                target.BeginAnimation(
+                    OpacityProperty,
+                    new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
         }
 
         private void Close_Click(object sender, RoutedEventArgs e)
@@ -1578,6 +1949,8 @@ namespace ClickShow
 
         private void OnClosing(object sender, CancelEventArgs e)
         {
+            CaptureWindowSize();
+            SaveSettings();
             if (!_forceClose)
             {
                 e.Cancel = true;
@@ -1601,6 +1974,7 @@ namespace ClickShow
             if (_notifyIcon != null)
             {
                 _notifyIcon.Visible = false;
+                _notifyIcon.Dispose();
             }
 
             foreach (var x in _clickIndicators)
@@ -1615,10 +1989,22 @@ namespace ClickShow
         private void OnStateChanged(object sender, EventArgs e)
         {
             UpdateMaximizeIcon();
+            UpdateWindowChromeSurface();
             if (WindowState == WindowState.Minimized)
             {
                 this.Hide();
             }
+        }
+
+        private void UpdateWindowChromeSurface()
+        {
+            if (RootSurface == null)
+            {
+                return;
+            }
+            var maximized = WindowState == WindowState.Maximized;
+            RootSurface.CornerRadius = maximized ? new CornerRadius(0) : new CornerRadius(12);
+            RootSurface.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
         }
 
         private void UpdateMaximizeIcon()
@@ -1630,6 +2016,12 @@ namespace ClickShow
             var maximized = WindowState == WindowState.Maximized;
             MaxIcon.Visibility = maximized ? Visibility.Collapsed : Visibility.Visible;
             RestoreIcon.Visibility = maximized ? Visibility.Visible : Visibility.Collapsed;
+            var label = L(maximized ? "restoreButton" : "maximizeButton");
+            if (MaximizeButton != null)
+            {
+                AutomationProperties.SetName(MaximizeButton, label);
+                MaximizeButton.ToolTip = label;
+            }
         }
 
         private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

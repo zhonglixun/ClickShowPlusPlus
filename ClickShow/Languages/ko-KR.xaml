@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">물결 표시</sys:String>
     <sys:String x:Key="updateVerifyFailed">다운로드 검증 실패. 파일을 삭제했습니다. 다시 시도하세요</sys:String>
     <sys:String x:Key="cancelButton">취소</sys:String>
+    <sys:String x:Key="minimizeButton">최소화</sys:String>
+    <sys:String x:Key="maximizeButton">최대화</sys:String>
+    <sys:String x:Key="restoreButton">이전 크기로 복원</sys:String>
+    <sys:String x:Key="closeToTrayHint">창을 닫고 트레이에서 계속 실행합니다. 종료하려면 트레이 메뉴를 사용하세요.</sys:String>
+    <sys:String x:Key="processEmpty">추가된 앱이 없습니다</sys:String>
+    <sys:String x:Key="processEmptyInput">프로세스 이름을 입력하세요(예: chrome.exe)</sys:String>
+    <sys:String x:Key="processDuplicate">이 프로세스는 이미 무음 목록에 있습니다</sys:String>
+    <sys:String x:Key="invalidHex">6자리 또는 8자리 16진수 색상을 입력하세요(예: #FF8EE3EF)</sys:String>
+    <sys:String x:Key="exeFileFilter">프로그램 (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">ClickShow 설정 (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">ClickShow 설정 (*.json)|*.json|이전 설정 (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

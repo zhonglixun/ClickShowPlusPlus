@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">Afficher les ondes</sys:String>
     <sys:String x:Key="updateVerifyFailed">Échec de vérification ; fichier supprimé. Réessayez.</sys:String>
     <sys:String x:Key="cancelButton">Annuler</sys:String>
+    <sys:String x:Key="minimizeButton">Réduire</sys:String>
+    <sys:String x:Key="maximizeButton">Agrandir</sys:String>
+    <sys:String x:Key="restoreButton">Restaurer</sys:String>
+    <sys:String x:Key="closeToTrayHint">Ferme la fenêtre et continue dans la zone de notification. Utilisez son menu pour quitter.</sys:String>
+    <sys:String x:Key="processEmpty">Aucune application ajoutée</sys:String>
+    <sys:String x:Key="processEmptyInput">Saisissez un nom de processus, par exemple chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">Ce processus figure déjà dans la liste de silence</sys:String>
+    <sys:String x:Key="invalidHex">Saisissez une couleur hexadécimale de 6 ou 8 chiffres, par exemple #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">Programmes (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">Configuration ClickShow (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">Configuration ClickShow (*.json)|*.json|Ancienne configuration (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

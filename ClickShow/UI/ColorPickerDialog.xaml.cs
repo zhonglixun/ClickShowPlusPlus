@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ClickShow.Utility;
 
 namespace ClickShow.UI
 {
@@ -22,9 +24,16 @@ namespace ClickShow.UI
         public ColorPickerDialog(string hex)
         {
             InitializeComponent();
+            Width = Math.Min(500, SystemParameters.WorkArea.Width - 60);
+            Height = Math.Min(630, SystemParameters.WorkArea.Height - 60);
             var color = Parse(hex);
             _alpha = color.A;
             ToHsv(color, out _hue, out _sat, out _val);
+            SourceInitialized += (s, e) =>
+            {
+                DwmHelper.ApplyDarkTitleBar(this, !ThemeWatcher.IsLightTheme);
+                DwmHelper.ApplyRoundedCorners(this);
+            };
             Loaded += (s, e) => UpdateVisuals();
             SizeChanged += (s, e) => UpdateThumbPositions();
         }
@@ -55,8 +64,12 @@ namespace ClickShow.UI
             }
             var c = CurrentColor();
             Preview.Background = new SolidColorBrush(c);
-            var luma = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
-            PreviewHex.Foreground = luma > 0.6 ? Brushes.Black : Brushes.White;
+            var checker = 237.0;
+            var compositeR = (c.R * c.A + checker * (255 - c.A)) / 255.0;
+            var compositeG = (c.G * c.A + checker * (255 - c.A)) / 255.0;
+            var compositeB = (c.B * c.A + checker * (255 - c.A)) / 255.0;
+            var luma = (0.2126 * compositeR + 0.7152 * compositeG + 0.0722 * compositeB) / 255.0;
+            PreviewHex.Foreground = luma > 0.58 ? Brushes.Black : Brushes.White;
 
             var hueColor = FromHsv(_hue, 1, 1);
             HueLayer.Background = new SolidColorBrush(hueColor);
@@ -74,7 +87,30 @@ namespace ClickShow.UI
             AlphaValue.Text = Math.Round(_alpha / 2.55) + "%";
             _sync = false;
             SelectedColorHex = text;
+            UpdatePresetSelection(text);
             UpdateThumbPositions();
+        }
+
+        private void UpdatePresetSelection(string text)
+        {
+            if (PresetGrid == null)
+            {
+                return;
+            }
+            var accent = (Brush)FindResource("Accent");
+            foreach (var button in PresetGrid.Children.OfType<Button>())
+            {
+                var selected = string.Equals(button.Tag as string, text, StringComparison.OrdinalIgnoreCase);
+                button.BorderThickness = selected ? new Thickness(2) : new Thickness(0);
+                if (selected)
+                {
+                    button.BorderBrush = accent;
+                }
+                else
+                {
+                    button.ClearValue(Control.BorderBrushProperty);
+                }
+            }
         }
 
         private void UpdateThumbPositions()
@@ -83,15 +119,16 @@ namespace ClickShow.UI
             {
                 return;
             }
-            Canvas.SetLeft(SvThumb, Math.Max(0, Math.Min(SvArea.ActualWidth - 14, _sat * SvArea.ActualWidth - 7)));
-            Canvas.SetTop(SvThumb, Math.Max(0, Math.Min(SvArea.ActualHeight - 14, (1 - _val) * SvArea.ActualHeight - 7)));
-            Canvas.SetTop(HueThumb, Math.Max(0, Math.Min(HueArea.ActualHeight - 4, _hue / 360.0 * HueArea.ActualHeight - 2)));
+            Canvas.SetLeft(SvThumb, Math.Max(0, Math.Min(SvArea.ActualWidth - 16, _sat * SvArea.ActualWidth - 8)));
+            Canvas.SetTop(SvThumb, Math.Max(0, Math.Min(SvArea.ActualHeight - 16, (1 - _val) * SvArea.ActualHeight - 8)));
+            Canvas.SetTop(HueThumb, Math.Max(0, Math.Min(HueArea.ActualHeight - 6, _hue / 360.0 * HueArea.ActualHeight - 3)));
             Canvas.SetLeft(HueThumb, 0);
-            Canvas.SetLeft(AlphaThumb, Math.Max(0, Math.Min(AlphaArea.ActualWidth - 10, _alpha / 255.0 * AlphaArea.ActualWidth - 5)));
+            Canvas.SetLeft(AlphaThumb, Math.Max(0, Math.Min(AlphaArea.ActualWidth - 12, _alpha / 255.0 * AlphaArea.ActualWidth - 6)));
         }
 
         private void Sv_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            ((Border)sender).Focus();
             SvArea.CaptureMouse();
             UpdateFromSvPoint(e.GetPosition(SvArea));
         }
@@ -118,6 +155,7 @@ namespace ClickShow.UI
 
         private void Hue_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            ((Border)sender).Focus();
             HueArea.CaptureMouse();
             UpdateHue(e.GetPosition(HueArea));
         }
@@ -143,6 +181,7 @@ namespace ClickShow.UI
 
         private void Alpha_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            ((Border)sender).Focus();
             AlphaArea.CaptureMouse();
             UpdateAlpha(e.GetPosition(AlphaArea));
         }
@@ -164,6 +203,86 @@ namespace ClickShow.UI
         {
             _alpha = (byte)Math.Round(Math.Max(0, Math.Min(1, p.X / Math.Max(1, AlphaArea.ActualWidth))) * 255);
             UpdateVisuals();
+        }
+
+        private void Sv_KeyDown(object sender, KeyEventArgs e)
+        {
+            var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 0.05 : 0.01;
+            switch (e.Key)
+            {
+                case Key.Left:
+                    _sat = Math.Max(0, _sat - step);
+                    break;
+                case Key.Right:
+                    _sat = Math.Min(1, _sat + step);
+                    break;
+                case Key.Up:
+                    _val = Math.Min(1, _val + step);
+                    break;
+                case Key.Down:
+                    _val = Math.Max(0, _val - step);
+                    break;
+                default:
+                    return;
+            }
+            e.Handled = true;
+            UpdateVisuals();
+        }
+
+        private void Hue_KeyDown(object sender, KeyEventArgs e)
+        {
+            var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10.0 : 1.0;
+            switch (e.Key)
+            {
+                case Key.Up:
+                    _hue = (_hue - step + 360) % 360;
+                    break;
+                case Key.Down:
+                    _hue = (_hue + step) % 360;
+                    break;
+                default:
+                    return;
+            }
+            e.Handled = true;
+            UpdateVisuals();
+        }
+
+        private void Alpha_KeyDown(object sender, KeyEventArgs e)
+        {
+            var step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+            switch (e.Key)
+            {
+                case Key.Left:
+                case Key.Down:
+                    _alpha = (byte)Math.Max(0, _alpha - step);
+                    break;
+                case Key.Right:
+                case Key.Up:
+                    _alpha = (byte)Math.Min(255, _alpha + step);
+                    break;
+                default:
+                    return;
+            }
+            e.Handled = true;
+            UpdateVisuals();
+        }
+
+        private void PickerArea_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is Border area)
+            {
+                area.BorderBrush = (Brush)FindResource("Accent");
+                area.BorderThickness = new Thickness(2);
+            }
+        }
+
+        private void PickerArea_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is Border area)
+            {
+                area.SetResourceReference(Border.BorderBrushProperty, "CardBorderStrong");
+                area.BorderThickness = new Thickness(1);
+            }
         }
 
         private void HexBox_TextChanged(object sender, TextChangedEventArgs e)

@@ -7,7 +7,7 @@
     <sys:String x:Key="followSystem">Как в системе</sys:String>
     <sys:String x:Key="alwaysLight">Всегда светлая</sys:String>
     <sys:String x:Key="alwaysDark">Всегда тёмная</sys:String>
-    <sys:String x:Key="editingLabel">Редактирование</sys:String>
+    <sys:String x:Key="editingLabel">Изменение</sys:String>
     <sys:String x:Key="editLight">Светлый профиль</sys:String>
     <sys:String x:Key="editDark">Тёмный профиль</sys:String>
     <sys:String x:Key="editingHint">В режиме «как в системе» активны оба профиля — выберите редактируемый</sys:String>
@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">Показывать волны</sys:String>
     <sys:String x:Key="updateVerifyFailed">Проверка файла не пройдена; файл удалён. Повторите.</sys:String>
     <sys:String x:Key="cancelButton">Отмена</sys:String>
+    <sys:String x:Key="minimizeButton">Свернуть</sys:String>
+    <sys:String x:Key="maximizeButton">Развернуть</sys:String>
+    <sys:String x:Key="restoreButton">Восстановить</sys:String>
+    <sys:String x:Key="closeToTrayHint">Закрыть окно и продолжить работу в трее. Для выхода используйте меню трея.</sys:String>
+    <sys:String x:Key="processEmpty">Программы пока не добавлены</sys:String>
+    <sys:String x:Key="processEmptyInput">Введите имя процесса, например chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">Этот процесс уже есть в списке тишины</sys:String>
+    <sys:String x:Key="invalidHex">Введите 6- или 8-значный HEX-цвет, например #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">Программы (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">Конфигурация ClickShow (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">Конфигурация ClickShow (*.json)|*.json|Старая конфигурация (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

@@ -1,12 +1,15 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | **Español** | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 Embellecedor de clics del ratón para Windows. Cada clic izquierdo, central, derecho, X1 y X2 extiende una onda de color junto al cursor.
 
 ![Demo de ondas](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![Ajustes](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="Tema claro">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="Tema oscuro">
+</p>
 
 > Reescritura moderna de [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (basada en 1.4.1). Gracias al autor original. Interfaz y funciones totalmente reescritas; solo Windows 10/11.
 
@@ -16,7 +19,6 @@ Embellecedor de clics del ratón para Windows. Cada clic izquierdo, central, der
 - Color y activación independientes para los cinco botones (izq/central/der/X1/X2), con selector de color y entrada hexadecimal;
 - **8 temas de color predefinidos**: Clásico / Neón nocturno / Caramelo / Océano / Atardecer / Bosque / Baya / Macarrón — aplicación con un clic;
 
-![Temas predefinidos](docs/theme-presets.png)
 
 - **Duración de la animación** ajustable de 200 a 600 ms;
 - **5 estilos de difusión**: lineal / desaceleración (natural) / frenado fuerte (agua) / ligero rebote / elástico;
@@ -37,8 +39,8 @@ Indicador circular que sigue al cursor, con tamaño y color ajustables y activac
 
 ### Bandeja
 - Clic izquierdo en el icono de la bandeja para abrir Ajustes;
-- Menú contextual: abrir ajustes / pausar onda / salir;
-- La pausa surte efecto al instante y se restaura limpiamente.
+- Menú contextual: abrir ajustes / mostrar ondas / punto del cursor / salir;
+- Las ondas y el punto del cursor se activan o desactivan al instante sin cambiar su configuración.
 
 ## Requisitos
 
@@ -46,15 +48,15 @@ Windows 10 1809+ o Windows 11 (x64). Tiempo de ejecución incluido — **no se n
 
 ## Instalación
 
-**Elige versión**: `ClickShow-Setup-2.1.8.exe` incluye el runtime de .NET (~63 MB) y funciona en cualquier Windows 10/11; `ClickShow-Setup-2.1.8-lite.exe` ocupa solo ~2 MB pero **requiere .NET 8 Desktop Runtime (x64)**; sin él la aplicación no arranca (el instalador lo detecta y ofrece la descarga). Si dudas, usa la completa.
+**Elige versión**: `ClickShow-Setup-2.2.0.exe` incluye el runtime de .NET (~63 MB) y funciona en cualquier Windows 10/11; `ClickShow-Setup-2.2.0-lite.exe` ocupa solo ~2 MB pero **requiere .NET 8 Desktop Runtime (x64)**; sin él la aplicación no arranca (el instalador lo detecta y ofrece la descarga). Si dudas, usa la completa.
 
-También hay dos portátiles: `ClickShowPlusPlus-Portable-2.1.8.zip` (completa, ~63 MB) y `ClickShowPlusPlus-Portable-2.1.8-lite.zip` (Lite, ~0,6 MB, mismo requisito).
+También hay dos portátiles: `ClickShowPlusPlus-Portable-2.2.0.zip` (completa, ~63 MB) y `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (Lite, ~0,17 MB, mismo requisito).
 
-1. Descarga ClickShow-Setup-2.1.8.exe desde la página de Releases de este repositorio;
+1. Descarga ClickShow-Setup-2.2.0.exe desde la página de Releases de este repositorio;
 2. Ejecuta el asistente: ruta de instalación personalizada (si eliges la raíz de una unidad se añade una carpeta automáticamente); accesos directos opcionales;
 3. Si hay una versión anterior en ejecución, el instalador pedirá cerrarla.
 
-Versión portátil: descarga ClickShowPlusPlus-Portable-2.1.8.zip, descomprime y ejecuta — sin instalación; la configuración vive en %APPDATA%/ClickShow.
+Versión portátil: descarga ClickShowPlusPlus-Portable-2.2.0.zip, descomprime y ejecuta — sin instalación; la configuración vive en %APPDATA%/ClickShow.
 
 ## Actualizar desde 1.x
 
@@ -77,6 +79,13 @@ Instalador: compila `installer/ClickShow.iss` con [Inno Setup 6](https://jrsoftw
 - **¿Entrada de autoarranque rota tras desinstalar?** El desinstalador limpia la entrada del registro automáticamente.
 
 ## Historial
+
+### 2.2.0 (2026-11)
+- Interfaz de ajustes reconstruida con Fluent Design / Mica de Windows 11 y una superficie continua para barra de título, navegación y contenido.
+- Nuevos controles segmentados, interruptores, deslizadores, filas de color, temas predefinidos y menú de bandeja.
+- Selector de color rediseñado con teclado, vista previa de transparencia y validación clara.
+- Revisión de los 10 idiomas y del diseño adaptable para eliminar textos cortados.
+- Compatibilidad DPI Per-Monitor V2 y ajustes de renderizado claro/oscuro.
 
 ### 2.1.8 (2026-11)
 - Esquinas redondeadas con borde de 1px, acorde con las tarjetas;

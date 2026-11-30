@@ -1,12 +1,15 @@
 [简体中文](README.md) | [English](README.en-US.md) | **日本語** | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の各クリックごとに、カーソル位置へ色の違う波紋を表示します。
 
 ![Ripple demo](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![設定](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="ライトテーマ">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="ダークテーマ">
+</p>
 
 > [cuiliang/ClickShow](https://github.com/cuiliang/clickshow)（1.4.1 ベース）のモダンリライト版。原作者に感謝。UI と機能を全面刷新、Windows 10/11 専用。
 
@@ -16,7 +19,6 @@ Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の�
 - 5 つのボタン（左/中/右/X1/X2）ごとに色と有効/無効を個別設定、カラーピッカーと 16 進入力に対応；
 - **8 種類のカラープリセット**：クラシック / ネオンナイト / キャンディ / オーシャン / サンセット / フォレスト / ベリー / マカロン をワンクリック適用；
 
-![テーマプリセット](docs/theme-presets.png)
 
 - **アニメーション時間** 200〜600ms で調整；
 - **5 種類の拡散スタイル**：等速 / 減速（ナチュラル）/ 強い減速（波）/ オーバーシュート / 弾力；
@@ -37,8 +39,8 @@ Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の�
 
 ### トレイ
 - トレイアイコンを左クリックで設定を開く；
-- 右クリックメニュー：設定を開く / 波紋を一時停止 / 終了；
-- 一時停止は即時反映、解除しても設定は変わりません。
+- 右クリックメニュー：設定を開く / 波紋を表示 / マウスカーソル点 / 終了；
+- 波紋とマウスカーソル点は即時に切り替わり、外観設定は変わりません。
 
 ## 動作環境
 
@@ -46,15 +48,15 @@ Windows 10 1809+ または Windows 11（x64）。ランタイム同梱のため 
 
 ## インストール
 
-**バージョン選択**：`ClickShow-Setup-2.1.8.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.1.8-lite.exe` は約 2MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
+**バージョン選択**：`ClickShow-Setup-2.2.0.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.2.0-lite.exe` は約 2MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
 
-ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.1.8.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.1.8-lite.zip`（Lite・約 0.6MB、同じくランタイムが必要）。
+ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.2.0.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.2.0-lite.zip`（Lite・約 0.17MB、同じくランタイムが必要）。
 
-1. 本リポジトリの Releases ページから ClickShow-Setup-2.1.8.exe をダウンロード；
+1. 本リポジトリの Releases ページから ClickShow-Setup-2.2.0.exe をダウンロード；
 2. ウィザードに従ってインストール：カスタムパス対応（ドライブ直選択時は自動でフォルダーを追加）。デスクトップ / スタートメニューのショートカットは選択可；
 3. 旧バージョンが起動中の場合、終了を促すダイアログが表示されます。
 
-ポータブル版：ClickShowPlusPlus-Portable-2.1.8.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
+ポータブル版：ClickShowPlusPlus-Portable-2.2.0.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
 
 ## 1.x からのアップグレード
 
@@ -77,6 +79,13 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **アンインストール後にスタートアップが残る？** アンインストーラーがレジストリを自動削除します。
 
 ## 更新履歴
+
+### 2.2.0（2026-11）
+- 設定画面全体を Windows 11 の Fluent Design / Mica で再構築し、タイトルバー・ナビゲーション・コンテンツを一体化。
+- セグメント選択、スイッチ、スライダー、色カード、テーマプリセット、トレイメニューを刷新。
+- カラーピッカーを再設計し、キーボード操作、透明度プレビュー、入力エラー表示を改善。
+- 10 言語とウィンドウ幅に合わせたレイアウトを全面確認し、文字切れを修正。
+- Per-Monitor V2 DPI 対応とライト/ダーク表示の調整。
 
 ### 2.1.8（2026-11）
 - ウィンドウを角丸にし、1px の細い枠線を追加；

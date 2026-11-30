@@ -1,12 +1,15 @@
 [简体中文](README.md) | **English** | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 Mouse-click ripple beautifier for Windows. Every left, middle, right, X1 and X2 click spreads a colored ripple right at the cursor.
 
 ![Ripple demo](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![Settings](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="Light theme">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="Dark theme">
+</p>
 
 > A modernized rewrite of [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (based on 1.4.1). Many thanks to the original author. UI and features fully rewritten; Windows 10/11 only.
 
@@ -16,7 +19,6 @@ Mouse-click ripple beautifier for Windows. Every left, middle, right, X1 and X2 
 - Independent color and on/off toggle for all five buttons (left/middle/right/X1/X2), with a color picker and hex input;
 - **8 color preset themes**: Classic / Neon night / Candy / Ocean / Sunset / Forest / Berry / Macaron — one-click apply;
 
-![Theme presets](docs/theme-presets.png)
 
 - **Animation duration** adjustable from 200–600 ms;
 - **5 spread styles**: linear / decelerate (natural) / strong ease-out (water) / slight overshoot / elastic;
@@ -37,8 +39,8 @@ A circular indicator that follows the cursor, with adjustable size and color and
 
 ### Tray
 - Left-click the tray icon to open Settings;
-- Right-click menu: open settings / pause ripple / exit;
-- Pausing takes effect instantly and restores cleanly.
+- Right-click menu: open settings / show ripples / mouse dot / exit;
+- Ripple and mouse-dot visibility toggle instantly without changing their settings.
 
 ## Requirements
 
@@ -46,15 +48,15 @@ Windows 10 1809+ or Windows 11 (x64). Self-contained runtime — **no .NET insta
 
 ## Install
 
-**Choose a build**: `ClickShow-Setup-2.1.8.exe` bundles the .NET runtime (~63 MB) and works on any Windows 10/11; `ClickShow-Setup-2.1.8-lite.exe` is only ~2 MB but **requires the .NET 8 Desktop Runtime (x64)** — without it the app cannot start (the installer checks and offers the download). Pick the full build if unsure.
+**Choose a build**: `ClickShow-Setup-2.2.0.exe` bundles the .NET runtime (~63 MB) and works on any Windows 10/11; `ClickShow-Setup-2.2.0-lite.exe` is only ~2 MB but **requires the .NET 8 Desktop Runtime (x64)** — without it the app cannot start (the installer checks and offers the download). Pick the full build if unsure.
 
-Portable zips come in both flavours too: `ClickShowPlusPlus-Portable-2.1.8.zip` (full, ~63 MB) and `ClickShowPlusPlus-Portable-2.1.8-lite.zip` (lite, ~0.6 MB, same runtime requirement).
+Portable zips come in both flavours too: `ClickShowPlusPlus-Portable-2.2.0.zip` (full, ~63 MB) and `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (lite, ~0.17 MB, same runtime requirement).
 
-1. Download ClickShow-Setup-2.1.8.exe from the Releases page of this repository;
+1. Download ClickShow-Setup-2.2.0.exe from the Releases page of this repository;
 2. Run the wizard: custom install path supported (choosing a drive root automatically adds a folder); desktop and Start Menu shortcuts are optional;
 3. If an older version is running, the installer will ask to close it first.
 
-Portable: download ClickShowPlusPlus-Portable-2.1.8.zip, unzip and run — no installation needed; settings live in %APPDATA%/ClickShow.
+Portable: download ClickShowPlusPlus-Portable-2.2.0.zip, unzip and run — no installation needed; settings live in %APPDATA%/ClickShow.
 
 ## Upgrading from 1.x
 
@@ -77,6 +79,13 @@ Installer: compile `installer/ClickShow.iss` with [Inno Setup 6](https://jrsoftw
 - **Broken autostart entry after uninstalling?** The uninstaller cleans up the autostart registry entry automatically.
 
 ## Changelog
+
+### 2.2.0 (2026-11)
+- Rebuilt the entire settings UI around Windows 11 Fluent Design / Mica, with one continuous surface across the title bar, navigation, and content.
+- Redesigned segmented controls, switches, sliders, color rows, theme presets, and the tray menu.
+- Rebuilt the color picker with keyboard support, alpha preview, validation, and clearer interaction states.
+- Audited all 10 UI languages and responsive layouts to eliminate clipped or overflowing text.
+- Added Per-Monitor V2 DPI awareness and refined light/dark rendering.
 
 ### 2.1.8 (2026-11)
 - Rounded window corners with a hairline border, matching the inner card radius;

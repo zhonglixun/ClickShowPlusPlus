@@ -208,6 +208,12 @@ namespace ClickShow.Settings
         /// <summary>上次提醒的最新版本，避免重复提醒。</summary>
         public string LastNotifiedVersion { get; set; }
 
+        /// <summary>上次关闭时普通窗口的宽度；0 表示尚未记录，使用首次打开尺寸。</summary>
+        public double WindowWidth { get; set; }
+
+        /// <summary>上次关闭时普通窗口的高度；0 表示尚未记录，使用首次打开尺寸。</summary>
+        public double WindowHeight { get; set; }
+
         /// <summary>从旧版单套设置生成双套设置（两套取相同初值）。</summary>
         public static AppSetting FromSingleAppearance(AppearanceSetting appearance)
         {

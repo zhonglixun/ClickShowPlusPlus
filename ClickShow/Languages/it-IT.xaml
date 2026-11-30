@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">Mostra onde</sys:String>
     <sys:String x:Key="updateVerifyFailed">Verifica file non riuscita; file rimosso. Riprova.</sys:String>
     <sys:String x:Key="cancelButton">Annulla</sys:String>
+    <sys:String x:Key="minimizeButton">Riduci a icona</sys:String>
+    <sys:String x:Key="maximizeButton">Ingrandisci</sys:String>
+    <sys:String x:Key="restoreButton">Ripristina</sys:String>
+    <sys:String x:Key="closeToTrayHint">Chiude la finestra e continua nell'area di notifica. Per uscire usa il menu dell'area di notifica.</sys:String>
+    <sys:String x:Key="processEmpty">Nessuna app aggiunta</sys:String>
+    <sys:String x:Key="processEmptyInput">Inserisci un nome processo, ad esempio chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">Questo processo è già nell'elenco dei processi silenziati</sys:String>
+    <sys:String x:Key="invalidHex">Inserisci un colore esadecimale di 6 o 8 cifre, ad esempio #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">Programmi (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">Configurazione ClickShow (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">Configurazione ClickShow (*.json)|*.json|Configurazione precedente (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

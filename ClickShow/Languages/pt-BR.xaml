@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">Mostrar ondas</sys:String>
     <sys:String x:Key="updateVerifyFailed">Falha na verificação; arquivo removido. Tente novamente.</sys:String>
     <sys:String x:Key="cancelButton">Cancelar</sys:String>
+    <sys:String x:Key="minimizeButton">Minimizar</sys:String>
+    <sys:String x:Key="maximizeButton">Maximizar</sys:String>
+    <sys:String x:Key="restoreButton">Restaurar</sys:String>
+    <sys:String x:Key="closeToTrayHint">Fecha a janela e continua na bandeja do sistema. Use o menu da bandeja para sair.</sys:String>
+    <sys:String x:Key="processEmpty">Nenhum aplicativo adicionado</sys:String>
+    <sys:String x:Key="processEmptyInput">Digite um nome de processo, por exemplo chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">Este processo já está na lista de silêncio</sys:String>
+    <sys:String x:Key="invalidHex">Digite uma cor hexadecimal de 6 ou 8 dígitos, por exemplo #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">Programas (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">Configuração do ClickShow (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">Configuração do ClickShow (*.json)|*.json|Configuração antiga (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

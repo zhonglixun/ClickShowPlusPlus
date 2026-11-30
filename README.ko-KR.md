@@ -1,12 +1,15 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | **한국어** | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.1
+# ClickShow++ 2.2.0
 
 Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/X2 클릭마다 커서 위치에 색상이 다른 물결을 표시합니다.
 
 ![물결 데모](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-![설정](docs/screenshot-settings.png)
+<p align="center">
+  <img src="docs/screenshot-settings-light.png" width="49%" alt="라이트 테마">
+  <img src="docs/screenshot-settings-dark.png" width="49%" alt="다크 테마">
+</p>
 
 > [cuiliang/ClickShow](https://github.com/cuiliang/clickshow)(1.4.1 기반)의 모던 리라이트 버전. 원작자에게 감사드립니다. UI와 기능을 전면 재작성했으며 Windows 10/11 전용입니다.
 
@@ -16,7 +19,6 @@ Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/
 - 5개 버튼(좌/중/우/X1/X2)별 색상 및 on/off 개별 설정, 컬러 피커와 16진수 입력 지원；
 - **8가지 색상 프리셋 테마**: 클래식 / 네온 나이트 / 캔디 / 오션 / 선셋 / 포레스트 / 베리 / 마카롱 원클릭 적용；
 
-![테마 프리셋](docs/theme-presets.png)
 
 - **애니메이션 길이** 200–600ms 조절；
 - **5가지 확산 스타일**: 등속 / 감속(자연) / 강한 감속(물결) / 살짝 튕김 / 탄성；
@@ -37,8 +39,8 @@ Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/
 
 ### 트레이
 - 트레이 아이콘을 왼쪽 클릭하면 설정 열림；
-- 우클릭 메뉴: 설정 열기 / 물결 일시중지 / 종료；
-- 일시중지는 즉시 적용되고 해제해도 설정은 그대로. 
+- 우클릭 메뉴: 설정 열기 / 물결 표시 / 마우스 커서 점 / 종료；
+- 물결과 마우스 커서 점은 즉시 전환되며 모양 설정은 바뀌지 않습니다.
 
 ## 시스템 요구 사항
 
@@ -46,15 +48,15 @@ Windows 10 1809+ 또는 Windows 11(x64). 런타임 포함으로 **.NET 설치 �
 
 ## 설치
 
-**버전 선택**: `ClickShow-Setup-2.1.8.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.1.8-lite.exe`는 약 2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
+**버전 선택**: `ClickShow-Setup-2.2.0.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.2.0-lite.exe`는 약 2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
 
-포터블도 두 가지: `ClickShowPlusPlus-Portable-2.1.8.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.1.8-lite.zip`(Lite, 약 0.6MB, 동일하게 런타임 필요).
+포터블도 두 가지: `ClickShowPlusPlus-Portable-2.2.0.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.2.0-lite.zip`(Lite, 약 0.17MB, 동일하게 런타임 필요).
 
-1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.1.8.exe 다운로드；
+1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.2.0.exe 다운로드；
 2. 마법사 실행: 사용자 지정 경로 지원(드라이브 루트 선택 시 자동으로 폴더 추가). 바탕 화면/시작 메뉴 바로 가기는 선택 사항；
 3. 이전 버전이 실행 중이면 종료를 안내합니다. 
 
-포터블 버전: ClickShowPlusPlus-Portable-2.1.8.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장. 
+포터블 버전: ClickShowPlusPlus-Portable-2.2.0.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장.
 
 ## 1.x에서 업그레이드
 
@@ -77,6 +79,13 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **제거 후 시작 프로그램 항목이 남음?** 제거 프로그램이 레지스트리 항목을 자동 정리합니다. 
 
 ## 변경 이력
+
+### 2.2.0 (2026-11)
+- Windows 11 Fluent Design / Mica 기준으로 전체 설정 UI를 재구성하고 제목 표시줄, 탐색, 콘텐츠를 하나의 표면으로 통합.
+- 세그먼트 선택, 스위치, 슬라이더, 색상 행, 테마 프리셋, 트레이 메뉴를 다시 설계.
+- 키보드 조작, 투명도 미리보기, 유효성 표시를 포함해 색상 선택기를 재작성.
+- 10개 UI 언어와 창 크기별 레이아웃을 점검해 잘림/넘침 수정.
+- Per-Monitor V2 DPI 지원 및 라이트/다크 렌더링 개선.
 
 ### 2.1.8 (2026-11)
 - 창 모서리를 둥글게 하고 1px 테두리를 추가했습니다;

@@ -107,4 +107,15 @@
     <sys:String x:Key="showRipples">显示波纹</sys:String>
     <sys:String x:Key="updateVerifyFailed">下载文件校验失败，已删除，请重试</sys:String>
     <sys:String x:Key="cancelButton">取消</sys:String>
+    <sys:String x:Key="minimizeButton">最小化</sys:String>
+    <sys:String x:Key="maximizeButton">最大化</sys:String>
+    <sys:String x:Key="restoreButton">向下还原</sys:String>
+    <sys:String x:Key="closeToTrayHint">关闭窗口并继续在托盘运行；退出请使用托盘菜单</sys:String>
+    <sys:String x:Key="processEmpty">尚未添加需要静默的程序</sys:String>
+    <sys:String x:Key="processEmptyInput">请输入程序名，例如 chrome.exe</sys:String>
+    <sys:String x:Key="processDuplicate">该程序已经在静默列表中</sys:String>
+    <sys:String x:Key="invalidHex">请输入 6 位或 8 位十六进制颜色，例如 #FF8EE3EF</sys:String>
+    <sys:String x:Key="exeFileFilter">程序 (*.exe)|*.exe</sys:String>
+    <sys:String x:Key="configFileFilter">ClickShow 配置 (*.json)|*.json</sys:String>
+    <sys:String x:Key="configImportFilter">ClickShow 配置 (*.json)|*.json|旧版配置 (*.setting)|*.setting</sys:String>
 </ResourceDictionary>

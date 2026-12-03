@@ -371,7 +371,7 @@
                                     Margin="8,12,0,0"
                                     FontSize="12"
                                     Foreground="{DynamicResource TextTertiary}"
-                                    Text="v2.2.0" />
+                                    Text="v2.3.0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -556,7 +556,10 @@
                                                     Background="Transparent"
                                                     ClipToBounds="True"
                                                     Cursor="Cross"
-                                                    MouseDown="PreviewArea_MouseDown">
+                                                    LostMouseCapture="PreviewArea_LostMouseCapture"
+                                                    MouseDown="PreviewArea_MouseDown"
+                                                    MouseMove="PreviewArea_MouseMove"
+                                                    MouseUp="PreviewArea_MouseUp">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="*" />
@@ -683,13 +686,6 @@
                                                             Fill="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}" />
                                                     </StackPanel>
                                                 </StackPanel>
-
-                                                <Canvas
-                                                    x:Name="PreviewCanvas"
-                                                    Grid.ColumnSpan="2"
-                                                    Background="Transparent"
-                                                    ClipToBounds="True"
-                                                    IsHitTestVisible="False" />
 
                                                 <Border
                                                     Grid.ColumnSpan="2"
@@ -873,6 +869,65 @@
                                                         </RadioButton>
                                                     </UniformGrid>
                                                 </Border>
+                                            </Grid>
+
+                                            <Grid Margin="0,12,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,16,0">
+                                                    <TextBlock
+                                                        Style="{StaticResource FieldLabel}"
+                                                        Text="{DynamicResource holdFeedback}" />
+                                                    <TextBlock
+                                                        Margin="0,2,0,0"
+                                                        Style="{StaticResource HintText}"
+                                                        Text="{DynamicResource holdFeedbackHint}" />
+                                                </StackPanel>
+                                                <CheckBox
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource holdFeedback}"
+                                                    IsChecked="{Binding EnableHoldFeedback, Mode=TwoWay}"
+                                                    IsEnabled="{Binding EnableClickCircle}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+                                            <Grid
+                                                Margin="20,4,0,0"
+                                                IsEnabled="{Binding EnableHoldFeedback}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource SmallHint}"
+                                                    Text="{DynamicResource holdBreathing}" />
+                                                <CheckBox
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource holdBreathing}"
+                                                    IsChecked="{Binding EnableHoldBreathing, Mode=TwoWay}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+                                            <Grid
+                                                Margin="20,4,0,0"
+                                                IsEnabled="{Binding EnableHoldFeedback}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource SmallHint}"
+                                                    Text="{DynamicResource holdTextSelection}" />
+                                                <CheckBox
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource holdTextSelection}"
+                                                    IsChecked="{Binding SuppressHoldOnTextSelection, Mode=TwoWay}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                         </StackPanel>
                                     </Border>
@@ -1723,7 +1778,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 2.2.0" />
+                                                    Text="ClickShow++ 2.3.0" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -1836,6 +1891,33 @@
                                                     VerticalAlignment="Center"
                                                     SelectionChanged="LanguageCombo_SelectionChanged" />
                                             </Grid>
+                                            <Border
+                                                Height="1"
+                                                Margin="0,13,0,0"
+                                                Background="{DynamicResource CardBorder}" />
+                                            <Grid Margin="0,13,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    Style="{StaticResource CardTitle}"
+                                                    Text="{DynamicResource frameRate}" />
+                                                <ComboBox
+                                                    x:Name="FrameRateCombo"
+                                                    Grid.Column="1"
+                                                    Width="138"
+                                                    AutomationProperties.Name="{DynamicResource frameRate}"
+                                                    ItemsSource="{Binding FrameRateOptions}"
+                                                    SelectedValue="{Binding Setting.FrameRate, Mode=TwoWay}"
+                                                    SelectedValuePath="Value">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Display}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </Grid>
                                         </StackPanel>
                                     </Border>
 
@@ -1907,7 +1989,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v2.2.0" />
+                                                Text="v2.3.0" />
                                         </Grid>
                                     </Border>
                                 </StackPanel>

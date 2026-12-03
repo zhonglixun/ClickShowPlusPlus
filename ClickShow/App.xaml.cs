@@ -16,18 +16,30 @@ namespace ClickShow
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            var silent = false;
+            foreach (var arg in e.Args)
+            {
+                if (string.Equals(arg, "--silent", StringComparison.OrdinalIgnoreCase))
+                {
+                    silent = true;
+                    break;
+                }
+            }
             // 单实例保护：双开会导致双重波纹与配置文件写入竞态
             _instanceMutex = new Mutex(true, "Local\\ClickShow.SingleInstance", out var createdNew);
             _ownsMutex = createdNew;
             if (!createdNew)
             {
                 // 已有实例在运行：通知它显示设置窗口，然后本进程退出
-                try
+                if (!silent)
                 {
-                    EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings").Set();
-                }
-                catch (Exception)
-                {
+                    try
+                    {
+                        EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings").Set();
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
                 _instanceMutex.Dispose();
                 _instanceMutex = null;
@@ -44,16 +56,40 @@ namespace ClickShow
             });
             // 静默启动：只进托盘不弹窗；托盘左键或第二个实例可唤出设置
             var showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings");
+            var mainWindow = new MainWindow();
+            MainWindow = mainWindow;
+            mainWindow.StartBackend();
+            if (!silent)
+            {
+                mainWindow.ShowSettingsWindow();
+            }
+
+            // 监听必须在 MainWindow 赋值后启动，避免启动早期的唤醒信号丢失。
             Task.Run(() =>
             {
-                while (showSettings.WaitOne())
+                while (true)
                 {
-                    Dispatcher.Invoke(() => (MainWindow as MainWindow)?.ShowSettingsWindow());
+                    try
+                    {
+                        showSettings.WaitOne();
+                        Dispatcher.InvokeAsync(() =>
+                        {
+                            try
+                            {
+                                mainWindow.ShowSettingsWindow();
+                            }
+                            catch
+                            {
+                                // 单个唤醒失败不应终止后续唤醒循环。
+                            }
+                        });
+                    }
+                    catch
+                    {
+                        break;
+                    }
                 }
             });
-            var mainWindow = new MainWindow();
-            mainWindow.StartBackend();
-            MainWindow = mainWindow;
         }
 
         private Mutex _instanceMutex;

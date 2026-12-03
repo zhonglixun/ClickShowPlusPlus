@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | **한국어** | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/X2 클릭마다 커서 위치에 색상이 다른 물결을 표시합니다.
 
@@ -13,6 +13,16 @@ Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/
 
 > [cuiliang/ClickShow](https://github.com/cuiliang/clickshow)(1.4.1 기반)의 모던 리라이트 버전. 원작자에게 감사드립니다. UI와 기능을 전면 재작성했으며 Windows 10/11 전용입니다.
 
+## 원본과 비교
+
+단순한 겉모습 변경이 아닙니다. ClickShow 1.4.1과 비교하면 다음 사용자 체감 개선이 있습니다:
+
+- Windows 11 Fluent Design / Mica 설정 UI와 10개 언어 지원;
+- 버튼별 색상, 라이트/다크 프로필, 8개 테마, Fluent 색상 선택기;
+- 길게 누르기/드래그 피드백, 5가지 확산 곡선, 조절 가능한 길이와 적응형 프레임 속도;
+- 전체 화면/프로그램별 자동 숨김, 마우스 점, 트레이 제어, 시작 프로그램 등록;
+- 앱 내 업데이트, 설정 가져오기/내보내기, 설치 프로그램/포터블, Per-Monitor V2 DPI 지원.
+
 ## 기능
 
 ### 클릭 물결
@@ -21,6 +31,8 @@ Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/
 
 
 - **애니메이션 길이** 200–600ms 조절；
+- **프레임 속도**: 현재 디스플레이를 자동으로 따르거나 30 / 60 / 90 / 120 fps로 고정；
+- **길게 누르기 피드백**: 누르거나 드래그하는 동안 숨 쉬는 링이 커서를 따라가고, 놓으면 확장됩니다；
 - **5가지 확산 스타일**: 등속 / 감속(자연) / 강한 감속(물결) / 살짝 튕김 / 탄성；
 - 밝은 배경과 어두운 배경 미리보기에서 효과를 즉시 확인.
 
@@ -48,15 +60,15 @@ Windows 10 1809+ 또는 Windows 11(x64). 런타임 포함으로 **.NET 설치 �
 
 ## 설치
 
-**버전 선택**: `ClickShow-Setup-2.2.0.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.2.0-lite.exe`는 약 2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
+**버전 선택**: `ClickShow-Setup-2.3.0.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.3.0-lite.exe`는 약 2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
 
-포터블도 두 가지: `ClickShowPlusPlus-Portable-2.2.0.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.2.0-lite.zip`(Lite, 약 0.17MB, 동일하게 런타임 필요).
+포터블도 두 가지: `ClickShowPlusPlus-Portable-2.3.0.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.3.0-lite.zip`(Lite, 약 0.17MB, 동일하게 런타임 필요).
 
-1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.2.0.exe 다운로드；
+1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.3.0.exe 다운로드；
 2. 마법사 실행: 사용자 지정 경로 지원(드라이브 루트 선택 시 자동으로 폴더 추가). 바탕 화면/시작 메뉴 바로 가기는 선택 사항；
 3. 이전 버전이 실행 중이면 종료를 안내합니다. 
 
-포터블 버전: ClickShowPlusPlus-Portable-2.2.0.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장.
+포터블 버전: ClickShowPlusPlus-Portable-2.3.0.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장.
 
 ## 1.x에서 업그레이드
 
@@ -79,6 +91,12 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **제거 후 시작 프로그램 항목이 남음?** 제거 프로그램이 레지스트리 항목을 자동 정리합니다. 
 
 ## 변경 이력
+
+### 2.3.0 (2026-12)
+- 길게 누르기/드래그 피드백, 호흡 애니메이션 선택, 텍스트 선택 시 자동 숨김 추가;
+- 자동 / 30 / 60 / 90 / 120 fps 및 모니터별 자동 적응 추가;
+- 미리보기 애니메이션을 독립 합성 레이어로 이동;
+- 트레이 종료 후 프로세스 잔류, 단일 인스턴스 재실행, 설정 구독 누수 수정.
 
 ### 2.2.0 (2026-11)
 - Windows 11 Fluent Design / Mica 기준으로 전체 설정 UI를 재구성하고 제목 표시줄, 탐색, 콘텐츠를 하나의 표면으로 통합.

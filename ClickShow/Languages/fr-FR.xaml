@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">Ouvrir les paramètres</sys:String>
     <sys:String x:Key="trayPauseRipples">Mettre l'onde en pause</sys:String>
     <sys:String x:Key="trayExit">Quitter</sys:String>
+  <sys:String x:Key="trayStateOn">Activé</sys:String>
+  <sys:String x:Key="trayStateOff">Désactivé</sys:String>
     <sys:String x:Key="settingsTitle">Paramètres</sys:String>
     <sys:String x:Key="updateAvailable">Nouvelle version disponible !</sys:String>
     <sys:String x:Key="captureNone">Capture annulée (clic sur ce programme ou cible non reconnue).</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">Le fichier de paramètres est corrompu ; valeurs par défaut restaurées.</sys:String>
     <sys:String x:Key="migrateFail">Échec de la migration des anciens paramètres ; valeurs par défaut utilisées.</sys:String>
     <sys:String x:Key="rippleDuration">Durée de l'animation</sys:String>
+    <sys:String x:Key="frameRate">Fréquence d'images</sys:String>
+    <sys:String x:Key="frameRateAuto">Auto</sys:String>
     <sys:String x:Key="hookFailed">Échec de l'installation du hook souris ; veuillez redémarrer l'application.</sys:String>
     <sys:String x:Key="easingStyle">Style de diffusion</sys:String>
     <sys:String x:Key="easingLinear">Linéaire</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">Forte décélération (eau)</sys:String>
     <sys:String x:Key="easingBack">Léger rebond</sys:String>
     <sys:String x:Key="easingElastic">Élastique</sys:String>
+    <sys:String x:Key="holdFeedback">Retour d'appui</sys:String>
+    <sys:String x:Key="holdBreathing">Animation de respiration</sys:String>
+    <sys:String x:Key="holdTextSelection">Masquer pendant la sélection de texte</sys:String>
+    <sys:String x:Key="holdFeedbackHint">Affiche un anneau pendant un appui ou un glissement ; il s'étend selon le style actuel au relâchement</sys:String>
     <sys:String x:Key="presetTheme">Thème prédéfini</sys:String>
     <sys:String x:Key="presetCustom">Personnalisé</sys:String>
     <sys:String x:Key="presetClassic">Classique</sys:String>

@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | **Deutsch** | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 Mausklick-Wellen-Tool für Windows. Jeder Links-, Mittel-, Rechts-, X1- und X2-Klick entfaltet eine farbige Welle direkt am Cursor.
 
@@ -13,6 +13,16 @@ Mausklick-Wellen-Tool für Windows. Jeder Links-, Mittel-, Rechts-, X1- und X2-K
 
 > Moderne Neufassung von [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (basierend auf 1.4.1). Dank an den Originalautor. Oberfläche und Funktionen vollständig neu geschrieben; nur Windows 10/11.
 
+## Im Vergleich zum Original
+
+Das ist keine reine Oberflächenkosmetik. Gegenüber ClickShow 1.4.1 gibt es vor allem diese direkt spürbaren Verbesserungen:
+
+- Vollständige Windows-11-Fluent-Design-/Mica-Oberfläche mit 10 Sprachen;
+- Farben pro Maustaste, helle/dunkle Profile, 8 Designs und Fluent-Farbwähler;
+- Halte-/Ziehfeedback, 5 Ausbreitungskurven, einstellbare Dauer und adaptive Bildrate;
+- Vollbild- und Programmstummschaltung, Mauspunkt, Taskleisten-Schalter und Autostart;
+- In-App-Updates, Import/Export, Installer/Portable-Versionen und Per-Monitor-V2-DPI.
+
 ## Funktionen
 
 ### Klick-Welle
@@ -21,6 +31,8 @@ Mausklick-Wellen-Tool für Windows. Jeder Links-, Mittel-, Rechts-, X1- und X2-K
 
 
 - **Wellengröße** einstellbar über 200–600 ms;
+- **Bildrate**: automatisch am aktuellen Monitor ausrichten oder auf 30 / 60 / 90 / 120 fps festlegen;
+- **Haltefeedback**: Beim Halten oder Ziehen folgt ein atmender Ring dem Cursor und dehnt sich beim Loslassen aus;
 - **5 Ausbreitungsstile**: linear / abbremsen (natürlich) / stark abbremsen (Wasser) / leicht überschwingen / elastisch;
 - Vorschau auf hellem und dunklem Hintergrund — Effekt sofort testbar.
 
@@ -48,15 +60,15 @@ Windows 10 1809+ oder Windows 11 (x64). Laufzeit integriert — **keine .NET-Ins
 
 ## Installation
 
-**Version wählen**: `ClickShow-Setup-2.2.0.exe` enthält die .NET-Laufzeit (~63 MB) und läuft unter jedem Windows 10/11; `ClickShow-Setup-2.2.0-lite.exe` ist nur ~2 MB groß, **benötigt aber die .NET 8 Desktop Runtime (x64)** – ohne sie startet die App nicht (das Setup erkennt das und bietet den Download an). Im Zweifel die vollständige Version nehmen.
+**Version wählen**: `ClickShow-Setup-2.3.0.exe` enthält die .NET-Laufzeit (~66 MB) und läuft unter jedem Windows 10/11; `ClickShow-Setup-2.3.0-lite.exe` ist nur ~2.3 MB groß, **benötigt aber die .NET 8 Desktop Runtime (x64)** – ohne sie startet die App nicht (das Setup erkennt das und bietet den Download an). Im Zweifel die vollständige Version nehmen.
 
-Portable gibt es ebenfalls in zwei Varianten: `ClickShowPlusPlus-Portable-2.2.0.zip` (vollständig, ~63 MB) und `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (Lite, ~0,17 MB, gleiche Voraussetzung).
+Portable gibt es ebenfalls in zwei Varianten: `ClickShowPlusPlus-Portable-2.3.0.zip` (vollständig, ~66 MB) und `ClickShowPlusPlus-Portable-2.3.0-lite.zip` (Lite, ~0,24 MB, gleiche Voraussetzung).
 
-1. ClickShow-Setup-2.2.0.exe von der Releases-Seite dieses Repositories herunterladen;
+1. ClickShow-Setup-2.3.0.exe von der Releases-Seite dieses Repositories herunterladen;
 2. Assistent ausführen: benutzerdefinierter Installationspfad unterstützt (Wahl eines Laufwerksstammverzeichnisses ergänzt automatisch einen Ordner); Desktop- und Startmenü-Verknüpfungen optional;
 3. Läuft eine ältere Version, bittet das Setup sie zu schließen.
 
-Portable Version: ClickShowPlusPlus-Portable-2.2.0.zip herunterladen, entpacken und starten — keine Installation; Einstellungen liegen in %APPDATA%/ClickShow.
+Portable Version: ClickShowPlusPlus-Portable-2.3.0.zip herunterladen, entpacken und starten — keine Installation; Einstellungen liegen in %APPDATA%/ClickShow.
 
 ## Upgrade von 1.x
 
@@ -79,6 +91,12 @@ Installer: `installer/ClickShow.iss` mit [Inno Setup 6](https://jrsoftware.org/i
 - **Autostart-Eintrag nach der Deinstallation defekt?** Der Deinstaller räumt den Registrierungseintrag automatisch auf.
 
 ## Versionshistorie
+
+### 2.3.0 (2026-12)
+- Halte-/Ziehfeedback mit optionaler Atemanimation und Textauswahl-Ausblendung;
+- Automatische bzw. feste Bildrate 30/60/90/120 fps mit Monitoranpassung;
+- Vorschauanimationen auf eine separate Kompositionsebene verschoben;
+- Prozessbereinigung beim Tray-Beenden, Einzelinstanz-Wiederöffnung und Abonnement-Lecks behoben.
 
 ### 2.2.0 (2026-11)
 - Einstellungs-UI nach Windows 11 Fluent Design / Mica neu aufgebaut; Titelleiste, Navigation und Inhalt bilden eine durchgehende Oberfläche.

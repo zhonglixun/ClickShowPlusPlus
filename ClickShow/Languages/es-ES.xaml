@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">Abrir ajustes</sys:String>
     <sys:String x:Key="trayPauseRipples">Pausar onda</sys:String>
     <sys:String x:Key="trayExit">Salir</sys:String>
+  <sys:String x:Key="trayStateOn">Activado</sys:String>
+  <sys:String x:Key="trayStateOff">Desactivado</sys:String>
     <sys:String x:Key="settingsTitle">Ajustes</sys:String>
     <sys:String x:Key="updateAvailable">¡Nueva versión disponible!</sys:String>
     <sys:String x:Key="captureNone">Captura cancelada (hiciste clic en este programa o no se reconoció el objetivo).</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">El archivo de ajustes está dañado; se restauraron los valores predeterminados.</sys:String>
     <sys:String x:Key="migrateFail">Error al migrar la configuración antigua; se usan los valores predeterminados.</sys:String>
     <sys:String x:Key="rippleDuration">Duración de la animación</sys:String>
+    <sys:String x:Key="frameRate">Frecuencia de fotogramas</sys:String>
+    <sys:String x:Key="frameRateAuto">Automático</sys:String>
     <sys:String x:Key="hookFailed">No se pudo instalar el gancho del ratón; reinicie la aplicación.</sys:String>
     <sys:String x:Key="easingStyle">Estilo de difusión</sys:String>
     <sys:String x:Key="easingLinear">Lineal</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">Desaceleración fuerte (agua)</sys:String>
     <sys:String x:Key="easingBack">Rebote suave</sys:String>
     <sys:String x:Key="easingElastic">Elástico</sys:String>
+    <sys:String x:Key="holdFeedback">Respuesta al mantener</sys:String>
+    <sys:String x:Key="holdBreathing">Animación de respiración</sys:String>
+    <sys:String x:Key="holdTextSelection">Ocultar al seleccionar texto</sys:String>
+    <sys:String x:Key="holdFeedbackHint">Muestra un anillo al pulsar o arrastrar; se expande con el estilo actual al soltar</sys:String>
     <sys:String x:Key="presetTheme">Tema predefinido</sys:String>
     <sys:String x:Key="presetCustom">Personalizado</sys:String>
     <sys:String x:Key="presetClassic">Clásico</sys:String>

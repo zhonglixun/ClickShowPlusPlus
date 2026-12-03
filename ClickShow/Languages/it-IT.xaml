@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">Apri impostazioni</sys:String>
     <sys:String x:Key="trayPauseRipples">Pausa onda</sys:String>
     <sys:String x:Key="trayExit">Esci</sys:String>
+  <sys:String x:Key="trayStateOn">Attivo</sys:String>
+  <sys:String x:Key="trayStateOff">Disattivato</sys:String>
     <sys:String x:Key="settingsTitle">Impostazioni</sys:String>
     <sys:String x:Key="updateAvailable">Nuova versione disponibile!</sys:String>
     <sys:String x:Key="captureNone">Acquisizione annullata (hai cliccato su questo programma o destinazione non riconosciuta).</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">File impostazioni danneggiato; ripristinati i valori predefiniti.</sys:String>
     <sys:String x:Key="migrateFail">Migrazione vecchie impostazioni non riuscita; in uso i valori predefiniti.</sys:String>
     <sys:String x:Key="rippleDuration">Durata dell'animazione</sys:String>
+    <sys:String x:Key="frameRate">Frequenza fotogrammi</sys:String>
+    <sys:String x:Key="frameRateAuto">Automatico</sys:String>
     <sys:String x:Key="hookFailed">Installazione dell'hook del mouse non riuscita; riavvia l'app.</sys:String>
     <sys:String x:Key="easingStyle">Stile di diffusione</sys:String>
     <sys:String x:Key="easingLinear">Lineare</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">Forte decelerazione (acqua)</sys:String>
     <sys:String x:Key="easingBack">Leggero rimbalzo</sys:String>
     <sys:String x:Key="easingElastic">Elastico</sys:String>
+    <sys:String x:Key="holdFeedback">Feedback pressione</sys:String>
+    <sys:String x:Key="holdBreathing">Animazione respiro</sys:String>
+    <sys:String x:Key="holdTextSelection">Nascondi durante la selezione del testo</sys:String>
+    <sys:String x:Key="holdFeedbackHint">Mostra un anello durante pressione o trascinamento; si espande con lo stile attuale al rilascio</sys:String>
     <sys:String x:Key="presetTheme">Tema predefinito</sys:String>
     <sys:String x:Key="presetCustom">Personalizzato</sys:String>
     <sys:String x:Key="presetClassic">Classico</sys:String>

@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">設定を開く</sys:String>
     <sys:String x:Key="trayPauseRipples">波紋を一時停止</sys:String>
     <sys:String x:Key="trayExit">終了</sys:String>
+  <sys:String x:Key="trayStateOn">オン</sys:String>
+  <sys:String x:Key="trayStateOff">オフ</sys:String>
     <sys:String x:Key="settingsTitle">設定</sys:String>
     <sys:String x:Key="updateAvailable">新バージョンあり!</sys:String>
     <sys:String x:Key="captureNone">捕捉を取消しました（本プログラムをクリックしたか対象を認識できません）。</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">設定ファイルが壊れているため既定値に戻しました。</sys:String>
     <sys:String x:Key="migrateFail">旧設定の移行に失敗、既定値を使用します。</sys:String>
     <sys:String x:Key="rippleDuration">アニメーションの長さ</sys:String>
+    <sys:String x:Key="frameRate">フレームレート</sys:String>
+    <sys:String x:Key="frameRateAuto">自動</sys:String>
     <sys:String x:Key="hookFailed">マウスフックのインストールに失敗しました。再起動してください。</sys:String>
     <sys:String x:Key="easingStyle">拡散スタイル</sys:String>
     <sys:String x:Key="easingLinear">等速</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">強い減速（波）</sys:String>
     <sys:String x:Key="easingBack">オーバーシュート</sys:String>
     <sys:String x:Key="easingElastic">弾力</sys:String>
+    <sys:String x:Key="holdFeedback">押し続けフィードバック</sys:String>
+    <sys:String x:Key="holdBreathing">呼吸アニメーション</sys:String>
+    <sys:String x:Key="holdTextSelection">テキスト選択時に非表示</sys:String>
+    <sys:String x:Key="holdFeedbackHint">押したまままたはドラッグ中にリングを表示し、離すと現在のスタイルで広がります</sys:String>
     <sys:String x:Key="presetTheme">テーマプリセット</sys:String>
     <sys:String x:Key="presetCustom">カスタム</sys:String>
     <sys:String x:Key="presetClassic">クラシック</sys:String>

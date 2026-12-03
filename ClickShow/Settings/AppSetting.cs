@@ -27,6 +27,9 @@ namespace ClickShow.Settings
     {
         private bool _enableClickCircle = true;
         private bool _enableHoverDot = false;
+        private bool _enableHoldFeedback = true;
+        private bool _enableHoldBreathing = true;
+        private bool _suppressHoldOnTextSelection = true;
         private Dictionary<MouseButtons, ButtonSetting> _mouseButtonSettings =
             new Dictionary<MouseButtons, ButtonSetting>()
             {
@@ -54,6 +57,27 @@ namespace ClickShow.Settings
         {
             get => _enableHoverDot;
             set { _enableHoverDot = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>按住或拖动鼠标时，在光标处保留一个提示环。</summary>
+        public bool EnableHoldFeedback
+        {
+            get => _enableHoldFeedback;
+            set { _enableHoldFeedback = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>按住提示环是否使用呼吸动画。</summary>
+        public bool EnableHoldBreathing
+        {
+            get => _enableHoldBreathing;
+            set { _enableHoldBreathing = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>文字选择拖动时不显示按住提示环。</summary>
+        public bool SuppressHoldOnTextSelection
+        {
+            get => _suppressHoldOnTextSelection;
+            set { _suppressHoldOnTextSelection = value; OnPropertyChanged(); }
         }
 
         public Dictionary<MouseButtons, ButtonSetting> MouseButtonSettings
@@ -107,6 +131,9 @@ namespace ClickShow.Settings
             {
                 EnableClickCircle = EnableClickCircle,
                 EnableHoverDot = EnableHoverDot,
+                EnableHoldFeedback = EnableHoldFeedback,
+                EnableHoldBreathing = EnableHoldBreathing,
+                SuppressHoldOnTextSelection = SuppressHoldOnTextSelection,
                 IndicatorSize = IndicatorSize,
                 RippleDurationMs = RippleDurationMs,
                 RippleEasing = RippleEasing,
@@ -139,6 +166,7 @@ namespace ClickShow.Settings
         private string _language = "";
         private bool _silenceEnabled = true;
         private bool _fullscreenHide = true;
+        private int _frameRate;
         private List<string> _silentProcesses = new List<string>();
 
         /// <summary>当前配置方案</summary>
@@ -196,6 +224,13 @@ namespace ClickShow.Settings
         {
             get => _fullscreenHide;
             set { _fullscreenHide = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>渲染帧率；0 表示自动跟随当前显示器刷新率。</summary>
+        public int FrameRate
+        {
+            get => _frameRate;
+            set { _frameRate = value; OnPropertyChanged(); }
         }
 
         /// <summary>指定静默的程序（exe 名，前台时始终隐藏特效）</summary>

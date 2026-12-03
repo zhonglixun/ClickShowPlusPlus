@@ -1,0 +1,26 @@
+<Window
+    x:Class="ClickShow.PreviewOverlayWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Preview overlay"
+    Width="800"
+    Height="120"
+    AllowsTransparency="True"
+    Background="Transparent"
+    ResizeMode="NoResize"
+    ShowActivated="False"
+    ShowInTaskbar="False"
+    Topmost="True"
+    WindowStartupLocation="Manual"
+    WindowStyle="None">
+    <Grid
+        x:Name="OverlayHost"
+        Background="Transparent"
+        ClipToBounds="True">
+        <Canvas
+            x:Name="OverlayCanvas"
+            Background="Transparent"
+            ClipToBounds="True"
+            IsHitTestVisible="False" />
+    </Grid>
+</Window>

@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">Открыть настройки</sys:String>
     <sys:String x:Key="trayPauseRipples">Пауза волны</sys:String>
     <sys:String x:Key="trayExit">Выход</sys:String>
+  <sys:String x:Key="trayStateOn">Вкл</sys:String>
+  <sys:String x:Key="trayStateOff">Выкл</sys:String>
     <sys:String x:Key="settingsTitle">Настройки</sys:String>
     <sys:String x:Key="updateAvailable">Доступна новая версия!</sys:String>
     <sys:String x:Key="captureNone">Захват отменён (клик по этой программе или цель не распознана).</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">Файл настроек повреждён; восстановлены значения по умолчанию.</sys:String>
     <sys:String x:Key="migrateFail">Ошибка миграции старых настроек; используются значения по умолчанию.</sys:String>
     <sys:String x:Key="rippleDuration">Длительность анимации</sys:String>
+    <sys:String x:Key="frameRate">Частота кадров</sys:String>
+    <sys:String x:Key="frameRateAuto">Авто</sys:String>
     <sys:String x:Key="hookFailed">Не удалось установить мышиный хук; перезапустите приложение.</sys:String>
     <sys:String x:Key="easingStyle">Стиль распространения</sys:String>
     <sys:String x:Key="easingLinear">Равномерно</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">Сильное замедление (вода)</sys:String>
     <sys:String x:Key="easingBack">Лёгкий отскок</sys:String>
     <sys:String x:Key="easingElastic">Упруго</sys:String>
+    <sys:String x:Key="holdFeedback">Отклик удержания</sys:String>
+    <sys:String x:Key="holdBreathing">Анимация дыхания</sys:String>
+    <sys:String x:Key="holdTextSelection">Скрывать при выделении текста</sys:String>
+    <sys:String x:Key="holdFeedbackHint">Показывает кольцо при удержании или перетаскивании; при отпускании расширяется в текущем стиле</sys:String>
     <sys:String x:Key="presetTheme">Тематический пресет</sys:String>
     <sys:String x:Key="presetCustom">Свой</sys:String>
     <sys:String x:Key="presetClassic">Классика</sys:String>

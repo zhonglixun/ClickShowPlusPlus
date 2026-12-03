@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ClickShow.Entities
@@ -26,6 +27,36 @@ namespace ClickShow.Entities
         /// 该次按下被静默（抬起时也应静默，避免用旧状态误触发）
         /// </summary>
         public bool Suppressed { get; set; }
+
+        /// <summary>
+        /// 当前按键是否仍处于按下状态。
+        /// </summary>
+        public bool IsDown { get; set; }
+
+        /// <summary>
+        /// 最近一次鼠标位置（屏幕坐标）。
+        /// </summary>
+        public Point LastPosition { get; set; }
+
+        /// <summary>
+        /// 是否已请求显示按住提示环。
+        /// </summary>
+        public bool HoldRequested { get; set; }
+
+        /// <summary>
+        /// 按住提示环是否已经显示。
+        /// </summary>
+        public bool HoldVisible { get; set; }
+
+        /// <summary>
+        /// 本次按下已被识别为文字选择拖动，后续不再显示按住环。
+        /// </summary>
+        public bool SuppressHoldForTextSelection { get; set; }
+
+        /// <summary>
+        /// 用于取消按住延迟的任务。
+        /// </summary>
+        public CancellationTokenSource HoldDelayCancellation { get; set; }
 
     }
 }

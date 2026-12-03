@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | **Français** | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 Embellisseur de clics de souris pour Windows. Chaque clic gauche, milieu, droit, X1 et X2 déploie une onde colorée sous le curseur.
 
@@ -13,6 +13,16 @@ Embellisseur de clics de souris pour Windows. Chaque clic gauche, milieu, droit,
 
 > Réécriture moderne de [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (basée sur 1.4.1). Merci à l'auteur original. Interface et fonctions entièrement réécrites ; Windows 10/11 uniquement.
 
+## Par rapport à l’original
+
+Ce n’est pas un simple relookage. Par rapport à ClickShow 1.4.1, les principales améliorations visibles sont :
+
+- Une interface Windows 11 Fluent Design / Mica complète avec 10 langues ;
+- Des couleurs par bouton, des profils clair/sombre, 8 thèmes et un sélecteur Fluent ;
+- Un retour d’appui/glissement, 5 courbes de diffusion, une durée réglable et un taux de rafraîchissement adaptatif ;
+- Le masquage plein écran et par programme, le point de souris, les bascules de la barre d’état et le démarrage automatique ;
+- Les mises à jour intégrées, l’import/export, l’installateur/portable et la prise en charge DPI Per-Monitor V2.
+
 ## Fonctions
 
 ### Onde de clic
@@ -21,6 +31,8 @@ Embellisseur de clics de souris pour Windows. Chaque clic gauche, milieu, droit,
 
 
 - **Durée de l'animation** réglable de 200 à 600 ms ;
+- **Fréquence d'images** : suivre automatiquement l'écran actuel ou verrouiller à 30 / 60 / 90 / 120 fps ;
+- **Retour d'appui** : un anneau respirant suit le curseur pendant un appui ou un glissement, puis s'étend au relâchement ;
 - **5 styles de diffusion** : linéaire / décélération (naturelle) / fort freinage (eau) / léger rebond / élastique ;
 - Aperçu sur double fond : essayez l'effet sur scènes claires et sombres instantanément.
 
@@ -48,15 +60,15 @@ Windows 10 1809+ ou Windows 11 (x64). Runtime inclus — **aucune installation d
 
 ## Installation
 
-**Choisir la version** : `ClickShow-Setup-2.2.0.exe` inclut le runtime .NET (~63 Mo) et fonctionne sur tout Windows 10/11 ; `ClickShow-Setup-2.2.0-lite.exe` ne fait que ~2 Mo mais **exige .NET 8 Desktop Runtime (x64)**, sinon l'application ne démarre pas (l'installateur le détecte et propose le téléchargement). En cas de doute, prenez la version complète.
+**Choisir la version** : `ClickShow-Setup-2.3.0.exe` inclut le runtime .NET (~66 Mo) et fonctionne sur tout Windows 10/11 ; `ClickShow-Setup-2.3.0-lite.exe` ne fait que ~2.3 Mo mais **exige .NET 8 Desktop Runtime (x64)**, sinon l'application ne démarre pas (l'installateur le détecte et propose le téléchargement). En cas de doute, prenez la version complète.
 
-Deux versions portables également : `ClickShowPlusPlus-Portable-2.2.0.zip` (complète, ~63 Mo) et `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (Lite, ~0,17 Mo, même prérequis).
+Deux versions portables également : `ClickShowPlusPlus-Portable-2.3.0.zip` (complète, ~66 Mo) et `ClickShowPlusPlus-Portable-2.3.0-lite.zip` (Lite, ~0,24 Mo, même prérequis).
 
-1. Téléchargez ClickShow-Setup-2.2.0.exe depuis la page Releases de ce dépôt ;
+1. Téléchargez ClickShow-Setup-2.3.0.exe depuis la page Releases de ce dépôt ;
 2. Exécutez l'assistant : chemin d'installation personnalisé pris en charge (la racine d'un lecteur ajoute automatiquement un dossier) ; raccourcis bureau et menu Démarrer en option ;
 3. Si une ancienne version est en cours d'exécution, l'installateur demandera de la fermer.
 
-Version portable : téléchargez ClickShowPlusPlus-Portable-2.2.0.zip, décompressez et lancez — sans installation ; les paramètres vivent dans %APPDATA%/ClickShow.
+Version portable : téléchargez ClickShowPlusPlus-Portable-2.3.0.zip, décompressez et lancez — sans installation ; les paramètres vivent dans %APPDATA%/ClickShow.
 
 ## Mise à niveau depuis 1.x
 
@@ -79,6 +91,12 @@ Programme d'installation : compilez `installer/ClickShow.iss` avec [Inno Setup 6
 - **Entrée de démarrage cassée après désinstallation ?** Le désinstallateur nettoie automatiquement l'entrée du registre.
 
 ## Historique des versions
+
+### 2.3.0 (2026-12)
+- Retour d’appui/glissement avec respiration optionnelle et masquage lors d’une sélection de texte ;
+- Choix Auto / 30 / 60 / 90 / 120 fps avec adaptation à l’écran ;
+- Animations de prévisualisation déplacées vers une composition isolée ;
+- Correction de la fermeture depuis la barre d’état, de la réouverture mono-instance et des fuites d’abonnements.
 
 ### 2.2.0 (2026-11)
 - Interface repensée autour de Fluent Design / Mica de Windows 11, avec une surface continue pour barre de titre, navigation et contenu.

@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">打开设置</sys:String>
     <sys:String x:Key="trayPauseRipples">暂停波纹</sys:String>
     <sys:String x:Key="trayExit">退出</sys:String>
+  <sys:String x:Key="trayStateOn">开</sys:String>
+  <sys:String x:Key="trayStateOff">关</sys:String>
     <sys:String x:Key="settingsTitle">设置</sys:String>
     <sys:String x:Key="updateAvailable">已有新版本!</sys:String>
     <sys:String x:Key="captureNone">已取消捕捉（点击的是本程序窗口或未能识别目标程序）。</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">配置文件损坏了，设置已恢复为默认值。</sys:String>
     <sys:String x:Key="migrateFail">旧配置迁移失败，已使用默认设置。</sys:String>
     <sys:String x:Key="rippleDuration">动画时长</sys:String>
+    <sys:String x:Key="frameRate">渲染帧率</sys:String>
+    <sys:String x:Key="frameRateAuto">自动</sys:String>
     <sys:String x:Key="hookFailed">鼠标钩子安装失败，点击波纹与浮标暂不可用，请重启程序重试。</sys:String>
     <sys:String x:Key="easingStyle">扩散样式</sys:String>
     <sys:String x:Key="easingLinear">匀速</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">强减速（水波）</sys:String>
     <sys:String x:Key="easingBack">轻微回弹</sys:String>
     <sys:String x:Key="easingElastic">弹性波动</sys:String>
+    <sys:String x:Key="holdFeedback">按住反馈</sys:String>
+    <sys:String x:Key="holdBreathing">呼吸动画</sys:String>
+    <sys:String x:Key="holdTextSelection">文字选择时隐藏</sys:String>
+    <sys:String x:Key="holdFeedbackHint">按住或拖动时显示提示环，松开后按当前样式扩散</sys:String>
     <sys:String x:Key="presetTheme">主题预设</sys:String>
     <sys:String x:Key="presetCustom">自定义</sys:String>
     <sys:String x:Key="presetClassic">经典默认</sys:String>

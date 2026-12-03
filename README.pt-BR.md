@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | **Português (Brasil)** | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 Embelezador de cliques do mouse para Windows. Cada clique esquerdo, do meio, direito, X1 e X2 expande uma onda colorida junto ao cursor.
 
@@ -13,6 +13,16 @@ Embelezador de cliques do mouse para Windows. Cada clique esquerdo, do meio, dir
 
 > Reescrita moderna do [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) (baseada na 1.4.1). Obrigado ao autor original. Interface e funções totalmente reescritas; apenas Windows 10/11.
 
+## Comparado ao original
+
+Não é apenas uma mudança visual. Em relação ao ClickShow 1.4.1, as principais melhorias perceptíveis são:
+
+- Interface completa com Fluent Design / Mica do Windows 11 e 10 idiomas;
+- Cores por botão, perfis claro/escuro, 8 temas e seletor de cores Fluent;
+- Feedback de pressão/arraste, 5 curvas de difusão, duração ajustável e taxa de quadros adaptativa;
+- Silêncio em tela cheia e por programa, ponto do mouse, controles da bandeja e inicialização automática;
+- Atualizações integradas, importação/exportação, instalador/portátil e DPI Per-Monitor V2.
+
 ## Funções
 
 ### Onda do clique
@@ -21,6 +31,8 @@ Embelezador de cliques do mouse para Windows. Cada clique esquerdo, do meio, dir
 
 
 - **Duração da animação** ajustável de 200 a 600 ms;
+- **Taxa de quadros**: seguir automaticamente o monitor atual ou fixar em 30 / 60 / 90 / 120 fps;
+- **Feedback de pressão**: um anel pulsante acompanha o cursor ao pressionar ou arrastar e se expande ao soltar;
 - **5 estilos de difusão**: linear / desaceleração (natural) / frenagem forte (água) / leve rebote / elástico;
 - Pré-visualização com fundo duplo: teste o efeito em cenários claros e escuros na hora.
 
@@ -48,15 +60,15 @@ Windows 10 1809+ ou Windows 11 (x64). Runtime incluído — **não precisa insta
 
 ## Instalação
 
-**Escolha a versão**: `ClickShow-Setup-2.2.0.exe` inclui o runtime .NET (~63 MB) e funciona em qualquer Windows 10/11; `ClickShow-Setup-2.2.0-lite.exe` tem apenas ~2 MB, mas **requer o .NET 8 Desktop Runtime (x64)** — sem ele o aplicativo não inicia (o instalador detecta e oferece o download). Na dúvida, use a completa.
+**Escolha a versão**: `ClickShow-Setup-2.3.0.exe` inclui o runtime .NET (~66 MB) e funciona em qualquer Windows 10/11; `ClickShow-Setup-2.3.0-lite.exe` tem apenas ~2.3 MB, mas **requer o .NET 8 Desktop Runtime (x64)** — sem ele o aplicativo não inicia (o instalador detecta e oferece o download). Na dúvida, use a completa.
 
-Há também dois portáteis: `ClickShowPlusPlus-Portable-2.2.0.zip` (completo, ~63 MB) e `ClickShowPlusPlus-Portable-2.2.0-lite.zip` (Lite, ~0,17 MB, mesmo requisito).
+Há também dois portáteis: `ClickShowPlusPlus-Portable-2.3.0.zip` (completo, ~66 MB) e `ClickShowPlusPlus-Portable-2.3.0-lite.zip` (Lite, ~0,24 MB, mesmo requisito).
 
-1. Baixe o ClickShow-Setup-2.2.0.exe na página de Releases deste repositório;
+1. Baixe o ClickShow-Setup-2.3.0.exe na página de Releases deste repositório;
 2. Execute o assistente: caminho de instalação personalizado (a raiz de uma unidade recebe uma pasta automaticamente); atalhos opcionais na área de trabalho e no menu iniciar;
 3. Se houver uma versão antiga em execução, o instalador pedirá para encerrá-la.
 
-Versão portátil: baixe o ClickShowPlusPlus-Portable-2.2.0.zip, descompacte e execute — sem instalação; as configurações ficam em %APPDATA%/ClickShow.
+Versão portátil: baixe o ClickShowPlusPlus-Portable-2.3.0.zip, descompacte e execute — sem instalação; as configurações ficam em %APPDATA%/ClickShow.
 
 ## Atualizar da 1.x
 
@@ -79,6 +91,12 @@ Instalador: compile `installer/ClickShow.iss` com o [Inno Setup 6](https://jrsof
 - **Entrada de inicialização quebrada após desinstalar?** O desinstalador limpa a entrada do registro automaticamente.
 
 ## Histórico
+
+### 2.3.0 (2026-12)
+- Feedback de pressionar/arrastar com respiração opcional e ocultação durante seleção de texto;
+- Seleção Automático / 30 / 60 / 90 / 120 fps com adaptação por monitor;
+- Animações de pré-visualização movidas para uma camada de composição isolada;
+- Corrigidos encerramento pela bandeja, reabertura de instância única e vazamentos de inscrições.
 
 ### 2.2.0 (2026-11)
 - UI de configurações reconstruída com Fluent Design / Mica do Windows 11 e uma superfície contínua para barra de título, navegação e conteúdo.

@@ -37,6 +37,39 @@ using TextBox = System.Windows.Controls.TextBox;
 
 namespace ClickShow
 {
+    public sealed class FrameRateOption : INotifyPropertyChanged
+    {
+        private string _display;
+
+        public FrameRateOption(int value, string display)
+        {
+            Value = value;
+            _display = display;
+        }
+
+        public int Value { get; }
+        public string Display
+        {
+            get => _display;
+            set
+            {
+                if (_display == value)
+                {
+                    return;
+                }
+                _display = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Display)));
+            }
+        }
+
+        public override string ToString()
+        {
+            return Display;
+        }
+
+        public event PropertyChangedEventHandler PropertyChanged;
+    }
+
     /// <summary>
     /// 单窗口设置界面 + 特效调度。
     /// </summary>
@@ -44,18 +77,29 @@ namespace ClickShow
     {
         private const long UP_SHOW_DISTANCE = 200;  //移动超过多少像素后显示抬起特效
         private const long UP_TICKS_DELTA = 500;   //长按多久后抬起显示抬起特效
+        private const int HOLD_FEEDBACK_DELAY_MS = 160; //按住多久后出现提示环
+        private const int HOLD_FEEDBACK_MOVE_DISTANCE = 8; //拖动超过多少像素后立即出现提示环
 
         private MouseHook.MouseHook _mouseHook;
         private readonly IList<ClickIndicator> _clickIndicators = new List<ClickIndicator>();
+        private readonly IDictionary<MouseButtons, ClickIndicator> _holdIndicators =
+            new Dictionary<MouseButtons, ClickIndicator>();
+        private readonly IDictionary<MouseButtons, int> _holdIndicatorSizes =
+            new Dictionary<MouseButtons, int>();
+        private readonly IDictionary<MouseButtons, IntPtr> _holdMonitorHandles =
+            new Dictionary<MouseButtons, IntPtr>();
+        private readonly IDictionary<MouseButtons, int> _holdFrameRates =
+            new Dictionary<MouseButtons, int>();
+        private ObservableCollection<FrameRateOption> _frameRateOptions;
         private HoverDot _hoverDot = null;
         private System.Windows.Forms.NotifyIcon _notifyIcon = null;
-        private bool _forceClose = false;
         private DebounceDispatcher _settingDebounceDispatcher;
         private bool _suppressRadioEvents;
         private bool _suppressHexSync;
         private volatile bool _captureArmed;
         private CaptureOverlay _captureOverlay;
         private bool _trayPauseRipples;
+        private bool _forceClose;
         private System.Windows.Controls.MenuItem _openSettingsMenuItem;
         private System.Windows.Controls.MenuItem _pauseMenuItem;
         private System.Windows.Controls.MenuItem _hoverDotMenuItem;
@@ -74,9 +118,19 @@ namespace ClickShow
         private int _lastHoverX = int.MinValue;
         private int _lastHoverY = int.MinValue;
         private int _hoverPending;
+        private CancellationTokenSource _previewHoldCancellation;
+        private System.Windows.Shapes.Ellipse _previewHoldRing;
+        private ScaleTransform _previewHoldScale;
+        private MouseButtons _previewHoldButton;
+        private System.Windows.Point _previewHoldPoint;
+        private System.Windows.Point _previewDownPoint;
+        private long _previewDownTimeTicks;
+        private bool _previewHoldFinishing;
+        private PreviewOverlayWindow _previewOverlay;
         private static readonly HttpClient UpdateHttpClient = new();
         private const string ReleasesPageUrl = "https://github.com/zhonglixun/ClickShowPlusPlus/releases";
         private static readonly string OwnProcessExe = (Process.GetCurrentProcess().ProcessName + ".exe").ToLowerInvariant();
+        private const int MaxNotifyIconTextLength = 127;
 
         private readonly IDictionary<MouseButtons, Brush> _buttonBrushes =
             new Dictionary<MouseButtons, Brush>()
@@ -137,6 +191,33 @@ namespace ClickShow
 
         public string EditingProfileShortLabel => _editingKey == "Dark" ? L("editDark") : L("editLight");
 
+        public ObservableCollection<FrameRateOption> FrameRateOptions
+        {
+            get
+            {
+                if (_frameRateOptions == null)
+                {
+                    _frameRateOptions = new ObservableCollection<FrameRateOption>
+                    {
+                        new FrameRateOption(0, L("frameRateAuto")),
+                        new FrameRateOption(30, "30 fps"),
+                        new FrameRateOption(60, "60 fps"),
+                        new FrameRateOption(90, "90 fps"),
+                        new FrameRateOption(120, "120 fps")
+                    };
+                }
+                return _frameRateOptions;
+            }
+        }
+
+        private void UpdateFrameRateOptionLabels()
+        {
+            if (FrameRateOptions.Count > 0)
+            {
+                FrameRateOptions[0].Display = L("frameRateAuto");
+            }
+        }
+
         public ObservableCollection<string> ProcessList
         {
             get => _processList;
@@ -195,6 +276,7 @@ namespace ClickShow
             _mouseHook.MouseMove += MouseHookOnMouseMove;
             _mouseHook.MouseUp += MouseHookOnMouseUp;
             _mouseHook.Start();
+            RefreshTrayTooltip();
             if (!_mouseHook.IsStarted)
             {
                 _notifyIcon.ShowBalloonTip(4000, "ClickShow", L("hookFailed"), System.Windows.Forms.ToolTipIcon.Error);
@@ -360,6 +442,7 @@ namespace ClickShow
             {
                 MicaFallback.Visibility = mica ? Visibility.Collapsed : Visibility.Visible;
             }
+            RefreshTrayTooltip();
         }
 
         private void LoadSetting()
@@ -374,22 +457,57 @@ namespace ClickShow
                 // 首次启动：按系统语言解析并固化
                 setting.Language = Languages.Resolve(null);
             }
-            Setting = setting;
-            HookSettingEvents(setting);
+            ReplaceSetting(setting);
             BindSetting();
         }
 
         private void HookSettingEvents(AppSetting setting)
         {
-            setting.PropertyChanged += (s, e) => OnSettingPropertyChanged();
+            setting.PropertyChanged += OnSettingsPropertyChanged;
             foreach (var appearance in new[] { setting.Light, setting.Dark })
             {
-                appearance.PropertyChanged += (s, e) => OnSettingPropertyChanged();
+                appearance.PropertyChanged += OnSettingsPropertyChanged;
                 foreach (var bs in appearance.MouseButtonSettings.Values)
                 {
-                    bs.PropertyChanged += (s, e) => OnSettingPropertyChanged();
+                    bs.PropertyChanged += OnSettingsPropertyChanged;
                 }
             }
+        }
+
+        private void UnhookSettingEvents(AppSetting setting)
+        {
+            if (setting == null)
+            {
+                return;
+            }
+
+            setting.PropertyChanged -= OnSettingsPropertyChanged;
+            foreach (var appearance in new[] { setting.Light, setting.Dark })
+            {
+                appearance.PropertyChanged -= OnSettingsPropertyChanged;
+                foreach (var bs in appearance.MouseButtonSettings.Values)
+                {
+                    bs.PropertyChanged -= OnSettingsPropertyChanged;
+                }
+            }
+        }
+
+        /// <summary>统一替换设置对象，确保旧对象的 PropertyChanged 订阅被释放。</summary>
+        private void ReplaceSetting(AppSetting next)
+        {
+            if (next == null || ReferenceEquals(Setting, next))
+            {
+                return;
+            }
+
+            UnhookSettingEvents(Setting);
+            Setting = next;
+            HookSettingEvents(next);
+        }
+
+        private void OnSettingsPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            OnSettingPropertyChanged();
         }
 
         private void OnSettingPropertyChanged()
@@ -419,6 +537,14 @@ namespace ClickShow
             EditLightRadio.IsChecked = _editingKey == "Light";
             EditDarkRadio.IsChecked = _editingKey == "Dark";
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
+            if (FrameRateCombo != null)
+            {
+                FrameRateCombo.SelectedValue = Setting.FrameRate;
+                if (FrameRateCombo.SelectedIndex < 0)
+                {
+                    FrameRateCombo.SelectedIndex = 0;
+                }
+            }
             SyncAllHexBoxes();
             SetEasingSelection();
             SetPresetSelection();
@@ -450,6 +576,7 @@ namespace ClickShow
             OnPropertyChanged(nameof(HoverDotSidebarLabel));
             OnPropertyChanged(nameof(EditingProfileLabel));
             OnPropertyChanged(nameof(EditingProfileShortLabel));
+            UpdateFrameRateOptionLabels();
             RefreshTransientLocalizedTexts();
             SetEasingSelection();
             SetPresetSelection();
@@ -504,6 +631,7 @@ namespace ClickShow
             {
                 _exitMenuItem.Header = L("trayExit");
             }
+            RefreshTrayTooltip();
         }
 
         private void SetEasingSelection()
@@ -722,6 +850,37 @@ namespace ClickShow
             return indicator;
         }
 
+        private static int ClampFrameRate(int frameRate)
+        {
+            return Math.Max(30, Math.Min(120, frameRate));
+        }
+
+        private static int ResolveFrameRate(int configuredFrameRate, int x, int y)
+        {
+            if (configuredFrameRate > 0)
+            {
+                return ClampFrameRate(configuredFrameRate);
+            }
+
+            var refreshRate = MonitorHelper.GetRefreshRateForPoint(x, y);
+            return refreshRate > 0 ? ClampFrameRate(refreshRate) : 120;
+        }
+
+        private int ResolvePreviewFrameRate()
+        {
+            try
+            {
+                var screenPoint = PreviewArea.PointToScreen(new System.Windows.Point(
+                    PreviewArea.ActualWidth / 2,
+                    PreviewArea.ActualHeight / 2));
+                return ResolveFrameRate(Setting.FrameRate, (int)screenPoint.X, (int)screenPoint.Y);
+            }
+            catch
+            {
+                return 120;
+            }
+        }
+
         private void ShowIndicator(MouseButtons button, Point point, bool isDown)
         {
             try
@@ -732,12 +891,235 @@ namespace ClickShow
                 var indicator = GetClickIndicatorWindow(appearance.IndicatorSize);
 
                 Brush brush = _buttonBrushes[button];
-                indicator.Play(brush, isDown, appearance.RippleDurationMs / 1000.0, RippleEasingFactory.Create(appearance.RippleEasing));
+                indicator.Play(
+                    brush,
+                    isDown,
+                    appearance.RippleDurationMs / 1000.0,
+                    RippleEasingFactory.Create(appearance.RippleEasing),
+                    ResolveFrameRate(Setting.FrameRate, point.X, point.Y));
 
                 var size = (int)Math.Round(appearance.IndicatorSize * dpi);
                 MoveWindowWrapper(indicator,
                     point.X - (int)(size / 2),
                     point.Y - (int)(size / 2), size, size);
+            }
+            catch
+            {
+            }
+        }
+
+        private async Task ScheduleHoldFeedbackAsync(MouseButtons button, CancellationToken token)
+        {
+            try
+            {
+                await Task.Delay(HOLD_FEEDBACK_DELAY_MS, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (!token.IsCancellationRequested)
+            {
+                RequestHoldFeedback(button);
+            }
+        }
+
+        private void RequestHoldFeedback(MouseButtons button)
+        {
+            var state = _buttonStates[button];
+            if (!state.IsDown
+                || state.Suppressed
+                || state.SuppressHoldForTextSelection
+                || state.HoldRequested
+                || state.HoldVisible)
+            {
+                return;
+            }
+
+            var appearance = Setting.ActiveAppearance;
+            if (!appearance.EnableClickCircle
+                || !appearance.EnableHoldFeedback
+                || !appearance.MouseButtonSettings.TryGetValue(button, out var buttonSetting)
+                || !buttonSetting.IsEnabled)
+            {
+                return;
+            }
+
+            if (ShouldSuppressHoldForTextSelection(state))
+            {
+                return;
+            }
+
+            state.HoldRequested = true;
+            CancelHoldDelay(state);
+            Dispatcher.InvokeAsync(() => BeginHoldFeedback(button));
+        }
+
+        private void BeginHoldFeedback(MouseButtons button)
+        {
+            var state = _buttonStates[button];
+            state.HoldRequested = false;
+            if (!state.IsDown || state.HoldVisible)
+            {
+                return;
+            }
+
+            var appearance = Setting.ActiveAppearance;
+            if (!appearance.EnableClickCircle
+                || !appearance.EnableHoldFeedback
+                || !appearance.MouseButtonSettings.TryGetValue(button, out var buttonSetting)
+                || !buttonSetting.IsEnabled)
+            {
+                return;
+            }
+
+            try
+            {
+                if (_holdIndicators.TryGetValue(button, out var existing))
+                {
+                    existing.Close();
+                    _holdIndicators.Remove(button);
+                    _holdIndicatorSizes.Remove(button);
+                    _holdMonitorHandles.Remove(button);
+                    _holdFrameRates.Remove(button);
+                }
+
+                var point = state.LastPosition;
+                var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
+                var monitor = MonitorHelper.GetMonitorHandleForPoint(point.X, point.Y);
+                var frameRate = ResolveFrameRate(Setting.FrameRate, point.X, point.Y);
+                var indicator = new ClickIndicator(appearance.IndicatorSize)
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Topmost = true,
+                    ShowActivated = false
+                };
+                indicator.BeginHold(_buttonBrushes[button], frameRate, appearance.EnableHoldBreathing);
+                _holdIndicators[button] = indicator;
+                _holdMonitorHandles[button] = monitor;
+                _holdFrameRates[button] = frameRate;
+                state.HoldVisible = true;
+
+                var size = (int)Math.Round(appearance.IndicatorSize * dpi);
+                _holdIndicatorSizes[button] = size;
+                MoveWindowWrapper(indicator,
+                    point.X - size / 2,
+                    point.Y - size / 2,
+                    size,
+                    size);
+            }
+            catch
+            {
+            }
+        }
+
+        private void MoveHoldFeedback(MouseButtons button, Point point)
+        {
+            if (!_holdIndicators.TryGetValue(button, out var indicator))
+            {
+                return;
+            }
+
+            try
+            {
+                var appearance = Setting.ActiveAppearance;
+                var monitor = MonitorHelper.GetMonitorHandleForPoint(point.X, point.Y);
+                var monitorChanged = !_holdMonitorHandles.TryGetValue(button, out var lastMonitor)
+                    || lastMonitor != monitor;
+
+                if (monitorChanged)
+                {
+                    var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
+                    var size = (int)Math.Round(appearance.IndicatorSize * dpi);
+                    var frameRate = ResolveFrameRate(Setting.FrameRate, point.X, point.Y);
+                    _holdIndicatorSizes[button] = size;
+                    _holdMonitorHandles[button] = monitor;
+                    _holdFrameRates[button] = frameRate;
+                    indicator.SetFrameRate(frameRate);
+                    MoveWindowWrapper(indicator,
+                        point.X - size / 2,
+                        point.Y - size / 2,
+                        size,
+                        size);
+                }
+                else if (_holdIndicatorSizes.TryGetValue(button, out var size))
+                {
+                    MoveWindowOnly(indicator, point.X - size / 2, point.Y - size / 2);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private void FinishHoldFeedback(MouseButtons button, Point point)
+        {
+            if (!_holdIndicators.TryGetValue(button, out var indicator))
+            {
+                return;
+            }
+            _holdIndicators.Remove(button);
+            _holdIndicatorSizes.TryGetValue(button, out var size);
+            _holdIndicatorSizes.Remove(button);
+            _holdMonitorHandles.Remove(button);
+            _holdFrameRates.Remove(button);
+
+            try
+            {
+                var appearance = Setting.ActiveAppearance;
+                if (size > 0)
+                {
+                    MoveWindowOnly(indicator, point.X - size / 2, point.Y - size / 2);
+                }
+                indicator.FinishHold(
+                    appearance.RippleDurationMs * 0.75 / 1000.0,
+                    RippleEasingFactory.Create(appearance.RippleEasing),
+                    indicator.Close);
+            }
+            catch
+            {
+                indicator.Close();
+            }
+        }
+
+        private void CancelHoldFeedback(MouseButtons button)
+        {
+            if (_holdIndicators.TryGetValue(button, out var indicator))
+            {
+                _holdIndicators.Remove(button);
+                _holdIndicatorSizes.Remove(button);
+                _holdMonitorHandles.Remove(button);
+                _holdFrameRates.Remove(button);
+                indicator.Close();
+            }
+        }
+
+        private void CancelAllHoldFeedback()
+        {
+            foreach (var indicator in _holdIndicators.Values.ToList())
+            {
+                indicator.Close();
+            }
+            _holdIndicators.Clear();
+            _holdIndicatorSizes.Clear();
+            _holdMonitorHandles.Clear();
+            _holdFrameRates.Clear();
+        }
+
+        private static void CancelHoldDelay(MouseButtonState state)
+        {
+            var cancellation = state.HoldDelayCancellation;
+            state.HoldDelayCancellation = null;
+            if (cancellation == null)
+            {
+                return;
+            }
+
+            try
+            {
+                cancellation.Cancel();
+                cancellation.Dispose();
             }
             catch
             {
@@ -783,7 +1165,18 @@ namespace ClickShow
                 return;
             }
 
-            SpawnPreviewRipple(e.GetPosition(PreviewArea), bs.Color.ToBrush());
+            var position = e.GetPosition(PreviewArea);
+            _previewDownPoint = position;
+            _previewDownTimeTicks = Environment.TickCount;
+            if (Editing.EnableHoldFeedback)
+            {
+                PreviewArea.CaptureMouse();
+                StartPreviewHold(button, position);
+            }
+            else
+            {
+                SpawnPreviewRipple(position, bs.Color.ToBrush());
+            }
         }
 
         private void SpawnPreviewRipple(System.Windows.Point center, Brush stroke)
@@ -799,7 +1192,8 @@ namespace ClickShow
             };
             var scale = new ScaleTransform(0.2, 0.2);
             circle.RenderTransform = scale;
-            PreviewCanvas.Children.Add(circle);
+            EnsurePreviewOverlayOpen();
+            _previewOverlay.Canvas.Children.Add(circle);
             System.Windows.Controls.Canvas.SetLeft(circle, center.X - size / 2);
             System.Windows.Controls.Canvas.SetTop(circle, center.Y - size / 2);
 
@@ -807,10 +1201,298 @@ namespace ClickShow
             var fade = new DoubleAnimation(0, duration);
             var grow = new DoubleAnimation(1, duration);
             grow.EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing);
+            var frameRate = ResolvePreviewFrameRate();
+            Timeline.SetDesiredFrameRate(fade, frameRate);
+            Timeline.SetDesiredFrameRate(grow, frameRate);
             circle.BeginAnimation(OpacityProperty, fade);
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-            fade.Completed += (s, e) => PreviewCanvas.Children.Remove(circle);
+            fade.Completed += (s, e) =>
+            {
+                _previewOverlay?.Canvas.Children.Remove(circle);
+                ClosePreviewOverlayIfEmpty();
+            };
+        }
+
+        private void PreviewArea_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (Editing == null || !PreviewArea.IsMouseCaptured)
+            {
+                return;
+            }
+
+            var point = e.GetPosition(PreviewArea);
+            if (_previewHoldRing != null)
+            {
+                _previewHoldPoint = point;
+                PositionPreviewHold(_previewHoldRing, point);
+                return;
+            }
+
+            if (!Editing.EnableClickCircle || !Editing.EnableHoldFeedback)
+            {
+                return;
+            }
+            var dx = point.X - _previewHoldPoint.X;
+            var dy = point.Y - _previewHoldPoint.Y;
+            if (dx * dx + dy * dy >= HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE)
+            {
+                _previewHoldPoint = point;
+                ShowPreviewHold(_previewHoldButton);
+            }
+        }
+
+        private void PreviewArea_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!PreviewArea.IsMouseCaptured)
+            {
+                return;
+            }
+
+            var point = e.GetPosition(PreviewArea);
+            if (_previewHoldRing != null)
+            {
+                FinishPreviewHold(point);
+            }
+            else
+            {
+                CancelPreviewHold();
+                if (Editing.EnableHoldFeedback
+                    && Editing.MouseButtonSettings.TryGetValue(_previewHoldButton, out var bs)
+                    && IsShortPreviewPress(point))
+                {
+                    SpawnPreviewRipple(point, bs.Color.ToBrush());
+                }
+            }
+            PreviewArea.ReleaseMouseCapture();
+        }
+
+        private bool IsShortPreviewPress(System.Windows.Point point)
+        {
+            var dx = point.X - _previewDownPoint.X;
+            var dy = point.Y - _previewDownPoint.Y;
+            return Environment.TickCount <= _previewDownTimeTicks + HOLD_FEEDBACK_DELAY_MS
+                && dx * dx + dy * dy < HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
+        }
+
+        private void PreviewArea_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!_previewHoldFinishing)
+            {
+                CancelPreviewHold();
+            }
+        }
+
+        private void StartPreviewHold(MouseButtons button, System.Windows.Point point)
+        {
+            CancelPreviewHold();
+            _previewHoldButton = button;
+            _previewHoldPoint = point;
+            _previewHoldCancellation = new CancellationTokenSource();
+            _ = SchedulePreviewHoldAsync(_previewHoldCancellation.Token);
+        }
+
+        private async Task SchedulePreviewHoldAsync(CancellationToken token)
+        {
+            try
+            {
+                await Task.Delay(HOLD_FEEDBACK_DELAY_MS, token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (token.IsCancellationRequested || !PreviewArea.IsMouseCaptured)
+            {
+                return;
+            }
+            ShowPreviewHold(_previewHoldButton);
+        }
+
+        private void ShowPreviewHold(MouseButtons button)
+        {
+            if (_previewHoldRing != null
+                || Editing == null
+                || !Editing.EnableClickCircle
+                || !Editing.EnableHoldFeedback
+                || !Editing.MouseButtonSettings.TryGetValue(button, out var buttonSetting)
+                || !buttonSetting.IsEnabled)
+            {
+                return;
+            }
+
+            var size = Editing.IndicatorSize;
+            var ring = new System.Windows.Shapes.Ellipse
+            {
+                Width = size,
+                Height = size,
+                Stroke = buttonSetting.Color.ToBrush(),
+                StrokeThickness = 4.5,
+                Opacity = 0.68,
+                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5)
+            };
+            var scale = new ScaleTransform(0.55, 0.55);
+            ring.RenderTransform = scale;
+            PositionPreviewHold(ring, _previewHoldPoint);
+            EnsurePreviewOverlayOpen();
+            _previewOverlay.Canvas.Children.Add(ring);
+
+            _previewHoldRing = ring;
+            _previewHoldScale = scale;
+            _previewHoldFinishing = false;
+
+            if (!Editing.EnableHoldBreathing)
+            {
+                return;
+            }
+
+            var frameRate = ResolvePreviewFrameRate();
+            var opacityPulse = new DoubleAnimation(0.56, 0.76, new Duration(TimeSpan.FromMilliseconds(900)))
+            {
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            };
+            var scalePulse = new DoubleAnimation(0.542, 0.564, new Duration(TimeSpan.FromMilliseconds(900)))
+            {
+                AutoReverse = true,
+                RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+            };
+            Timeline.SetDesiredFrameRate(opacityPulse, frameRate);
+            Timeline.SetDesiredFrameRate(scalePulse, frameRate);
+            ring.BeginAnimation(OpacityProperty, opacityPulse);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, scalePulse);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, scalePulse);
+        }
+
+        private void PositionPreviewHold(System.Windows.Shapes.Ellipse ring, System.Windows.Point center)
+        {
+            var size = ring.Width;
+            System.Windows.Controls.Canvas.SetLeft(ring, center.X - size / 2);
+            System.Windows.Controls.Canvas.SetTop(ring, center.Y - size / 2);
+        }
+
+        private void FinishPreviewHold(System.Windows.Point point)
+        {
+            CancelPreviewHoldDelay();
+            var ring = _previewHoldRing;
+            var scale = _previewHoldScale;
+            if (ring == null || scale == null)
+            {
+                return;
+            }
+
+            PositionPreviewHold(ring, point);
+            ring.BeginAnimation(OpacityProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            _previewHoldFinishing = true;
+            var frameRate = ResolvePreviewFrameRate();
+            var duration = new Duration(TimeSpan.FromSeconds(Math.Max(
+                0.05,
+                Editing.RippleDurationMs * 0.75 / 1000.0)));
+            var fade = new DoubleAnimation(0, duration);
+            var grow = new DoubleAnimation(1, duration)
+            {
+                EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
+            };
+            var stroke = new DoubleAnimation(3, duration);
+            Timeline.SetDesiredFrameRate(fade, frameRate);
+            Timeline.SetDesiredFrameRate(grow, frameRate);
+            Timeline.SetDesiredFrameRate(stroke, frameRate);
+
+            ring.BeginAnimation(OpacityProperty, fade);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeThicknessProperty, stroke);
+            fade.Completed += (s, e) =>
+            {
+                _previewOverlay?.Canvas.Children.Remove(ring);
+                _previewHoldRing = null;
+                _previewHoldScale = null;
+                _previewHoldFinishing = false;
+                ClosePreviewOverlayIfEmpty();
+            };
+        }
+
+        private void CancelPreviewHold()
+        {
+            CancelPreviewHoldDelay();
+            _previewHoldFinishing = false;
+            var ring = _previewHoldRing;
+            var scale = _previewHoldScale;
+            _previewHoldRing = null;
+            _previewHoldScale = null;
+            if (ring != null)
+            {
+                ring.BeginAnimation(OpacityProperty, null);
+                if (scale != null)
+                {
+                    scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                    scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                }
+                _previewOverlay?.Canvas.Children.Remove(ring);
+            }
+            ClosePreviewOverlayIfEmpty();
+        }
+
+        private void EnsurePreviewOverlayOpen()
+        {
+            if (_previewOverlay == null)
+            {
+                _previewOverlay = new PreviewOverlayWindow();
+            }
+
+            var width = Math.Max(1, PreviewArea.ActualWidth);
+            var height = Math.Max(1, PreviewArea.ActualHeight);
+            _previewOverlay.Width = width;
+            _previewOverlay.Height = height;
+
+            var screenPoint = PreviewArea.PointToScreen(new System.Windows.Point(0, 0));
+            var dpi = VisualTreeHelper.GetDpi(PreviewArea);
+            var showOverlay = !_previewOverlay.IsVisible;
+            if (showOverlay)
+            {
+                // 先显示空的透明层，再立刻定到预览区，避免 WPF 在 Show 时重置位置。
+                _previewOverlay.Show();
+            }
+            MoveWindowWrapper(
+                _previewOverlay,
+                (int)Math.Round(screenPoint.X),
+                (int)Math.Round(screenPoint.Y),
+                (int)Math.Round(width * dpi.DpiScaleX),
+                (int)Math.Round(height * dpi.DpiScaleY));
+        }
+
+        private void ClosePreviewOverlayIfEmpty()
+        {
+            if (_previewOverlay != null
+                && _previewHoldRing == null
+                && _previewOverlay.Canvas.Children.Count == 0)
+            {
+                _previewOverlay.Hide();
+            }
+        }
+
+        private void CancelPreviewHoldDelay()
+        {
+            var cancellation = _previewHoldCancellation;
+            _previewHoldCancellation = null;
+            if (cancellation == null)
+            {
+                return;
+            }
+
+            try
+            {
+                cancellation.Cancel();
+                cancellation.Dispose();
+            }
+            catch
+            {
+            }
         }
 
         /// <summary>色块按钮：打开系统取色对话框修改对应颜色。</summary>
@@ -1043,10 +1725,17 @@ namespace ClickShow
             var point = e.Location;
             var button = e.Button;
             var suppressed = _trayPauseRipples || SilenceChecker.ShouldSuppress(Setting);
+            var state = _buttonStates[button];
 
-            _buttonStates[button].DownPosition = point;
-            _buttonStates[button].DownTimeTicks = Environment.TickCount;
-            _buttonStates[button].Suppressed = suppressed;
+            CancelHoldDelay(state);
+            state.HoldRequested = false;
+            state.HoldVisible = false;
+            state.SuppressHoldForTextSelection = false;
+            state.IsDown = true;
+            state.LastPosition = point;
+            state.DownPosition = point;
+            state.DownTimeTicks = Environment.TickCount;
+            state.Suppressed = suppressed;
             if (suppressed)
             {
                 return;
@@ -1058,7 +1747,16 @@ namespace ClickShow
                 return;
             }
 
-            Dispatcher.InvokeAsync(() => { ShowIndicator(button, point, true); });
+            if (appearance.EnableHoldFeedback)
+            {
+                state.HoldDelayCancellation = new CancellationTokenSource();
+                _ = ScheduleHoldFeedbackAsync(button, state.HoldDelayCancellation.Token);
+            }
+            else
+            {
+                // 关闭按住反馈时保留原有“按下即扩散”的即时反馈。
+                Dispatcher.InvokeAsync(() => { ShowIndicator(button, point, true); });
+            }
         }
 
         private void MouseHookOnMouseUp(object sender, MouseEventArgs e)
@@ -1074,19 +1772,58 @@ namespace ClickShow
 
             var downState = _buttonStates[e.Button];
             var suppressed = downState.Suppressed || _trayPauseRipples || SilenceChecker.ShouldSuppress(Setting);
+            var holdWasVisible = downState.HoldVisible;
+            var textSelectionSuppressed = downState.SuppressHoldForTextSelection;
+            downState.IsDown = false;
+            downState.HoldRequested = false;
+            downState.HoldVisible = false;
+            downState.SuppressHoldForTextSelection = false;
+            CancelHoldDelay(downState);
             downState.Suppressed = false;
             if (suppressed)
             {
+                if (holdWasVisible)
+                {
+                    Dispatcher.InvokeAsync(() => CancelHoldFeedback(e.Button));
+                }
                 return;
             }
 
             var appearance = Setting.ActiveAppearance;
             if (!appearance.EnableClickCircle || !appearance.MouseButtonSettings[e.Button].IsEnabled)
             {
+                if (holdWasVisible)
+                {
+                    Dispatcher.InvokeAsync(() => CancelHoldFeedback(e.Button));
+                }
                 return;
             }
 
             var point = e.Location;
+            if (holdWasVisible)
+            {
+                Dispatcher.InvokeAsync(() => FinishHoldFeedback(e.Button, point));
+                return;
+            }
+
+            if (appearance.EnableHoldFeedback)
+            {
+                // 开启按住反馈后，只有短按才播放完整波纹；长按和拖动完全交给按住环。
+                var movedX = point.X - downState.DownPosition.X;
+                var movedY = point.Y - downState.DownPosition.Y;
+                var isShortPress = Environment.TickCount <= (downState.DownTimeTicks + HOLD_FEEDBACK_DELAY_MS)
+                    && movedX * movedX + movedY * movedY < HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
+                // 文字场景只抑制按住环，不吞掉真正的短点击；拖动超过阈值才视为选择。
+                var isTextClick = textSelectionSuppressed
+                    && movedX * movedX + movedY * movedY < HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
+                if (isShortPress || isTextClick)
+                {
+                    Dispatcher.InvokeAsync(() => { ShowIndicator(e.Button, point, false); });
+                }
+                return;
+            }
+
+            // 关闭按住反馈时保留旧逻辑：长按抬起或明显拖动抬起时补一次抬起波纹。
             if (((point.X - downState.DownPosition.X) * (point.X - downState.DownPosition.X)
                  + (point.Y - downState.DownPosition.Y) * (point.Y - downState.DownPosition.Y)) > UP_SHOW_DISTANCE * UP_SHOW_DISTANCE
                 || (Environment.TickCount > (downState.DownTimeTicks + UP_TICKS_DELTA)))
@@ -1115,26 +1852,84 @@ namespace ClickShow
         {
             _lastHoverX = e.Location.X;
             _lastHoverY = e.Location.Y;
+
+            var appearance = Setting?.ActiveAppearance;
+            var hasVisibleHold = false;
+            foreach (var pair in _buttonStates)
+            {
+                var state = pair.Value;
+                if (!state.IsDown)
+                {
+                    continue;
+                }
+
+                state.LastPosition = e.Location;
+                if (state.HoldVisible)
+                {
+                    if (appearance?.SuppressHoldOnTextSelection == true
+                        && CursorHelper.IsTextCursor())
+                    {
+                        state.HoldVisible = false;
+                        state.HoldRequested = false;
+                        state.SuppressHoldForTextSelection = true;
+                        CancelHoldDelay(state);
+                        Dispatcher.InvokeAsync(() => CancelHoldFeedback(pair.Key));
+                        continue;
+                    }
+                    hasVisibleHold = true;
+                    continue;
+                }
+                if (state.HoldRequested || state.SuppressHoldForTextSelection)
+                {
+                    continue;
+                }
+
+                var dx = e.Location.X - state.DownPosition.X;
+                var dy = e.Location.Y - state.DownPosition.Y;
+                if (dx * dx + dy * dy >= HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE)
+                {
+                    RequestHoldFeedback(pair.Key);
+                }
+            }
+
             // 合并高频移动：同一时刻最多排一个落位任务，避免队列里堆满过期坐标造成浮标拖尾
-            if (Interlocked.Exchange(ref _hoverPending, 1) == 0)
+            if ((_hoverDot != null || hasVisibleHold) && Interlocked.Exchange(ref _hoverPending, 1) == 0)
             {
                 Dispatcher.InvokeAsync(ApplyHoverDotPosition);
             }
+        }
+
+        private bool ShouldSuppressHoldForTextSelection(MouseButtonState state)
+        {
+            if (Setting?.ActiveAppearance?.SuppressHoldOnTextSelection != true
+                || !CursorHelper.IsTextCursor())
+            {
+                return false;
+            }
+
+            state.SuppressHoldForTextSelection = true;
+            return true;
         }
 
         private void ApplyHoverDotPosition()
         {
             Interlocked.Exchange(ref _hoverPending, 0);
             var dot = _hoverDot;
-            if (dot == null)
+            if (dot != null)
             {
-                return;
+                var x = _lastHoverX;
+                var y = _lastHoverY;
+                var size = (int)(Setting.ActiveAppearance.HoverDotSize * dot.GetDpiScale());
+                MoveWindowWrapper(dot, x - size / 2, y - size / 2, size, size);
             }
 
-            var x = _lastHoverX;
-            var y = _lastHoverY;
-            var size = (int)(Setting.ActiveAppearance.HoverDotSize * dot.GetDpiScale());
-            MoveWindowWrapper(dot, x - size / 2, y - size / 2, size, size);
+            foreach (var pair in _buttonStates)
+            {
+                if (pair.Value.IsDown && pair.Value.HoldVisible)
+                {
+                    MoveHoldFeedback(pair.Key, pair.Value.LastPosition);
+                }
+            }
         }
 
         #endregion
@@ -1311,14 +2106,20 @@ namespace ClickShow
                 else
                 {
                     // 旧安装路径已删除时，把自启指向修复为当前程序
-                    var target = existing.Trim('"');
-                    if (!File.Exists(target))
+                    var target = ExtractAutoStartExecutable(existing);
+                    var current = Process.GetCurrentProcess().MainModule?.FileName;
+                    if (string.IsNullOrEmpty(target) || !File.Exists(target))
                     {
-                        var current = Process.GetCurrentProcess().MainModule?.FileName;
                         if (!string.IsNullOrEmpty(current))
                         {
-                            _runKey.SetValue(AppName, current);
+                            _runKey.SetValue(AppName, QuoteAutoStartCommand(current));
                         }
+                    }
+                    else if (existing.IndexOf("--silent", StringComparison.OrdinalIgnoreCase) < 0
+                             && !string.IsNullOrEmpty(current))
+                    {
+                        // 新版本把“登录时静默启动”和“手动打开显示设置”区分开。
+                        _runKey.SetValue(AppName, QuoteAutoStartCommand(current));
                     }
                     _autoStart = true;
                 }
@@ -1336,7 +2137,8 @@ namespace ClickShow
             {
                 if (_autoStart)
                 {
-                    _runKey.SetValue(AppName, Process.GetCurrentProcess().MainModule?.FileName ?? AppName);
+                    var current = Process.GetCurrentProcess().MainModule?.FileName ?? AppName;
+                    _runKey.SetValue(AppName, QuoteAutoStartCommand(current));
                 }
                 else
                 {
@@ -1347,6 +2149,29 @@ namespace ClickShow
             {
                 MessageBox.Show(L("autoStartSaveError") + ex.Message);
             }
+        }
+
+        private static string ExtractAutoStartExecutable(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command))
+            {
+                return null;
+            }
+
+            var trimmed = command.Trim();
+            if (trimmed[0] == '"')
+            {
+                var closingQuote = trimmed.IndexOf('"', 1);
+                return closingQuote > 1 ? trimmed.Substring(1, closingQuote - 1) : null;
+            }
+
+            var argumentStart = trimmed.IndexOf(" --", StringComparison.Ordinal);
+            return (argumentStart > 0 ? trimmed.Substring(0, argumentStart) : trimmed).Trim();
+        }
+
+        private static string QuoteAutoStartCommand(string executable)
+        {
+            return "\"" + executable + "\" --silent";
         }
 
         private void Export_Click(object sender, RoutedEventArgs e)
@@ -1381,9 +2206,8 @@ namespace ClickShow
             {
                 var setting = SettingsStore.ImportFrom(dlg.FileName);
                 var keepLanguage = Setting.Language;
-                Setting = setting;
+                ReplaceSetting(setting);
                 Setting.Language = keepLanguage;
-                HookSettingEvents(setting);
                 BindSetting();
                 ApplySettings();
                 SaveSettings();
@@ -1402,9 +2226,8 @@ namespace ClickShow
                 return;
             }
             var keepLanguage = Setting.Language;
-            Setting = new AppSetting();
-            Setting.Language = keepLanguage;
-            HookSettingEvents(Setting);
+            var newSetting = new AppSetting { Language = keepLanguage };
+            ReplaceSetting(newSetting);
             BindSetting();
             ApplySettings();
             SaveSettings();
@@ -1782,6 +2605,7 @@ namespace ClickShow
             }
 
             _notifyIcon.BalloonTipText = "ClickShow++\n" + L("trayBalloon");
+            _notifyIcon.Text = "ClickShow++";
             _notifyIcon.MouseClick += NotifyIconOnClick;
             _notifyIcon.Visible = true;
 
@@ -1809,6 +2633,7 @@ namespace ClickShow
                 {
                     RipplesSwitch.IsChecked = enabled;
                 }
+                RefreshTrayTooltip();
             };
 
             _hoverDotMenuItem = new System.Windows.Controls.MenuItem
@@ -1823,6 +2648,7 @@ namespace ClickShow
                 {
                     Setting.ActiveAppearance.EnableHoverDot = _hoverDotMenuItem.IsChecked;
                 }
+                RefreshTrayTooltip();
             };
 
             _exitMenuItem = new System.Windows.Controls.MenuItem
@@ -1878,6 +2704,37 @@ namespace ClickShow
             }
         }
 
+        private void RefreshTrayTooltip()
+        {
+            if (_notifyIcon == null)
+            {
+                return;
+            }
+
+            var appearance = Setting?.ActiveAppearance;
+            var hookReady = _mouseHook?.IsStarted == true;
+            var rippleOn = hookReady
+                           && !_trayPauseRipples
+                           && appearance?.EnableClickCircle == true;
+            var hoverDotOn = hookReady && appearance?.EnableHoverDot == true;
+            var newline = Environment.NewLine;
+            var text = "ClickShow++"
+                       + newline + L("secRipple") + ": " + L(rippleOn ? "trayStateOn" : "trayStateOff")
+                       + newline + L("secHoverDot") + ": " + L(hoverDotOn ? "trayStateOn" : "trayStateOff");
+
+            if (text.Length > MaxNotifyIconTextLength)
+            {
+                var length = MaxNotifyIconTextLength - 1;
+                if (length > 0 && char.IsHighSurrogate(text[length - 1]))
+                {
+                    length--;
+                }
+                text = text.Substring(0, length).TrimEnd() + "…";
+            }
+
+            _notifyIcon.Text = text;
+        }
+
         private void RipplesSwitch_Changed(object sender, RoutedEventArgs e)
         {
             var enabled = RipplesSwitch.IsChecked == true;
@@ -1886,6 +2743,7 @@ namespace ClickShow
             {
                 _pauseMenuItem.IsChecked = enabled;
             }
+            RefreshTrayTooltip();
         }
 
         private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -1938,9 +2796,19 @@ namespace ClickShow
         /// <summary>从托盘或第二个实例唤出设置窗口。</summary>
         public void ShowSettingsWindow()
         {
-            this.Show();
+            if (WindowState == WindowState.Minimized)
+            {
+                WindowState = WindowState.Normal;
+            }
+            if (!IsVisible)
+            {
+                this.Show();
+            }
+            if (WindowState != WindowState.Normal)
+            {
+                WindowState = WindowState.Normal;
+            }
             this.Activate();
-            this.WindowState = System.Windows.WindowState.Normal;
         }
 
         #endregion
@@ -1982,8 +2850,16 @@ namespace ClickShow
                 x.Close();
             }
 
+            CancelAllHoldFeedback();
+            foreach (var state in _buttonStates.Values)
+            {
+                CancelHoldDelay(state);
+            }
+            CancelPreviewHold();
             _hoverDot?.Close();
             _captureOverlay?.Close();
+            _previewOverlay?.Close();
+            _previewOverlay = null;
         }
 
         private void OnStateChanged(object sender, EventArgs e)
@@ -2071,6 +2947,20 @@ namespace ClickShow
             );
         }
 
+        private void MoveWindowOnly(Window window, int X, int Y)
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            WindowHelper.SetWindowPos(handle,
+                (IntPtr)WindowHelper.SpecialWindowHandles.HWND_TOPMOST,
+                X,
+                Y,
+                0,
+                0,
+                WindowHelper.SetWindowPosFlags.SWP_NOACTIVATE
+                | WindowHelper.SetWindowPosFlags.SWP_NOSIZE
+                | WindowHelper.SetWindowPosFlags.SWP_NOZORDER);
+        }
+
         #endregion
 
         #region 设置应用
@@ -2084,7 +2974,18 @@ namespace ClickShow
                 {
                     _buttonBrushes[pair.Key] = pair.Value.Color.ToBrush();
                 }
+                if (!appearance.EnableClickCircle || !appearance.EnableHoldFeedback)
+                {
+                    foreach (var state in _buttonStates.Values)
+                    {
+                        state.HoldRequested = false;
+                        state.HoldVisible = false;
+                        CancelHoldDelay(state);
+                    }
+                    CancelAllHoldFeedback();
+                }
                 UpdateHoverDot();
+                RefreshTrayTooltip();
             }
             catch (Exception ex)
             {

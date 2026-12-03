@@ -1,4 +1,4 @@
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 简体中文 | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
@@ -13,6 +13,16 @@
   <img src="docs/screenshot-settings-dark.png" width="49%" alt="深色主题">
 </p>
 
+## 相比原版
+
+这不是简单换皮。相比上游 ClickShow 1.4.1，当前版本主要集中在这些用户能直接感知的升级：
+
+- 完整的 Windows 11 Fluent Design / Mica 设置界面与 10 种界面语言；
+- 五键独立配色、明暗双套、8 套主题和 Fluent 调色器；
+- 按住/拖动反馈、5 种扩散曲线、时长与自适应渲染帧率；
+- 全屏和指定程序静默、鼠标浮标、托盘快捷开关和开机自启；
+- 应用内更新、配置导入导出、安装器/便携版与 Per-Monitor V2 DPI 适配。
+
 ## 功能
 
 ### 点击波纹
@@ -20,6 +30,8 @@
 - **8 套颜色预设主题**：经典默认 / 霓虹夜行 / 糖果 / 海洋 / 夕阳 / 森林 / 莓果 / 马卡龙，一键应用；
 
 - **动画时长** 200–600ms 可调；
+- **渲染帧率**：自动跟随当前显示器，也可锁定为 30 / 60 / 90 / 120 fps；
+- **按住反馈**：按住或拖动时在光标处保留呼吸环，松开后扩散消失；
 - **5 种扩散样式**：匀速 / 减速（自然）/ 强减速（水波）/ 轻微回弹 / 弹性波动；
 - 双底色预览区：浅色/深色场景即时试玩效果。
 
@@ -47,15 +59,15 @@ Windows 10 1809+ 或 Windows 11（x64）。自包含运行时，**无需安装 .
 
 ## 安装
 
-**先选版本**：`ClickShow-Setup-2.2.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.2.0-lite.exe` 只有约 2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
+**先选版本**：`ClickShow-Setup-2.3.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.3.0-lite.exe` 只有约 2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
 
-便携包同样分两种：`ClickShowPlusPlus-Portable-2.2.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.2.0-lite.zip`（精简，约 0.17MB，同样需要桌面运行时）。
+便携包同样分两种：`ClickShowPlusPlus-Portable-2.3.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.3.0-lite.zip`（精简，约 0.17MB，同样需要桌面运行时）。
 
-1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.2.0.exe；
+1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.3.0.exe；
 2. 运行安装向导：支持自定义安装路径（选择磁盘根目录时会自动套一层文件夹），桌面与开始菜单快捷方式可选；
 3. 若旧版本正在运行，安装器会提示关闭后继续。
 
-便携版：下载 ClickShowPlusPlus-Portable-2.2.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
+便携版：下载 ClickShowPlusPlus-Portable-2.3.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
 
 ## 从 1.x 升级
 
@@ -79,6 +91,11 @@ dotnet publish ClickShow\ClickShow.csproj -c Release -r win-x64 --self-contained
 
 ## 更新历史
 
+### 2.3.0（2026-12）
+- 新增长按/拖动反馈，可关闭呼吸，并在文字选择时默认隐藏；
+- 新增自动/30/60/90/120 fps 帧率选择，自动跟随显示器，多屏切换自适应；
+- 预览动画迁移到独立合成层，长按与点击预览更稳定；
+- 修复托盘退出后进程残留、单实例无法重新打开，以及配置替换时的事件订阅泄漏。
 ### 2.2.0（2026-11）
 - 全界面按 Windows 11 Fluent Design / Mica 重构，顶栏、导航与内容区使用统一材质；
 - 重做分段选择、开关、滑条、颜色卡片、主题预设和托盘菜单；

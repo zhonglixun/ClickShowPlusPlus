@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | **日本語** | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.2.0
+# ClickShow++ 2.3.0
 
 Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の各クリックごとに、カーソル位置へ色の違う波紋を表示します。
 
@@ -13,6 +13,16 @@ Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の�
 
 > [cuiliang/ClickShow](https://github.com/cuiliang/clickshow)（1.4.1 ベース）のモダンリライト版。原作者に感謝。UI と機能を全面刷新、Windows 10/11 専用。
 
+## オリジナル版との違い
+
+単なる見た目の変更ではありません。ClickShow 1.4.1 と比べて、主に次の点が大きく進化しています：
+
+- Windows 11 の Fluent Design / Mica に合わせた設定画面と 10 言語対応；
+- ボタンごとの色、ライト/ダーク設定、8 テーマ、Fluent カラーピッカー；
+- 長押し/ドラッグのフィードバック、5 種類の拡散カーブ、長さと適応フレームレート；
+- 全画面/アプリ別の自動非表示、マウスドット、トレイ操作、スタートアップ登録；
+- アプリ内更新、設定のインポート/エクスポート、インストーラー/ポータブル版、Per-Monitor V2 DPI 対応。
+
 ## 機能
 
 ### クリック波紋
@@ -21,6 +31,8 @@ Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の�
 
 
 - **アニメーション時間** 200〜600ms で調整；
+- **フレームレート**：現在のディスプレイに自動追従、または 30 / 60 / 90 / 120 fps に固定；
+- **押し続けフィードバック**：押したまままたはドラッグ中に呼吸するリングがカーソルを追い、離すと広がります；
 - **5 種類の拡散スタイル**：等速 / 減速（ナチュラル）/ 強い減速（波）/ オーバーシュート / 弾力；
 - 明暗 2 背景のプレビューで、その場で効果を確認。
 
@@ -48,15 +60,15 @@ Windows 10 1809+ または Windows 11（x64）。ランタイム同梱のため 
 
 ## インストール
 
-**バージョン選択**：`ClickShow-Setup-2.2.0.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.2.0-lite.exe` は約 2MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
+**バージョン選択**：`ClickShow-Setup-2.3.0.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.3.0-lite.exe` は約 2MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
 
-ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.2.0.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.2.0-lite.zip`（Lite・約 0.17MB、同じくランタイムが必要）。
+ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.3.0.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.3.0-lite.zip`（Lite・約 0.17MB、同じくランタイムが必要）。
 
-1. 本リポジトリの Releases ページから ClickShow-Setup-2.2.0.exe をダウンロード；
+1. 本リポジトリの Releases ページから ClickShow-Setup-2.3.0.exe をダウンロード；
 2. ウィザードに従ってインストール：カスタムパス対応（ドライブ直選択時は自動でフォルダーを追加）。デスクトップ / スタートメニューのショートカットは選択可；
 3. 旧バージョンが起動中の場合、終了を促すダイアログが表示されます。
 
-ポータブル版：ClickShowPlusPlus-Portable-2.2.0.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
+ポータブル版：ClickShowPlusPlus-Portable-2.3.0.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
 
 ## 1.x からのアップグレード
 
@@ -79,6 +91,12 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **アンインストール後にスタートアップが残る？** アンインストーラーがレジストリを自動削除します。
 
 ## 更新履歴
+
+### 2.3.0（2026-12）
+- 長押し/ドラッグ反応、呼吸アニメーションのオン/オフ、テキスト選択時の自動非表示を追加；
+- 自動 / 30 / 60 / 90 / 120 fps とモニター別の自動適応を追加；
+- プレビューアニメーションを独立した合成レイヤーへ移動；
+- トレイ終了後のプロセス残り、単一インスタンスの再起動、設定購読リークを修正。
 
 ### 2.2.0（2026-11）
 - 設定画面全体を Windows 11 の Fluent Design / Mica で再構築し、タイトルバー・ナビゲーション・コンテンツを一体化。

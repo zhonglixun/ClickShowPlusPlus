@@ -51,6 +51,8 @@
     <sys:String x:Key="trayOpenSettings">Open settings</sys:String>
     <sys:String x:Key="trayPauseRipples">Pause ripple</sys:String>
     <sys:String x:Key="trayExit">Exit</sys:String>
+  <sys:String x:Key="trayStateOn">On</sys:String>
+  <sys:String x:Key="trayStateOff">Off</sys:String>
     <sys:String x:Key="settingsTitle">Settings</sys:String>
     <sys:String x:Key="updateAvailable">New version available!</sys:String>
     <sys:String x:Key="captureNone">Capture cancelled (you clicked this program or the target was not recognized).</sys:String>
@@ -66,6 +68,8 @@
     <sys:String x:Key="configCorrupt">Settings file is corrupted; defaults restored.</sys:String>
     <sys:String x:Key="migrateFail">Failed to migrate legacy settings; defaults are in use.</sys:String>
     <sys:String x:Key="rippleDuration">Animation duration</sys:String>
+    <sys:String x:Key="frameRate">Frame rate</sys:String>
+    <sys:String x:Key="frameRateAuto">Auto</sys:String>
     <sys:String x:Key="hookFailed">Mouse hook failed to install — ripple and dot are unavailable. Please restart the app.</sys:String>
     <sys:String x:Key="easingStyle">Spread style</sys:String>
     <sys:String x:Key="easingLinear">Linear</sys:String>
@@ -73,6 +77,10 @@
     <sys:String x:Key="easingExpo">Strong ease-out (water)</sys:String>
     <sys:String x:Key="easingBack">Slight overshoot</sys:String>
     <sys:String x:Key="easingElastic">Elastic</sys:String>
+    <sys:String x:Key="holdFeedback">Hold feedback</sys:String>
+    <sys:String x:Key="holdBreathing">Breathing animation</sys:String>
+    <sys:String x:Key="holdTextSelection">Hide on text selection</sys:String>
+    <sys:String x:Key="holdFeedbackHint">Shows a ring while holding or dragging; expands with the current style on release</sys:String>
     <sys:String x:Key="presetTheme">Theme preset</sys:String>
     <sys:String x:Key="presetCustom">Custom</sys:String>
     <sys:String x:Key="presetClassic">Classic</sys:String>

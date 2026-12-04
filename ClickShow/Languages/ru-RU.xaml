@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Яркость</sys:String>
     <sys:String x:Key="alphaLabel">Непрозрачность</sys:String>
     <sys:String x:Key="hexLabel">Hex</sys:String>
+    <sys:String x:Key="redLabel">Красный</sys:String>
+    <sys:String x:Key="greenLabel">Зелёный</sys:String>
+    <sys:String x:Key="blueLabel">Синий</sys:String>
     <sys:String x:Key="presetLabel">Пресеты</sys:String>
     <sys:String x:Key="checkFailed">Не удалось проверить обновления. Проверьте сеть.</sys:String>
     <sys:String x:Key="showRipples">Показывать волны</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Восстановить</sys:String>
     <sys:String x:Key="closeToTrayHint">Закрыть окно и продолжить работу в трее. Для выхода используйте меню трея.</sys:String>
     <sys:String x:Key="processEmpty">Программы пока не добавлены</sys:String>
-    <sys:String x:Key="processEmptyInput">Введите имя процесса, например chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">напр. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Этот процесс уже есть в списке тишины</sys:String>
     <sys:String x:Key="invalidHex">Введите 6- или 8-значный HEX-цвет, например #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Программы (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">Конфигурация ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Конфигурация ClickShow (*.json)|*.json|Старая конфигурация (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Отклик прокрутки</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Показывает направление рядом с указателем при прокрутке</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Начало вверх</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Начало вниз</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Общий ход</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Оба направления используют одинаковый ход; для баланса меняйте только начало. Точки — начало, стрелки — конец</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Воспроизвести предпросмотр</sys:String>
 </ResourceDictionary>

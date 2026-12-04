@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Helligkeit</sys:String>
     <sys:String x:Key="alphaLabel">Deckkraft</sys:String>
     <sys:String x:Key="hexLabel">Hex</sys:String>
+    <sys:String x:Key="redLabel">Rot</sys:String>
+    <sys:String x:Key="greenLabel">Grün</sys:String>
+    <sys:String x:Key="blueLabel">Blau</sys:String>
     <sys:String x:Key="presetLabel">Voreinstellungen</sys:String>
     <sys:String x:Key="checkFailed">Update-Prüfung fehlgeschlagen. Verbindung prüfen.</sys:String>
     <sys:String x:Key="showRipples">Wellen anzeigen</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Wiederherstellen</sys:String>
     <sys:String x:Key="closeToTrayHint">Fenster schließen und im Infobereich weiter ausführen. Zum Beenden das Infobereichsmenü verwenden.</sys:String>
     <sys:String x:Key="processEmpty">Noch keine Programme hinzugefügt</sys:String>
-    <sys:String x:Key="processEmptyInput">Prozessnamen eingeben, z. B. chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">z. B. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Dieser Prozess ist bereits in der Stilleliste</sys:String>
     <sys:String x:Key="invalidHex">Eine 6- oder 8-stellige Hex-Farbe eingeben, z. B. #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programme (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">ClickShow-Konfiguration (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow-Konfiguration (*.json)|*.json|Alte Konfiguration (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Scroll-Feedback</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Zeigt beim Scrollen die Richtung neben dem Zeiger</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Start nach oben</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Start nach unten</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Gemeinsamer Weg</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Beide Richtungen nutzen denselben Weg; nur die Startpunkte ausgleichen. Punkte = Start, Pfeile = Ende</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Vorschau abspielen</sys:String>
 </ResourceDictionary>

@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">明度</sys:String>
     <sys:String x:Key="alphaLabel">透明度</sys:String>
     <sys:String x:Key="hexLabel">十六进制</sys:String>
+    <sys:String x:Key="redLabel">红</sys:String>
+    <sys:String x:Key="greenLabel">绿</sys:String>
+    <sys:String x:Key="blueLabel">蓝</sys:String>
     <sys:String x:Key="presetLabel">预设</sys:String>
     <sys:String x:Key="checkFailed">检查更新失败，请检查网络</sys:String>
     <sys:String x:Key="showRipples">显示波纹</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">向下还原</sys:String>
     <sys:String x:Key="closeToTrayHint">关闭窗口并继续在托盘运行；退出请使用托盘菜单</sys:String>
     <sys:String x:Key="processEmpty">尚未添加需要静默的程序</sys:String>
-    <sys:String x:Key="processEmptyInput">请输入程序名，例如 chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">例如 chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">该程序已经在静默列表中</sys:String>
     <sys:String x:Key="invalidHex">请输入 6 位或 8 位十六进制颜色，例如 #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">程序 (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">ClickShow 配置 (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow 配置 (*.json)|*.json|旧版配置 (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">滚轮反馈</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">滚动时在光标旁显示方向提示</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">向上起点</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">向下起点</sys:String>
+    <sys:String x:Key="scrollTravelDistance">共同行程</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">上下行程相同，只调整起点保持视觉平衡；圆点=起点，箭头=终点</sys:String>
+    <sys:String x:Key="scrollPreviewTest">播放预览</sys:String>
 </ResourceDictionary>

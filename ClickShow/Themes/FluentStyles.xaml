@@ -1,6 +1,7 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ClickShow">
 
     <Style TargetType="Window">
         <Setter Property="FontFamily" Value="{DynamicResource TextFont}" />
@@ -75,6 +76,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="FieldLabel" TargetType="TextBlock">
@@ -927,6 +929,87 @@
         </Setter>
     </Style>
 
+    <Style
+        BasedOn="{StaticResource {x:Type Slider}}"
+        TargetType="{x:Type local:DefaultSlider}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:DefaultSlider}">
+                    <Grid>
+                        <Border
+                            x:Name="FocusRing"
+                            Margin="-3,0"
+                            BorderBrush="Transparent"
+                            BorderThickness="2"
+                            CornerRadius="7" />
+                        <Border
+                            Height="4"
+                            Margin="10,0"
+                            VerticalAlignment="Center"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="2" />
+                        <Track x:Name="PART_Track" Margin="9,0">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton
+                                    Command="Slider.DecreaseLarge"
+                                    Focusable="False"
+                                    Template="{DynamicResource SliderFillButtonTemplate}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="20" Height="20">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Grid>
+                                                <Ellipse
+                                                    Fill="{DynamicResource TextPrimary}"
+                                                    Opacity="0.16" />
+                                                <Ellipse
+                                                    Margin="3"
+                                                    Fill="{DynamicResource Accent}"
+                                                    Stroke="{DynamicResource SurfaceHover}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton
+                                    Command="Slider.IncreaseLarge"
+                                    Focusable="False"
+                                    Opacity="0"
+                                    Template="{DynamicResource SliderEmptyButtonTemplate}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                        <Grid
+                            x:Name="DefaultTick"
+                            Width="12"
+                            Height="12"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            AutomationProperties.Name="{DynamicResource defaultTickTip}"
+                            Background="Transparent"
+                            Cursor="Hand"
+                            Panel.ZIndex="2"
+                            ToolTip="{DynamicResource defaultTickTip}"
+                            ToolTipService.Placement="Top">
+                            <Path
+                                Width="9"
+                                Height="6"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Top"
+                                Data="M0,0 L9,0 L4.5,6 Z"
+                                Fill="{DynamicResource TextTertiary}"
+                                Stretch="Fill" />
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <ControlTemplate x:Key="SliderFillButtonTemplate" TargetType="RepeatButton">
         <Border Height="4" VerticalAlignment="Center" Background="{DynamicResource Accent}" CornerRadius="2" />
     </ControlTemplate>
@@ -1077,43 +1160,71 @@
     <Style TargetType="ScrollBar">
         <Setter Property="Width" Value="10" />
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Opacity" Value="0.26" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid Background="Transparent">
-                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track
+                            x:Name="PART_Track"
+                            IsDirectionReversed="True"
+                            Orientation="{TemplateBinding Orientation}">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" Opacity="0" />
+                                <RepeatButton
+                                    x:Name="DecreaseRepeat"
+                                    Command="ScrollBar.PageUpCommand"
+                                    Focusable="False"
+                                    Opacity="0" />
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="6" Margin="2,3">
+                                <Thumb
+                                    x:Name="ScrollThumb"
+                                    Width="4"
+                                    Height="Auto"
+                                    HorizontalAlignment="Center"
+                                    Margin="2,3"
+                                    VerticalAlignment="Stretch">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border
                                                 x:Name="Bd"
                                                 Background="{DynamicResource TextSecondary}"
                                                 CornerRadius="3"
-                                                Opacity="0.52" />
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bd" Property="Opacity" Value="0.78" />
-                                                </Trigger>
-                                                <Trigger Property="IsDragging" Value="True">
-                                                    <Setter TargetName="Bd" Property="Opacity" Value="0.82" />
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
+                                                Opacity="0.78" />
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
                             </Track.Thumb>
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" Opacity="0" />
+                                <RepeatButton
+                                    x:Name="IncreaseRepeat"
+                                    Command="ScrollBar.PageDownCommand"
+                                    Focusable="False"
+                                    Opacity="0" />
                             </Track.IncreaseRepeatButton>
                         </Track>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Orientation" Value="Horizontal">
+                            <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False" />
+                            <Setter TargetName="DecreaseRepeat" Property="Command" Value="{x:Static ScrollBar.PageLeftCommand}" />
+                            <Setter TargetName="IncreaseRepeat" Property="Command" Value="{x:Static ScrollBar.PageRightCommand}" />
+                            <Setter TargetName="ScrollThumb" Property="Width" Value="Auto" />
+                            <Setter TargetName="ScrollThumb" Property="Height" Value="4" />
+                            <Setter TargetName="ScrollThumb" Property="Margin" Value="3,2" />
+                            <Setter TargetName="ScrollThumb" Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter TargetName="ScrollThumb" Property="VerticalAlignment" Value="Center" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="Height" Value="10" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="ToolTip">

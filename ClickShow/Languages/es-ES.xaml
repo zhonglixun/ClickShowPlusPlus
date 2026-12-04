@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Brillo</sys:String>
     <sys:String x:Key="alphaLabel">Opacidad</sys:String>
     <sys:String x:Key="hexLabel">Hexadecimal</sys:String>
+    <sys:String x:Key="redLabel">Rojo</sys:String>
+    <sys:String x:Key="greenLabel">Verde</sys:String>
+    <sys:String x:Key="blueLabel">Azul</sys:String>
     <sys:String x:Key="presetLabel">Preajustes</sys:String>
     <sys:String x:Key="checkFailed">No se pudo comprobar. Revisa tu conexión.</sys:String>
     <sys:String x:Key="showRipples">Mostrar ondas</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Restaurar</sys:String>
     <sys:String x:Key="closeToTrayHint">Cierra la ventana y sigue en la bandeja. Usa el menú de la bandeja para salir.</sys:String>
     <sys:String x:Key="processEmpty">Todavía no hay aplicaciones añadidas</sys:String>
-    <sys:String x:Key="processEmptyInput">Escribe un nombre de proceso, por ejemplo chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">p. ej. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Este proceso ya está en la lista de silencio</sys:String>
     <sys:String x:Key="invalidHex">Introduce un color hex de 6 u 8 dígitos, por ejemplo #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programas (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">Configuración de ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuración de ClickShow (*.json)|*.json|Configuración antigua (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Respuesta de desplazamiento</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Muestra la dirección junto al puntero al desplazarse</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Inicio hacia arriba</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Inicio hacia abajo</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Recorrido común</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Ambas direcciones comparten el recorrido; ajusta solo los inicios para equilibrar. Puntos = inicio, flechas = fin</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Reproducir vista previa</sys:String>
 </ResourceDictionary>

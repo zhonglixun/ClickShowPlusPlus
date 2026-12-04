@@ -40,6 +40,7 @@ namespace ClickShow.Utility
                 {
                     var json = File.ReadAllText(NewPath);
                     var setting = MyJsonConverter.Deserialize<AppSetting>(json);
+                    MigrateLegacyScrollTravel(setting, json);
                     if (!json.Contains("\"RipplePreset\""))
                     {
                         // 旧 v2 配置没有预设字段：颜色是用户自定义的，不能标成预设
@@ -159,7 +160,9 @@ namespace ClickShow.Utility
             {
                 if (doc.RootElement.TryGetProperty("Light", out _))
                 {
-                    return MyJsonConverter.Deserialize<AppSetting>(text);
+                    var setting = MyJsonConverter.Deserialize<AppSetting>(text);
+                    MigrateLegacyScrollTravel(setting, text);
+                    return setting;
                 }
             }
             return AppSetting.FromSingleAppearance(ParseLegacy(text));
@@ -172,6 +175,48 @@ namespace ClickShow.Utility
         private static string Res(string key, string fallback)
         {
             return System.Windows.Application.Current?.TryFindResource(key) as string ?? fallback;
+        }
+
+        private static void MigrateLegacyScrollTravel(AppSetting setting, string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("Light", out var light))
+                {
+                    return;
+                }
+
+                MigrateAppearanceScrollTravel(setting.Light, light);
+                if (doc.RootElement.TryGetProperty("Dark", out var dark))
+                {
+                    MigrateAppearanceScrollTravel(setting.Dark, dark);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void MigrateAppearanceScrollTravel(
+            AppearanceSetting appearance,
+            JsonElement json)
+        {
+            if (json.TryGetProperty("ScrollTravelDistance", out _))
+            {
+                return;
+            }
+
+            if (json.TryGetProperty("ScrollDownDistance", out var down)
+                && down.TryGetInt32(out var downValue))
+            {
+                appearance.ScrollTravelDistance = downValue;
+            }
+            else if (json.TryGetProperty("ScrollUpDistance", out var up)
+                     && up.TryGetInt32(out var upValue))
+            {
+                appearance.ScrollTravelDistance = upValue;
+            }
         }
 
         private static AppearanceSetting ParseLegacy(string json)

@@ -2,6 +2,7 @@
     x:Class="ClickShow.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ClickShow"
     xmlns:utility="clr-namespace:ClickShow.Utility"
     Title="ClickShow++"
     Width="1120"
@@ -388,7 +389,7 @@
                                     Margin="8,12,0,0"
                                     FontSize="12"
                                     Foreground="{DynamicResource TextTertiary}"
-                                    Text="v2.4.0" />
+                                    Text="v2.5.0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -399,10 +400,11 @@
                             <ScrollViewer
                                 x:Name="AppearanceScroll"
                                 FocusVisualStyle="{x:Null}"
-                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalScrollBarVisibility="Auto"
                                 VerticalScrollBarVisibility="Auto">
                                 <StackPanel
                                     x:Name="AppearanceContent"
+                                    MinWidth="640"
                                     MaxWidth="1040"
                                     Width="{Binding ViewportWidth, ElementName=AppearanceScroll, Converter={StaticResource ContentWidth}}"
                                     Margin="32,24,32,16"
@@ -755,8 +757,9 @@
                                                     Margin="0,0,12,0"
                                                     Style="{StaticResource FieldLabel}"
                                                     Text="{DynamicResource rippleSize}" />
-                                                <Slider
+                                                <local:DefaultSlider
                                                     Grid.Column="1"
+                                                    DefaultValue="150"
                                                     Margin="4,0,12,0"
                                                     IsSnapToTickEnabled="True"
                                                     Maximum="400"
@@ -782,8 +785,9 @@
                                                     Margin="0,0,12,0"
                                                     Style="{StaticResource FieldLabel}"
                                                     Text="{DynamicResource rippleDuration}" />
-                                                <Slider
+                                                <local:DefaultSlider
                                                     Grid.Column="1"
+                                                    DefaultValue="400"
                                                     Margin="4,0,12,0"
                                                     IsSnapToTickEnabled="True"
                                                     Maximum="600"
@@ -945,6 +949,147 @@
                                                     AutomationProperties.Name="{DynamicResource holdTextSelection}"
                                                     IsChecked="{Binding SuppressHoldOnTextSelection, Mode=TwoWay}"
                                                     Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl
+                                        DataContext="{Binding Editing}"
+                                        Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,16,0">
+                                                    <TextBlock
+                                                        Style="{StaticResource CardTitle}"
+                                                        Text="{DynamicResource scrollFeedback}" />
+                                                    <TextBlock
+                                                        Margin="0,3,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        Text="{DynamicResource scrollFeedbackHint}" />
+                                                </StackPanel>
+                                                <CheckBox
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource scrollFeedback}"
+                                                    IsChecked="{Binding EnableScrollFeedback, Mode=TwoWay}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+
+                                            <Grid
+                                                Margin="0,14,0,0"
+                                                IsEnabled="{Binding EnableScrollFeedback}">
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EnableScrollFeedback}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="228" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,20,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="96" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="56" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock
+                                                            Margin="0,0,12,0"
+                                                            Style="{StaticResource FieldLabel}"
+                                                            Text="{DynamicResource scrollUpStartDistance}" />
+                                                        <local:DefaultSlider
+                                                            Grid.Column="1"
+                                                            DefaultValue="24"
+                                                            Margin="4,0,12,0"
+                                                            IsSnapToTickEnabled="True"
+                                                            Maximum="36"
+                                                            Minimum="8"
+                                                            TickFrequency="1"
+                                                            Value="{Binding ScrollUpStartDistance, Mode=TwoWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="2"
+                                                            Style="{StaticResource MetricText}"
+                                                            Text="{Binding ScrollUpStartDistance, StringFormat={}{0:0} px}" />
+                                                    </Grid>
+                                                    <Grid Margin="0,10,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="96" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="56" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock
+                                                            Margin="0,0,12,0"
+                                                            Style="{StaticResource FieldLabel}"
+                                                            Text="{DynamicResource scrollDownStartDistance}" />
+                                                        <local:DefaultSlider
+                                                            Grid.Column="1"
+                                                            DefaultValue="34"
+                                                            Margin="4,0,12,0"
+                                                            IsSnapToTickEnabled="True"
+                                                            Maximum="36"
+                                                            Minimum="8"
+                                                            TickFrequency="1"
+                                                            Value="{Binding ScrollDownStartDistance, Mode=TwoWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="2"
+                                                            Style="{StaticResource MetricText}"
+                                                            Text="{Binding ScrollDownStartDistance, StringFormat={}{0:0} px}" />
+                                                    </Grid>
+                                                    <Grid Margin="0,10,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="96" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="56" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock
+                                                            Margin="0,0,12,0"
+                                                            Style="{StaticResource FieldLabel}"
+                                                            Text="{DynamicResource scrollTravelDistance}" />
+                                                        <local:DefaultSlider
+                                                            Grid.Column="1"
+                                                            DefaultValue="18"
+                                                            Margin="4,0,12,0"
+                                                            IsSnapToTickEnabled="True"
+                                                            Maximum="30"
+                                                            Minimum="4"
+                                                            TickFrequency="1"
+                                                            Value="{Binding ScrollTravelDistance, Mode=TwoWay}" />
+                                                        <TextBlock
+                                                            Grid.Column="2"
+                                                            Style="{StaticResource MetricText}"
+                                                            Text="{Binding ScrollTravelDistance, StringFormat={}{0:0} px}" />
+                                                    </Grid>
+                                                    <StackPanel Margin="0,12,0,0">
+                                                        <Button
+                                                            HorizontalAlignment="Left"
+                                                            Click="PlayScrollPreview_Click"
+                                                            Content="{DynamicResource scrollPreviewTest}"
+                                                            Style="{StaticResource GhostButton}" />
+                                                        <TextBlock
+                                                            Margin="0,7,0,0"
+                                                            Style="{StaticResource HintText}"
+                                                            Text="{DynamicResource scrollPreviewLegend}"
+                                                            TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <local:ScrollDistancePreview
+                                                    x:Name="ScrollDistancePreviewControl"
+                                                    Grid.Column="1"
+                                                    ArrowBrush="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}"
+                                                    DownStartDistance="{Binding ScrollDownStartDistance}"
+                                                    TravelDistance="{Binding ScrollTravelDistance}"
+                                                    UpStartDistance="{Binding ScrollUpStartDistance}"
+                                                    VerticalAlignment="Stretch" />
                                             </Grid>
                                         </StackPanel>
                                     </ContentControl>
@@ -1532,8 +1677,9 @@
                                                     Margin="0,0,12,0"
                                                     Style="{StaticResource FieldLabel}"
                                                     Text="{DynamicResource hoverDotSize}" />
-                                                <Slider
+                                                <local:DefaultSlider
                                                     Grid.Column="1"
+                                                    DefaultValue="60"
                                                     Margin="4,0,12,0"
                                                     IsSnapToTickEnabled="True"
                                                     Maximum="200"
@@ -1556,10 +1702,11 @@
                             <ScrollViewer
                                 x:Name="SilenceScroll"
                                 FocusVisualStyle="{x:Null}"
-                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalScrollBarVisibility="Auto"
                                 VerticalScrollBarVisibility="Auto">
                                 <StackPanel
                                     x:Name="SilenceContent"
+                                    MinWidth="640"
                                     MaxWidth="1040"
                                     Width="{Binding ViewportWidth, ElementName=SilenceScroll, Converter={StaticResource ContentWidth}}"
                                     Margin="32,24,32,16"
@@ -1660,11 +1807,17 @@
                                                                     BorderThickness="1"
                                                                     CornerRadius="15">
                                                                     <StackPanel Orientation="Horizontal">
+                                                                        <Image
+                                                                            Width="16"
+                                                                            Height="16"
+                                                                            Margin="0,0,7,0"
+                                                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                                                            Source="{Binding Icon}" />
                                                                         <TextBlock
                                                                             VerticalAlignment="Center"
                                                                             FontSize="12"
                                                                             Foreground="{DynamicResource TextPrimary}"
-                                                                            Text="{Binding}" />
+                                                                            Text="{Binding Name}" />
                                                                         <Button
                                                                             AutomationProperties.Name="{DynamicResource closeButton}"
                                                                             Click="ChipRemove_Click"
@@ -1709,14 +1862,19 @@
                                                         VerticalAlignment="Center"
                                                         Foreground="{DynamicResource TextTertiary}"
                                                         IsHitTestVisible="False"
-                                                        Text="chrome.exe">
+                                                        TextTrimming="CharacterEllipsis"
+                                                        Text="{DynamicResource processEmptyInput}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding Text, ElementName=AddProcessBox}" Value="">
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition Binding="{Binding Text, ElementName=AddProcessBox}" Value="" />
+                                                                            <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=AddProcessBox}" Value="False" />
+                                                                        </MultiDataTrigger.Conditions>
                                                                         <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
+                                                                    </MultiDataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </TextBlock.Style>
@@ -1764,10 +1922,11 @@
                             <ScrollViewer
                                 x:Name="GeneralScroll"
                                 FocusVisualStyle="{x:Null}"
-                                HorizontalScrollBarVisibility="Disabled"
+                                HorizontalScrollBarVisibility="Auto"
                                 VerticalScrollBarVisibility="Auto">
                                 <StackPanel
                                     x:Name="GeneralContent"
+                                    MinWidth="640"
                                     MaxWidth="1040"
                                     Width="{Binding ViewportWidth, ElementName=GeneralScroll, Converter={StaticResource ContentWidth}}"
                                     Margin="32,24,32,16"
@@ -1794,7 +1953,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 2.4.0" />
+                                                    Text="ClickShow++ 2.5.0" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -2138,7 +2297,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v2.4.0" />
+                                                Text="v2.5.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

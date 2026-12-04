@@ -1,4 +1,4 @@
-# ClickShow++ 2.4.0
+# ClickShow++ 2.5.0
 
 简体中文 | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
@@ -35,6 +35,10 @@
 - **5 种扩散样式**：匀速 / 减速（自然）/ 强减速（水波）/ 轻微回弹 / 弹性波动；
 - 双底色预览区：浅色/深色场景即时试玩效果。
 
+### 滚轮反馈
+- 滚动滚轮时在光标旁显示方向提示，可分别调整向上/向下起点与共同行程；
+- 内置真实动画预览，放慢播放便于对照调参。
+
 ### 明暗双套
 浅色 / 深色两套外观独立保存（大小、颜色、时长、样式），跟随系统主题自动切换，也可固定使用其中一套。
 
@@ -59,15 +63,15 @@ Windows 10 1809+ 或 Windows 11（x64）。自包含运行时，**无需安装 .
 
 ## 安装
 
-**先选版本**：`ClickShow-Setup-2.4.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.4.0-lite.exe` 只有约 2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
+**先选版本**：`ClickShow-Setup-2.5.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.5.0-lite.exe` 只有约 2.2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
 
-便携包同样分两种：`ClickShowPlusPlus-Portable-2.4.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.4.0-lite.zip`（精简，约 0.17MB，同样需要桌面运行时）。
+便携包同样分两种：`ClickShowPlusPlus-Portable-2.5.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.5.0-lite.zip`（精简，约 0.26MB，同样需要桌面运行时）。
 
-1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.4.0.exe；
+1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.5.0.exe；
 2. 运行安装向导：支持自定义安装路径（选择磁盘根目录时会自动套一层文件夹），桌面与开始菜单快捷方式可选；
 3. 若旧版本正在运行，安装器会提示关闭后继续。
 
-便携版：下载 ClickShowPlusPlus-Portable-2.4.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
+便携版：下载 ClickShowPlusPlus-Portable-2.5.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
 
 ## 从 1.x 升级
 
@@ -90,6 +94,11 @@ dotnet publish ClickShow\ClickShow.csproj -c Release -r win-x64 --self-contained
 - **卸载后自启动失效项？** 卸载器会自动清理开机自启注册表项。
 
 ## 更新历史
+
+### 2.5.0（2026-12）
+- 新增滚轮方向反馈、可调上下起点/共同行程，以及真实动画预览；
+- 静默程序列表显示应用图标，滑条增加默认值刻度并支持点击恢复；
+- 降低静态滚动条存在感，并完善窄窗口、输入框占位和多语言布局适配。
 
 ### 2.4.0（2026-12）
 - 新增主动更新提示：托盘气泡、通用页导航圆点和托盘更新入口；

@@ -57,7 +57,7 @@ namespace ClickShow
             TheCircle.Stroke = circleBrush;
             CircleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             CircleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            this.Opacity = isDown ? 0.95 : 0.7;
+            this.Opacity = isDown ? 1.0 : 0.84;
             CircleScale.ScaleX = CircleScale.ScaleY = StartScale;
 
             var seconds = isDown ? durationSeconds : durationSeconds * UpDurationRatio;
@@ -83,7 +83,7 @@ namespace ClickShow
             TheCircle.BeginAnimation(Shape.StrokeThicknessProperty, null);
             TheCircle.Stroke = circleBrush;
             TheCircle.StrokeThickness = 4.5;
-            TheCircle.Opacity = 0.68;
+            TheCircle.Opacity = 0.8;
 
             CircleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             CircleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -118,7 +118,7 @@ namespace ClickShow
             CircleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             CircleScale.ScaleX = CircleScale.ScaleY = HoldStartScale;
             TheCircle.BeginAnimation(OpacityProperty, null);
-            TheCircle.Opacity = 0.68;
+            TheCircle.Opacity = 0.8;
 
             var scalePulse = new DoubleAnimation(
                 HoldStartScale * 0.985,
@@ -134,8 +134,8 @@ namespace ClickShow
             CircleScale.BeginAnimation(ScaleTransform.ScaleYProperty, scalePulse);
 
             var opacityPulse = new DoubleAnimation(
-                0.56,
-                0.76,
+                0.68,
+                0.88,
                 new Duration(TimeSpan.FromMilliseconds(900)))
             {
                 AutoReverse = true,
@@ -156,7 +156,7 @@ namespace ClickShow
             var duration = new Duration(TimeSpan.FromSeconds(Math.Max(0.05, durationSeconds)));
 
             TheCircle.BeginAnimation(OpacityProperty, null);
-            TheCircle.Opacity = 0.68;
+            TheCircle.Opacity = 0.8;
             CircleScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             CircleScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             TheCircle.BeginAnimation(Shape.StrokeThicknessProperty, null);

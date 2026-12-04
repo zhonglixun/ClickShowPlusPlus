@@ -103,7 +103,7 @@
                 <ScrollViewer
                     Grid.Row="0"
                     FocusVisualStyle="{x:Null}"
-                    HorizontalScrollBarVisibility="Disabled"
+                    HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="20,2,20,14">
                         <Border
@@ -307,7 +307,7 @@
                                         x:Name="HexBox"
                                         Grid.Column="1"
                                         Height="34"
-                                        AutomationProperties.Name="HEX"
+                                        AutomationProperties.Name="{DynamicResource hexLabel}"
                                         FontSize="13"
                                         TextChanged="HexBox_TextChanged" />
                                 </Grid>
@@ -338,7 +338,7 @@
                                             x:Name="RBox"
                                             Grid.Column="1"
                                             Height="32"
-                                            AutomationProperties.Name="Red"
+                                            AutomationProperties.Name="{DynamicResource redLabel}"
                                             TextAlignment="Center"
                                             TextChanged="Rgb_TextChanged" />
                                     </Grid>
@@ -356,7 +356,7 @@
                                             x:Name="GBox"
                                             Grid.Column="1"
                                             Height="32"
-                                            AutomationProperties.Name="Green"
+                                            AutomationProperties.Name="{DynamicResource greenLabel}"
                                             TextAlignment="Center"
                                             TextChanged="Rgb_TextChanged" />
                                     </Grid>
@@ -374,7 +374,7 @@
                                             x:Name="BBox"
                                             Grid.Column="1"
                                             Height="32"
-                                            AutomationProperties.Name="Blue"
+                                            AutomationProperties.Name="{DynamicResource blueLabel}"
                                             TextAlignment="Center"
                                             TextChanged="Rgb_TextChanged" />
                                     </Grid>

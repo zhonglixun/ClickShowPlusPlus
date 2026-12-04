@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Luminosità</sys:String>
     <sys:String x:Key="alphaLabel">Opacità</sys:String>
     <sys:String x:Key="hexLabel">Esadecimale</sys:String>
+    <sys:String x:Key="redLabel">Rosso</sys:String>
+    <sys:String x:Key="greenLabel">Verde</sys:String>
+    <sys:String x:Key="blueLabel">Blu</sys:String>
     <sys:String x:Key="presetLabel">Preimpostati</sys:String>
     <sys:String x:Key="checkFailed">Verifica non riuscita. Controlla la connessione.</sys:String>
     <sys:String x:Key="showRipples">Mostra onde</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Ripristina</sys:String>
     <sys:String x:Key="closeToTrayHint">Chiude la finestra e continua nell'area di notifica. Per uscire usa il menu dell'area di notifica.</sys:String>
     <sys:String x:Key="processEmpty">Nessuna app aggiunta</sys:String>
-    <sys:String x:Key="processEmptyInput">Inserisci un nome processo, ad esempio chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">es. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Questo processo è già nell'elenco dei processi silenziati</sys:String>
     <sys:String x:Key="invalidHex">Inserisci un colore esadecimale di 6 o 8 cifre, ad esempio #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programmi (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">Configurazione ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configurazione ClickShow (*.json)|*.json|Configurazione precedente (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Feedback di scorrimento</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Mostra la direzione accanto al puntatore durante lo scorrimento</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Inizio verso l'alto</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Inizio verso il basso</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Corsa comune</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Entrambe le direzioni usano la stessa corsa; regola solo gli inizi per equilibrare. Punti = inizio, frecce = fine</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Riproduci anteprima</sys:String>
 </ResourceDictionary>

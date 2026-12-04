@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | **Italiano**
 
-# ClickShow++ 2.4.0
+# ClickShow++ 2.5.0
 
 Abbellitore di clic del mouse per Windows. Ogni clic sinistro, centrale, destro, X1 e X2 diffonde un'onda colorata proprio accanto al cursore.
 
@@ -36,6 +36,10 @@ Non è solo un restyling. Rispetto a ClickShow 1.4.1, le principali migliorie vi
 - **5 stili di diffusione**: lineare / decelerazione (naturale) / forte decelerazione (acqua) / leggero rimbalzo / elastico;
 - Anteprima a doppio sfondo: prova l'effetto su scene chiare e scure all'istante.
 
+### Feedback di scorrimento
+- Mostra la direzione accanto al cursore durante lo scorrimento, con regolazione dei punti di partenza su/giù e della corsa comune;
+- Include un'anteprima rallentata dell'animazione reale per la messa a punto.
+
 ### Profili chiaro e scuro
 Le apparenze chiara e scura sono salvate separatamente (dimensione, colori, durata, stile); seguono automaticamente il tema di sistema oppure si fissano su uno.
 
@@ -60,15 +64,15 @@ Windows 10 1809+ o Windows 11 (x64). Runtime incluso — **nessuna installazione
 
 ## Installazione
 
-**Scegli la versione**: `ClickShow-Setup-2.4.0.exe` include il runtime .NET (~66 MB) e funziona su qualsiasi Windows 10/11; `ClickShow-Setup-2.4.0-lite.exe` pesa solo ~2.3 MB ma **richiede .NET 8 Desktop Runtime (x64)**, altrimenti l'app non si avvia (il programma di installazione lo rileva e propone il download). In dubbio, usa la completa.
+**Scegli la versione**: `ClickShow-Setup-2.5.0.exe` include il runtime .NET (~63 MB) e funziona su qualsiasi Windows 10/11; `ClickShow-Setup-2.5.0-lite.exe` pesa solo ~2.2 MB ma **richiede .NET 8 Desktop Runtime (x64)**, altrimenti l'app non si avvia (il programma di installazione lo rileva e propone il download). In dubbio, usa la completa.
 
-Anche i portatili sono due: `ClickShowPlusPlus-Portable-2.4.0.zip` (completo, ~66 MB) e `ClickShowPlusPlus-Portable-2.4.0-lite.zip` (Lite, ~0,24 MB, stesso requisito).
+Anche i portatili sono due: `ClickShowPlusPlus-Portable-2.5.0.zip` (completo, ~63 MB) e `ClickShowPlusPlus-Portable-2.5.0-lite.zip` (Lite, ~0,26 MB, stesso requisito).
 
-1. Scarica ClickShow-Setup-2.4.0.exe dalla pagina Releases di questo repository;
+1. Scarica ClickShow-Setup-2.5.0.exe dalla pagina Releases di questo repository;
 2. Esegui la procedura guidata: percorso di installazione personalizzato (la radice di un'unità riceve automaticamente una cartella); scorciatoie opzionali su desktop e menu Start;
 3. Se una versione precedente è in esecuzione, il programma di installazione chiederà di chiuderla.
 
-Versione portatile: scarica ClickShowPlusPlus-Portable-2.4.0.zip, estrai ed esegui — senza installazione; le impostazioni vivono in %APPDATA%/ClickShow.
+Versione portatile: scarica ClickShowPlusPlus-Portable-2.5.0.zip, estrai ed esegui — senza installazione; le impostazioni vivono in %APPDATA%/ClickShow.
 
 ## Aggiornamento dalla 1.x
 
@@ -91,6 +95,11 @@ Programma di installazione: compila `installer/ClickShow.iss` con [Inno Setup 6]
 - **Voce di avvio automatico rotta dopo la disinstallazione?** Il programma di disinstallazione pulisce automaticamente la voce del registro.
 
 ## Cronologia versioni
+
+### 2.5.0 (2026-12)
+- Feedback di direzione della rotella con inizi regolabili, corsa comune e anteprima dell'animazione reale;
+- Icone delle app nell'elenco silenzia e indicatori predefiniti sui cursori;
+- Barra di scorrimento statica più discreta e migliore adattamento di finestre strette, testi e traduzioni.
 
 ### 2.4.0 (2026-12)
 - Avvisi proattivi di aggiornamento tramite notifica nell’area di notifica, indicatore nella navigazione e menu dell’area di notifica;

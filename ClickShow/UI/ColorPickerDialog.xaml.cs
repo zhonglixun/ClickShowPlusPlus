@@ -24,8 +24,11 @@ namespace ClickShow.UI
         public ColorPickerDialog(string hex)
         {
             InitializeComponent();
-            Width = Math.Min(500, SystemParameters.WorkArea.Width - 60);
-            Height = Math.Min(630, SystemParameters.WorkArea.Height - 60);
+            var work = SystemParameters.WorkArea;
+            MinWidth = Math.Min(460, Math.Max(360, work.Width - 60));
+            MinHeight = Math.Min(560, Math.Max(400, work.Height - 60));
+            Width = Math.Min(500, Math.Max(MinWidth, work.Width - 60));
+            Height = Math.Min(630, Math.Max(MinHeight, work.Height - 60));
             var color = Parse(hex);
             _alpha = color.A;
             ToHsv(color, out _hue, out _sat, out _val);

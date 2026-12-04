@@ -49,6 +49,16 @@ namespace ClickShow.Entities
         public bool HoldVisible { get; set; }
 
         /// <summary>
+        /// 按住提示环开始显示的时间；0 表示当前没有可见的按住环。
+        /// </summary>
+        public int HoldVisibleSinceTicks { get; set; }
+
+        /// <summary>
+        /// 本次按住环是否由拖动阈值触发，而不是由按住时间触发。
+        /// </summary>
+        public bool HoldTriggeredByMove { get; set; }
+
+        /// <summary>
         /// 本次按下已被识别为文字选择拖动，后续不再显示按住环。
         /// </summary>
         public bool SuppressHoldForTextSelection { get; set; }

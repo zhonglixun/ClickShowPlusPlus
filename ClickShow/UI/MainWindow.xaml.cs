@@ -29,6 +29,7 @@ using Exception = System.Exception;
 using MessageBox = System.Windows.MessageBox;
 using MouseEventArgs = System.Windows.Forms.MouseEventArgs;
 using MouseButtonState = ClickShow.Entities.MouseButtonState;
+using ProcessEntry = ClickShow.Entities.ProcessEntry;
 using Point = System.Drawing.Point;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using RadioButton = System.Windows.Controls.RadioButton;
@@ -77,8 +78,9 @@ namespace ClickShow
     {
         private const long UP_SHOW_DISTANCE = 200;  //移动超过多少像素后显示抬起特效
         private const long UP_TICKS_DELTA = 500;   //长按多久后抬起显示抬起特效
-        private const int HOLD_FEEDBACK_DELAY_MS = 160; //按住多久后出现提示环
-        private const int HOLD_FEEDBACK_MOVE_DISTANCE = 8; //拖动超过多少像素后立即出现提示环
+        private const int HOLD_FEEDBACK_DELAY_MS = 300; //按住多久后出现提示环
+        private const int HOLD_FEEDBACK_MOVE_DISTANCE = 16; //拖动超过多少像素后立即出现提示环
+        private const int HOLD_FEEDBACK_MIN_VISIBLE_MS = 100; //按住环至少显示多久，短于此值仍按普通点击处理
 
         private MouseHook.MouseHook _mouseHook;
         private readonly IList<ClickIndicator> _clickIndicators = new List<ClickIndicator>();
@@ -146,6 +148,11 @@ namespace ClickShow
                 {MouseButtons.XButton1, System.Windows.Media.Brushes.Gray},
                 {MouseButtons.XButton2, System.Windows.Media.Brushes.BlueViolet},
             };
+        private ScrollDirectionIndicator _scrollDirectionIndicator;
+        private ScrollDirection _lastScrollDirection = ScrollDirection.Up;
+        private Point _lastScrollPoint;
+        private double _lastScrollStartDistance;
+        private bool _hasScrollFeedbackAnchor;
 
         private readonly IDictionary<MouseButtons, MouseButtonState> _buttonStates =
             new Dictionary<MouseButtons, MouseButtonState>()
@@ -161,7 +168,7 @@ namespace ClickShow
         private AppearanceSetting _editing;
         private string _editingKey = "Light";
         private string _currentSectionKey = "Appearance";
-        private ObservableCollection<string> _processList = new ObservableCollection<string>();
+        private ObservableCollection<ProcessEntry> _processList = new ObservableCollection<ProcessEntry>();
         private bool _autoStart;
 
         public AppSetting Setting
@@ -306,7 +313,7 @@ namespace ClickShow
             SaveSettings();
         }
 
-        public ObservableCollection<string> ProcessList
+        public ObservableCollection<ProcessEntry> ProcessList
         {
             get => _processList;
             private set { _processList = value; OnPropertyChanged(nameof(ProcessList)); }
@@ -328,8 +335,9 @@ namespace ClickShow
         {
             InitializeComponent();
             // 自绘标题栏后窗口要能真正最大化，这里只限制初始尺寸，不再限制最大尺寸
-            Height = Math.Min(800, SystemParameters.WorkArea.Height - 60);
-            Width = Math.Min(1120, SystemParameters.WorkArea.Width - 60);
+            ApplyResponsiveMinimumSize();
+            Height = Math.Min(800, Math.Max(MinHeight, SystemParameters.WorkArea.Height - 60));
+            Width = Math.Min(1120, Math.Max(MinWidth, SystemParameters.WorkArea.Width - 60));
             DataContext = this;
             SourceInitialized += OnSourceInitialized;
             Closing += OnClosing;
@@ -369,6 +377,8 @@ namespace ClickShow
             _mouseHook.MouseDown += MouseHookOnMouseDown;
             _mouseHook.MouseMove += MouseHookOnMouseMove;
             _mouseHook.MouseUp += MouseHookOnMouseUp;
+            _mouseHook.MouseWheel += MouseHookOnMouseWheel;
+            _mouseHook.MouseHWheel += MouseHookOnMouseHWheel;
             _mouseHook.Start();
             RefreshTrayTooltip();
             if (!_mouseHook.IsStarted)
@@ -387,17 +397,35 @@ namespace ClickShow
         private void ApplyStoredWindowSize()
         {
             var work = SystemParameters.WorkArea;
+            ApplyResponsiveMinimumSize(work);
+            var maxWidth = Math.Max(MinWidth, work.Width - 24);
+            var maxHeight = Math.Max(MinHeight, work.Height - 24);
             var defaultWidth = Math.Min(1120, Math.Max(MinWidth, work.Width - 60));
             var defaultHeight = Math.Min(800, Math.Max(MinHeight, work.Height - 60));
             var hasSavedWidth = Setting.WindowWidth > 0;
             var hasSavedHeight = Setting.WindowHeight > 0;
 
             Width = hasSavedWidth
-                ? Math.Min(Math.Max(Setting.WindowWidth, MinWidth), work.Width)
+                ? Math.Min(Math.Max(Setting.WindowWidth, MinWidth), maxWidth)
                 : defaultWidth;
             Height = hasSavedHeight
-                ? Math.Min(Math.Max(Setting.WindowHeight, MinHeight), work.Height)
+                ? Math.Min(Math.Max(Setting.WindowHeight, MinHeight), maxHeight)
                 : defaultHeight;
+        }
+
+        /// <summary>
+        /// 保持常规桌面下的设计尺寸，但在高缩放或小工作区上降低硬下限，
+        /// 避免窗口最小尺寸反而大于可用桌面而导致标题栏或按钮被裁掉。
+        /// </summary>
+        private void ApplyResponsiveMinimumSize()
+        {
+            ApplyResponsiveMinimumSize(SystemParameters.WorkArea);
+        }
+
+        private void ApplyResponsiveMinimumSize(Rect work)
+        {
+            MinWidth = Math.Min(960, Math.Max(640, work.Width - 24));
+            MinHeight = Math.Min(640, Math.Max(480, work.Height - 24));
         }
 
         private void CaptureWindowSize()
@@ -626,7 +654,9 @@ namespace ClickShow
             ModeDarkRadio.IsChecked = Setting.ProfileMode == ProfileMode.Dark;
             _suppressRadioEvents = false;
 
-            ProcessList = new ObservableCollection<string>(Setting.SilentProcesses);
+            ProcessList = new ObservableCollection<ProcessEntry>(
+                Setting.SilentProcesses.Select(name =>
+                    new ProcessEntry(name, ProcessIconResolver.Resolve(name))));
             _editingKey = TargetEditingKeyForMode();
             EditLightRadio.IsChecked = _editingKey == "Light";
             EditDarkRadio.IsChecked = _editingKey == "Dark";
@@ -1097,6 +1127,7 @@ namespace ClickShow
                 _holdMonitorHandles[button] = monitor;
                 _holdFrameRates[button] = frameRate;
                 state.HoldVisible = true;
+                state.HoldVisibleSinceTicks = Environment.TickCount;
 
                 var size = (int)Math.Round(appearance.IndicatorSize * dpi);
                 _holdIndicatorSizes[button] = size;
@@ -1222,6 +1253,8 @@ namespace ClickShow
                 state.IsDown = false;
                 state.HoldRequested = false;
                 state.HoldVisible = false;
+                state.HoldVisibleSinceTicks = 0;
+                state.HoldTriggeredByMove = false;
                 CancelHoldDelay(state);
                 FinishHoldFeedback(pair.Key, state.LastPosition);
             }
@@ -1852,6 +1885,8 @@ namespace ClickShow
             Dispatcher.InvokeAsync(() => CancelHoldFeedback(button));
             state.HoldRequested = false;
             state.HoldVisible = false;
+            state.HoldVisibleSinceTicks = 0;
+            state.HoldTriggeredByMove = false;
             state.SuppressHoldForTextSelection = false;
             state.IsDown = true;
             state.LastPosition = point;
@@ -1895,10 +1930,16 @@ namespace ClickShow
             var downState = _buttonStates[e.Button];
             var suppressed = downState.Suppressed || _trayPauseRipples || SilenceChecker.ShouldSuppress(Setting);
             var holdWasVisible = downState.HoldVisible;
+            var holdVisibleForMs = holdWasVisible
+                ? Environment.TickCount - downState.HoldVisibleSinceTicks
+                : int.MaxValue;
+            var holdTriggeredByMove = downState.HoldTriggeredByMove;
             var textSelectionSuppressed = downState.SuppressHoldForTextSelection;
             downState.IsDown = false;
             downState.HoldRequested = false;
             downState.HoldVisible = false;
+            downState.HoldVisibleSinceTicks = 0;
+            downState.HoldTriggeredByMove = false;
             downState.SuppressHoldForTextSelection = false;
             CancelHoldDelay(downState);
             downState.Suppressed = false;
@@ -1922,8 +1963,27 @@ namespace ClickShow
             }
 
             var point = e.Location;
+            var movedX = point.X - downState.DownPosition.X;
+            var movedY = point.Y - downState.DownPosition.Y;
+            var movedSquared = movedX * movedX + movedY * movedY;
+            var movedBeyondHoldThreshold =
+                movedSquared >= HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
             if (holdWasVisible)
             {
+                // 触控板轻点可能在阈值边缘短暂触发按住环。若环尚未稳定显示就松开，
+                // 且没有明显拖动，则回退为普通点击，避免“按住后立即扩散”的误判。
+                if (holdVisibleForMs < HOLD_FEEDBACK_MIN_VISIBLE_MS
+                    && !movedBeyondHoldThreshold
+                    && !holdTriggeredByMove)
+                {
+                    Dispatcher.InvokeAsync(() =>
+                    {
+                        CancelHoldFeedback(e.Button);
+                        ShowIndicator(e.Button, point, true);
+                    });
+                    return;
+                }
+
                 Dispatcher.InvokeAsync(() => FinishHoldFeedback(e.Button, point));
                 return;
             }
@@ -1931,16 +1991,16 @@ namespace ClickShow
             if (appearance.EnableHoldFeedback)
             {
                 // 开启按住反馈后，只有短按才播放完整波纹；长按和拖动完全交给按住环。
-                var movedX = point.X - downState.DownPosition.X;
-                var movedY = point.Y - downState.DownPosition.Y;
                 var isShortPress = Environment.TickCount <= (downState.DownTimeTicks + HOLD_FEEDBACK_DELAY_MS)
-                    && movedX * movedX + movedY * movedY < HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
+                    && !movedBeyondHoldThreshold;
                 // 文字场景只抑制按住环，不吞掉真正的短点击；拖动超过阈值才视为选择。
                 var isTextClick = textSelectionSuppressed
-                    && movedX * movedX + movedY * movedY < HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE;
+                    && !movedBeyondHoldThreshold;
                 if (isShortPress || isTextClick)
                 {
-                    Dispatcher.InvokeAsync(() => { ShowIndicator(e.Button, point, false); });
+                    // 短按没有按住环作为主反馈，必须使用主波纹样式；
+                    // 否则只会播放更淡、更短的“抬起”次级波纹。
+                    Dispatcher.InvokeAsync(() => { ShowIndicator(e.Button, point, true); });
                 }
                 return;
             }
@@ -1952,6 +2012,158 @@ namespace ClickShow
             {
                 Dispatcher.InvokeAsync(() => { ShowIndicator(e.Button, point, false); });
             }
+        }
+
+        private void MouseHookOnMouseWheel(object sender, MouseEventArgs e)
+        {
+            HandleScrollFeedback(e, true);
+        }
+
+        private void MouseHookOnMouseHWheel(object sender, MouseEventArgs e)
+        {
+            HandleScrollFeedback(e, false);
+        }
+
+        private void HandleScrollFeedback(MouseEventArgs e, bool vertical)
+        {
+            if (e.Delta == 0 || _trayMenu?.IsOpen == true || _captureArmed)
+            {
+                return;
+            }
+
+            var settings = Setting;
+            var appearance = settings?.ActiveAppearance;
+            if (appearance == null
+                || !appearance.EnableScrollFeedback
+                || _trayPauseRipples
+                || SilenceChecker.ShouldSuppress(settings))
+            {
+                return;
+            }
+
+            var direction = vertical
+                ? (e.Delta > 0 ? ScrollDirection.Up : ScrollDirection.Down)
+                : (e.Delta > 0 ? ScrollDirection.Right : ScrollDirection.Left);
+            var point = e.Location;
+            var delta = e.Delta;
+            Dispatcher.InvokeAsync(() => ShowScrollFeedback(point, direction, delta));
+        }
+
+        private void ShowScrollFeedback(Point point, ScrollDirection direction, int delta)
+        {
+            try
+            {
+                var appearance = Setting?.ActiveAppearance;
+                if (appearance == null
+                    || !appearance.EnableScrollFeedback
+                    || _trayPauseRipples
+                    || SilenceChecker.ShouldSuppress(Setting))
+                {
+                    return;
+                }
+
+                if (_scrollDirectionIndicator == null)
+                {
+                    _scrollDirectionIndicator = new ScrollDirectionIndicator
+                    {
+                        WindowStartupLocation = WindowStartupLocation.Manual,
+                        Topmost = true,
+                        ShowActivated = false
+                    };
+                }
+
+                var visible = _scrollDirectionIndicator.IsVisible;
+                var sameDirection = _hasScrollFeedbackAnchor
+                    && direction == _lastScrollDirection;
+                var startDistance = direction switch
+                {
+                    ScrollDirection.Up => appearance.ScrollUpStartDistance,
+                    ScrollDirection.Down => appearance.ScrollDownStartDistance,
+                    _ => 28
+                };
+                var sameStartDistance = _hasScrollFeedbackAnchor
+                    && Math.Abs(startDistance - _lastScrollStartDistance) < 0.1;
+                var nearSamePoint = _hasScrollFeedbackAnchor
+                    && Math.Abs(point.X - _lastScrollPoint.X) <= 3
+                    && Math.Abs(point.Y - _lastScrollPoint.Y) <= 3;
+                if (!visible || !sameDirection || !sameStartDistance || !nearSamePoint)
+                {
+                    var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
+                    PlaceScrollIndicator(_scrollDirectionIndicator, point, direction, startDistance, dpi);
+                }
+
+                _lastScrollDirection = direction;
+                _lastScrollPoint = point;
+                _lastScrollStartDistance = startDistance;
+                _hasScrollFeedbackAnchor = true;
+                var brush = _buttonBrushes.TryGetValue(MouseButtons.Left, out var value)
+                    ? value
+                    : System.Windows.Media.Brushes.DodgerBlue;
+                var maximumOffset = direction switch
+                {
+                    ScrollDirection.Up => appearance.ScrollTravelDistance,
+                    ScrollDirection.Down => appearance.ScrollTravelDistance,
+                    ScrollDirection.Left => 14,
+                    ScrollDirection.Right => 18,
+                    _ => 18
+                };
+                _scrollDirectionIndicator.AddImpulse(brush, direction, delta, maximumOffset);
+            }
+            catch
+            {
+            }
+        }
+
+        private void CloseScrollFeedback()
+        {
+            if (_scrollDirectionIndicator == null)
+            {
+                return;
+            }
+            _scrollDirectionIndicator.Close();
+            _scrollDirectionIndicator = null;
+            _hasScrollFeedbackAnchor = false;
+        }
+
+        private void PlaceScrollIndicator(
+            ScrollDirectionIndicator indicator,
+            Point anchor,
+            ScrollDirection direction,
+            double startDistance,
+            double dpi)
+        {
+            var size = (int)Math.Round(80 * dpi);
+            var startOffset = (int)Math.Round(startDistance * dpi);
+            var centerOffset = (int)Math.Round(40 * dpi);
+            var nearTipOffset = (int)Math.Round(34 * dpi);
+            var farTipOffset = (int)Math.Round(46 * dpi);
+            var left = anchor.X - centerOffset;
+            var top = anchor.Y - centerOffset;
+            switch (direction)
+            {
+                case ScrollDirection.Up:
+                    top = anchor.Y - startOffset - nearTipOffset;
+                    left = anchor.X - centerOffset;
+                    break;
+                case ScrollDirection.Down:
+                    top = anchor.Y + startOffset - farTipOffset;
+                    left = anchor.X - centerOffset;
+                    break;
+                case ScrollDirection.Left:
+                    left = anchor.X - startOffset - nearTipOffset;
+                    top = anchor.Y - centerOffset;
+                    break;
+                case ScrollDirection.Right:
+                    left = anchor.X + startOffset - farTipOffset;
+                    top = anchor.Y - centerOffset;
+                    break;
+            }
+            MoveWindowWrapper(indicator, left, top, size, size);
+        }
+
+        private void PlayScrollPreview_Click(object sender, RoutedEventArgs e)
+        {
+            ScrollDistancePreviewControl?.Play();
         }
 
         private bool IsPointInsideTrayMenu(Point screenPoint)
@@ -1992,6 +2204,8 @@ namespace ClickShow
                         && CursorHelper.IsTextCursor())
                     {
                         state.HoldVisible = false;
+                        state.HoldVisibleSinceTicks = 0;
+                        state.HoldTriggeredByMove = false;
                         state.HoldRequested = false;
                         state.SuppressHoldForTextSelection = true;
                         CancelHoldDelay(state);
@@ -2010,6 +2224,7 @@ namespace ClickShow
                 var dy = e.Location.Y - state.DownPosition.Y;
                 if (dx * dx + dy * dy >= HOLD_FEEDBACK_MOVE_DISTANCE * HOLD_FEEDBACK_MOVE_DISTANCE)
                 {
+                    state.HoldTriggeredByMove = true;
                     RequestHoldFeedback(pair.Key);
                 }
             }
@@ -2076,7 +2291,7 @@ namespace ClickShow
                 return false;
             }
             Setting.SilentProcesses.Add(name);
-            ProcessList.Add(name);
+            ProcessList.Add(new ProcessEntry(name, ProcessIconResolver.Resolve(name)));
             SaveSettings();
             if (ProcessMessage != null)
             {
@@ -2129,7 +2344,9 @@ namespace ClickShow
             };
             if (dlg.ShowDialog(this) == true)
             {
-                AddProcess(System.IO.Path.GetFileName(dlg.FileName));
+                var name = System.IO.Path.GetFileName(dlg.FileName);
+                ProcessIconResolver.RememberPath(name, dlg.FileName);
+                AddProcess(name);
             }
         }
 
@@ -2200,10 +2417,10 @@ namespace ClickShow
 
         private void ChipRemove_Click(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.DataContext is string name)
+            if ((sender as FrameworkElement)?.DataContext is ProcessEntry entry)
             {
-                Setting.SilentProcesses.Remove(name);
-                ProcessList.Remove(name);
+                Setting.SilentProcesses.Remove(entry.Name);
+                ProcessList.Remove(entry);
                 SaveSettings();
             }
         }
@@ -3058,6 +3275,8 @@ namespace ClickShow
                 _mouseHook.MouseMove -= MouseHookOnMouseMove;
                 _mouseHook.MouseDown -= MouseHookOnMouseDown;
                 _mouseHook.MouseUp -= MouseHookOnMouseUp;
+                _mouseHook.MouseWheel -= MouseHookOnMouseWheel;
+                _mouseHook.MouseHWheel -= MouseHookOnMouseHWheel;
                 _mouseHook.Stop();
             }
 
@@ -3074,6 +3293,7 @@ namespace ClickShow
                 x.Close();
             }
 
+            CloseScrollFeedback();
             CancelAllHoldFeedback();
             foreach (var state in _buttonStates.Values)
             {
@@ -3105,7 +3325,7 @@ namespace ClickShow
                 return;
             }
             var maximized = WindowState == WindowState.Maximized;
-            RootSurface.CornerRadius = maximized ? new CornerRadius(0) : new CornerRadius(12);
+            RootSurface.CornerRadius = maximized ? new CornerRadius(0) : new CornerRadius(8);
             RootSurface.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
         }
 
@@ -3207,9 +3427,15 @@ namespace ClickShow
                     {
                         state.HoldRequested = false;
                         state.HoldVisible = false;
+                        state.HoldVisibleSinceTicks = 0;
+                        state.HoldTriggeredByMove = false;
                         CancelHoldDelay(state);
                     }
                     CancelAllHoldFeedback();
+                }
+                if (!appearance.EnableScrollFeedback)
+                {
+                    CloseScrollFeedback();
                 }
                 UpdateHoverDot();
                 RefreshTrayTooltip();

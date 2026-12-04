@@ -123,6 +123,9 @@
     <sys:String x:Key="satLabel">彩度</sys:String>
     <sys:String x:Key="valLabel">明度</sys:String>
     <sys:String x:Key="hexLabel">16 進</sys:String>
+    <sys:String x:Key="redLabel">赤</sys:String>
+    <sys:String x:Key="greenLabel">緑</sys:String>
+    <sys:String x:Key="blueLabel">青</sys:String>
     <sys:String x:Key="presetLabel">プリセット</sys:String>
     <sys:String x:Key="checkFailed">更新の確認に失敗しました。ネットワークを確認してください</sys:String>
     <sys:String x:Key="updateVerifyFailed">ダウンロードの検証に失敗しました。再試行してください</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">元に戻す</sys:String>
     <sys:String x:Key="closeToTrayHint">ウィンドウを閉じて通知領域で実行を続けます。終了するには通知領域のメニューを使用してください。</sys:String>
     <sys:String x:Key="processEmpty">追加されたアプリはありません</sys:String>
-    <sys:String x:Key="processEmptyInput">プロセス名を入力してください（例: chrome.exe）</sys:String>
+    <sys:String x:Key="processEmptyInput">例: chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">このプロセスは既にサイレント一覧にあります</sys:String>
     <sys:String x:Key="invalidHex">6 桁または 8 桁の 16 進色を入力してください（例: #FF8EE3EF）</sys:String>
     <sys:String x:Key="exeFileFilter">プログラム (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">ClickShow 設定 (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow 設定 (*.json)|*.json|旧形式の設定 (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">スクロール表示</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">スクロール時にポインター付近へ方向を表示</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">上方向の開始位置</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">下方向の開始位置</sys:String>
+    <sys:String x:Key="scrollTravelDistance">共通移動距離</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">上下は同じ移動距離です。開始位置だけを調整して見た目のバランスを整えます。丸=開始、矢印=終了</sys:String>
+    <sys:String x:Key="scrollPreviewTest">プレビューを再生</sys:String>
 </ResourceDictionary>

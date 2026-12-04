@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Luminosité</sys:String>
     <sys:String x:Key="alphaLabel">Opacité</sys:String>
     <sys:String x:Key="hexLabel">Hexadécimal</sys:String>
+    <sys:String x:Key="redLabel">Rouge</sys:String>
+    <sys:String x:Key="greenLabel">Vert</sys:String>
+    <sys:String x:Key="blueLabel">Bleu</sys:String>
     <sys:String x:Key="presetLabel">Préréglages</sys:String>
     <sys:String x:Key="checkFailed">Échec de la vérification. Vérifiez votre connexion.</sys:String>
     <sys:String x:Key="showRipples">Afficher les ondes</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Restaurer</sys:String>
     <sys:String x:Key="closeToTrayHint">Ferme la fenêtre et continue dans la zone de notification. Utilisez son menu pour quitter.</sys:String>
     <sys:String x:Key="processEmpty">Aucune application ajoutée</sys:String>
-    <sys:String x:Key="processEmptyInput">Saisissez un nom de processus, par exemple chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">ex. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Ce processus figure déjà dans la liste de silence</sys:String>
     <sys:String x:Key="invalidHex">Saisissez une couleur hexadécimale de 6 ou 8 chiffres, par exemple #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programmes (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">Configuration ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuration ClickShow (*.json)|*.json|Ancienne configuration (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Retour de défilement</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Affiche la direction près du pointeur pendant le défilement</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Début vers le haut</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Début vers le bas</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Course commune</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Les deux directions ont la même course ; ajustez seulement les débuts pour équilibrer. Points = début, flèches = fin</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Lire l'aperçu</sys:String>
 </ResourceDictionary>

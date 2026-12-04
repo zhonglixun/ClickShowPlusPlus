@@ -37,6 +37,10 @@ namespace ClickShow.Settings
         private bool _enableHoldFeedback = true;
         private bool _enableHoldBreathing = true;
         private bool _suppressHoldOnTextSelection = true;
+        private bool _enableScrollFeedback;
+        private int _scrollUpStartDistance = 24;
+        private int _scrollDownStartDistance = 34;
+        private int _scrollTravelDistance = 18;
         private Dictionary<MouseButtons, ButtonSetting> _mouseButtonSettings =
             new Dictionary<MouseButtons, ButtonSetting>()
             {
@@ -85,6 +89,45 @@ namespace ClickShow.Settings
         {
             get => _suppressHoldOnTextSelection;
             set { _suppressHoldOnTextSelection = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>滚动时在光标附近显示方向提示。</summary>
+        public bool EnableScrollFeedback
+        {
+            get => _enableScrollFeedback;
+            set { _enableScrollFeedback = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>滚轮箭头起点距光标的距离。</summary>
+        public int ScrollUpStartDistance
+        {
+            get => _scrollUpStartDistance;
+            set
+            {
+                _scrollUpStartDistance = Math.Clamp(value, 8, 36);
+                OnPropertyChanged();
+            }
+        }
+
+        public int ScrollDownStartDistance
+        {
+            get => _scrollDownStartDistance;
+            set
+            {
+                _scrollDownStartDistance = Math.Clamp(value, 8, 36);
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>向上和向下共用的滚轮箭头行程长度。</summary>
+        public int ScrollTravelDistance
+        {
+            get => _scrollTravelDistance;
+            set
+            {
+                _scrollTravelDistance = Math.Clamp(value, 4, 30);
+                OnPropertyChanged();
+            }
         }
 
         public Dictionary<MouseButtons, ButtonSetting> MouseButtonSettings
@@ -141,6 +184,10 @@ namespace ClickShow.Settings
                 EnableHoldFeedback = EnableHoldFeedback,
                 EnableHoldBreathing = EnableHoldBreathing,
                 SuppressHoldOnTextSelection = SuppressHoldOnTextSelection,
+                EnableScrollFeedback = EnableScrollFeedback,
+                ScrollUpStartDistance = ScrollUpStartDistance,
+                ScrollDownStartDistance = ScrollDownStartDistance,
+                ScrollTravelDistance = ScrollTravelDistance,
                 IndicatorSize = IndicatorSize,
                 RippleDurationMs = RippleDurationMs,
                 RippleEasing = RippleEasing,

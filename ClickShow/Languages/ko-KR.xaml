@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">명도</sys:String>
     <sys:String x:Key="alphaLabel">불투명도</sys:String>
     <sys:String x:Key="hexLabel">16진수</sys:String>
+    <sys:String x:Key="redLabel">빨강</sys:String>
+    <sys:String x:Key="greenLabel">초록</sys:String>
+    <sys:String x:Key="blueLabel">파랑</sys:String>
     <sys:String x:Key="presetLabel">프리셋</sys:String>
     <sys:String x:Key="checkFailed">업데이트 확인 실패. 네트워크를 확인하세요</sys:String>
     <sys:String x:Key="showRipples">물결 표시</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">이전 크기로 복원</sys:String>
     <sys:String x:Key="closeToTrayHint">창을 닫고 트레이에서 계속 실행합니다. 종료하려면 트레이 메뉴를 사용하세요.</sys:String>
     <sys:String x:Key="processEmpty">추가된 앱이 없습니다</sys:String>
-    <sys:String x:Key="processEmptyInput">프로세스 이름을 입력하세요(예: chrome.exe)</sys:String>
+    <sys:String x:Key="processEmptyInput">예: chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">이 프로세스는 이미 무음 목록에 있습니다</sys:String>
     <sys:String x:Key="invalidHex">6자리 또는 8자리 16진수 색상을 입력하세요(예: #FF8EE3EF)</sys:String>
     <sys:String x:Key="exeFileFilter">프로그램 (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">ClickShow 설정 (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow 설정 (*.json)|*.json|이전 설정 (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">스크롤 피드백</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">스크롤할 때 포인터 근처에 방향 표시</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">위쪽 시작 거리</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">아래쪽 시작 거리</sys:String>
+    <sys:String x:Key="scrollTravelDistance">공통 이동 거리</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">위아래 이동 거리는 같으며 시작 위치만 조정해 시각적 균형을 맞춥니다. 점=시작, 화살표=끝</sys:String>
+    <sys:String x:Key="scrollPreviewTest">미리보기 재생</sys:String>
 </ResourceDictionary>

@@ -123,6 +123,9 @@
     <sys:String x:Key="valLabel">Brilho</sys:String>
     <sys:String x:Key="alphaLabel">Opacidade</sys:String>
     <sys:String x:Key="hexLabel">Hexadecimal</sys:String>
+    <sys:String x:Key="redLabel">Vermelho</sys:String>
+    <sys:String x:Key="greenLabel">Verde</sys:String>
+    <sys:String x:Key="blueLabel">Azul</sys:String>
     <sys:String x:Key="presetLabel">Predefinições</sys:String>
     <sys:String x:Key="checkFailed">Falha ao verificar. Verifique sua conexão.</sys:String>
     <sys:String x:Key="showRipples">Mostrar ondas</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Restaurar</sys:String>
     <sys:String x:Key="closeToTrayHint">Fecha a janela e continua na bandeja do sistema. Use o menu da bandeja para sair.</sys:String>
     <sys:String x:Key="processEmpty">Nenhum aplicativo adicionado</sys:String>
-    <sys:String x:Key="processEmptyInput">Digite um nome de processo, por exemplo chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">ex. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">Este processo já está na lista de silêncio</sys:String>
     <sys:String x:Key="invalidHex">Digite uma cor hexadecimal de 6 ou 8 dígitos, por exemplo #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programas (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">Configuração do ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuração do ClickShow (*.json)|*.json|Configuração antiga (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Feedback de rolagem</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Mostra a direção perto do ponteiro ao rolar</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Início para cima</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Início para baixo</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Deslocamento comum</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">As duas direções usam o mesmo deslocamento; ajuste só os inícios para equilibrar. Pontos = início, setas = fim</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Reproduzir prévia</sys:String>
 </ResourceDictionary>

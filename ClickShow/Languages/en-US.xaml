@@ -123,6 +123,9 @@
     <sys:String x:Key="satLabel">Saturation</sys:String>
     <sys:String x:Key="valLabel">Brightness</sys:String>
     <sys:String x:Key="hexLabel">Hex</sys:String>
+    <sys:String x:Key="redLabel">Red</sys:String>
+    <sys:String x:Key="greenLabel">Green</sys:String>
+    <sys:String x:Key="blueLabel">Blue</sys:String>
     <sys:String x:Key="presetLabel">Presets</sys:String>
     <sys:String x:Key="checkFailed">Failed to check for updates. Check your connection.</sys:String>
     <sys:String x:Key="updateVerifyFailed">Download verification failed; the file was removed. Try again.</sys:String>
@@ -133,10 +136,17 @@
     <sys:String x:Key="restoreButton">Restore</sys:String>
     <sys:String x:Key="closeToTrayHint">Close the window and keep running in the tray. Use the tray menu to quit.</sys:String>
     <sys:String x:Key="processEmpty">No apps added yet</sys:String>
-    <sys:String x:Key="processEmptyInput">Enter a process name, for example chrome.exe</sys:String>
+    <sys:String x:Key="processEmptyInput">e.g. chrome.exe</sys:String>
     <sys:String x:Key="processDuplicate">This process is already in the silence list</sys:String>
     <sys:String x:Key="invalidHex">Enter a 6- or 8-digit hex color, for example #FF8EE3EF</sys:String>
     <sys:String x:Key="exeFileFilter">Programs (*.exe)|*.exe</sys:String>
     <sys:String x:Key="configFileFilter">ClickShow configuration (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow configuration (*.json)|*.json|Legacy configuration (*.setting)|*.setting</sys:String>
+    <sys:String x:Key="scrollFeedback">Scroll feedback</sys:String>
+    <sys:String x:Key="scrollFeedbackHint">Shows a direction cue near the pointer while scrolling</sys:String>
+    <sys:String x:Key="scrollUpStartDistance">Upward start</sys:String>
+    <sys:String x:Key="scrollDownStartDistance">Downward start</sys:String>
+    <sys:String x:Key="scrollTravelDistance">Shared travel</sys:String>
+    <sys:String x:Key="scrollPreviewLegend">Both directions use the same travel; adjust only the starts for visual balance. Dots = start, arrows = end</sys:String>
+    <sys:String x:Key="scrollPreviewTest">Play preview</sys:String>
 </ResourceDictionary>

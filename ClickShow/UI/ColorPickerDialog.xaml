@@ -118,7 +118,6 @@
                                     x:Name="PreviewHex"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    FontFamily="Cascadia Mono, Consolas"
                                     FontSize="14"
                                     FontWeight="SemiBold" />
                             </Border>
@@ -283,7 +282,6 @@
                                 Grid.Column="2"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
-                                FontFamily="Cascadia Mono, Consolas"
                                 FontSize="12"
                                 Foreground="{DynamicResource TextSecondary}" />
                         </Grid>
@@ -310,7 +308,6 @@
                                         Grid.Column="1"
                                         Height="34"
                                         AutomationProperties.Name="HEX"
-                                        FontFamily="Cascadia Mono, Consolas"
                                         FontSize="13"
                                         TextChanged="HexBox_TextChanged" />
                                 </Grid>
@@ -334,7 +331,6 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontFamily="Cascadia Mono, Consolas"
                                             FontSize="12"
                                             Foreground="{DynamicResource TextSecondary}"
                                             Text="R" />
@@ -353,7 +349,6 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontFamily="Cascadia Mono, Consolas"
                                             FontSize="12"
                                             Foreground="{DynamicResource TextSecondary}"
                                             Text="G" />
@@ -372,7 +367,6 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontFamily="Cascadia Mono, Consolas"
                                             FontSize="12"
                                             Foreground="{DynamicResource TextSecondary}"
                                             Text="B" />

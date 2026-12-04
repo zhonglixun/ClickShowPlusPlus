@@ -97,6 +97,52 @@ namespace ClickShow.Utility
             return null;
         }
 
+        /// <summary>读取已保存的强调色预设；缺失或无效时使用默认科技蓝。</summary>
+        public static string ReadAccentCode()
+        {
+            try
+            {
+                if (!File.Exists(NewPath))
+                {
+                    return AccentPalette.DefaultKey;
+                }
+                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
+                if (doc.RootElement.TryGetProperty("AccentColor", out var el)
+                    && el.ValueKind == JsonValueKind.String
+                    && AccentPalette.IsKnown(el.GetString()))
+                {
+                    return el.GetString();
+                }
+            }
+            catch
+            {
+            }
+            return AccentPalette.DefaultKey;
+        }
+
+        /// <summary>读取界面主题模式；缺失或无效时跟随系统。</summary>
+        public static UiThemeMode ReadUiThemeMode()
+        {
+            try
+            {
+                if (!File.Exists(NewPath))
+                {
+                    return UiThemeMode.System;
+                }
+                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
+                if (doc.RootElement.TryGetProperty("UiThemeMode", out var el)
+                    && el.ValueKind == JsonValueKind.String
+                    && Enum.TryParse<UiThemeMode>(el.GetString(), true, out var mode))
+                {
+                    return mode;
+                }
+            }
+            catch
+            {
+            }
+            return UiThemeMode.System;
+        }
+
         public static void Save(AppSetting setting)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(NewPath));

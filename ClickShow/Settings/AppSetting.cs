@@ -20,6 +20,13 @@ namespace ClickShow.Settings
         Dark
     }
 
+    public enum UiThemeMode
+    {
+        System,
+        Light,
+        Dark
+    }
+
     /// <summary>
     /// 外观设置。浅色/深色各保存一套。
     /// </summary>
@@ -163,10 +170,12 @@ namespace ClickShow.Settings
     public class AppSetting : INotifyPropertyChanged
     {
         private ProfileMode _profileMode = ProfileMode.System;
+        private UiThemeMode _uiThemeMode = UiThemeMode.System;
         private string _language = "";
         private bool _silenceEnabled = true;
         private bool _fullscreenHide = true;
         private int _frameRate;
+        private string _accentColor = AccentPalette.DefaultKey;
         private List<string> _silentProcesses = new List<string>();
 
         /// <summary>当前配置方案</summary>
@@ -179,6 +188,13 @@ namespace ClickShow.Settings
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(ActiveAppearance));
             }
+        }
+
+        /// <summary>应用界面主题；独立于波纹的明暗配置。</summary>
+        public UiThemeMode UiThemeMode
+        {
+            get => _uiThemeMode;
+            set { _uiThemeMode = value; OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -231,6 +247,17 @@ namespace ClickShow.Settings
         {
             get => _frameRate;
             set { _frameRate = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>界面强调色预设键。</summary>
+        public string AccentColor
+        {
+            get => _accentColor;
+            set
+            {
+                _accentColor = AccentPalette.IsKnown(value) ? value : AccentPalette.DefaultKey;
+                OnPropertyChanged();
+            }
         }
 
         /// <summary>指定静默的程序（exe 名，前台时始终隐藏特效）</summary>

@@ -94,22 +94,50 @@
     <Style x:Key="HintText" TargetType="TextBlock" BasedOn="{StaticResource SmallHint}" />
 
     <Style x:Key="MetricText" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontFamily" Value="{DynamicResource TextFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
-    <Style x:Key="Card" TargetType="Border">
+    <Style x:Key="Card" TargetType="ContentControl">
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="Padding" Value="16" />
-        <Setter Property="Background" Value="{DynamicResource Surface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Background" Value="{DynamicResource CardSurface}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Border
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="12"
+                            Effect="{DynamicResource CardShadow}"
+                            SnapsToDevicePixels="True"
+                            UseLayoutRounding="True" />
+                        <Border
+                            Background="Transparent"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="12"
+                            SnapsToDevicePixels="True"
+                            UseLayoutRounding="True">
+                            <ContentPresenter
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55" />
@@ -308,6 +336,9 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+        <Setter Property="ToolTipService.Placement" Value="Bottom" />
+        <Setter Property="ToolTipService.HorizontalOffset" Value="0" />
+        <Setter Property="ToolTipService.VerticalOffset" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
@@ -318,6 +349,21 @@
                             BorderBrush="Transparent"
                             BorderThickness="2"
                             CornerRadius="8" />
+                        <Border
+                            x:Name="HoverShadow"
+                            Margin="1"
+                            Background="{DynamicResource SurfaceHover}"
+                            CornerRadius="6"
+                            Effect="{DynamicResource NavShadow}"
+                            IsHitTestVisible="False"
+                            Opacity="0" />
+                        <Border
+                            x:Name="SelectedShadow"
+                            Margin="1"
+                            Background="Transparent"
+                            CornerRadius="6"
+                            Effect="{DynamicResource NavShadow}"
+                            Visibility="Collapsed" />
                         <Border x:Name="Bg" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="6" SnapsToDevicePixels="True">
                             <Grid>
                                 <Border
@@ -339,18 +385,30 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="1" />
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="0" />
+                            <Setter TargetName="SelectedShadow" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfacePressed}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource NavSelectedBg}" />
+                            <Setter TargetName="SelectedShadow" Property="Background" Value="{DynamicResource NavSelectedBg}" />
+                            <Setter TargetName="SelectedShadow" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsChecked" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="SelectedShadow" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="0" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfacePressed}" />
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -366,6 +424,9 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+        <Setter Property="ToolTipService.Placement" Value="Bottom" />
+        <Setter Property="ToolTipService.HorizontalOffset" Value="0" />
+        <Setter Property="ToolTipService.VerticalOffset" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
@@ -435,6 +496,9 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="ToolTipService.Placement" Value="Bottom" />
+        <Setter Property="ToolTipService.HorizontalOffset" Value="0" />
+        <Setter Property="ToolTipService.VerticalOffset" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -537,6 +601,9 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+        <Setter Property="ToolTipService.Placement" Value="Bottom" />
+        <Setter Property="ToolTipService.HorizontalOffset" Value="0" />
+        <Setter Property="ToolTipService.VerticalOffset" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
@@ -547,6 +614,14 @@
                             BorderBrush="Transparent"
                             BorderThickness="2"
                             CornerRadius="8" />
+                        <Border
+                            x:Name="HoverShadow"
+                            Background="{DynamicResource SurfaceHover}"
+                            CornerRadius="8"
+                            Effect="{DynamicResource PresetHoverShadow}"
+                            IsHitTestVisible="False"
+                            Opacity="0"
+                            SnapsToDevicePixels="False" />
                         <Border
                             x:Name="Bg"
                             Padding="{TemplateBinding Padding}"
@@ -564,16 +639,28 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfaceHover}" />
+                            <Setter TargetName="Bg" Property="Background" Value="Transparent" />
                             <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource CardBorderStrong}" />
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="1" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="0" />
                             <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfacePressed}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                            <Setter TargetName="HoverShadow" Property="Background" Value="{DynamicResource AccentSoft}" />
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bg" Property="Background" Value="Transparent" />
                             <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource Accent}" />
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsChecked" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="HoverShadow" Property="Opacity" Value="0" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfacePressed}" />
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -603,6 +690,14 @@
                             BorderThickness="2"
                             CornerRadius="6" />
                         <Border
+                            x:Name="Shadow"
+                            Margin="1"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="4"
+                            Effect="{DynamicResource SwatchShadow}"
+                            IsHitTestVisible="False"
+                            Opacity="0" />
+                        <Border
                             x:Name="Bg"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
@@ -611,7 +706,65 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shadow" Property="Opacity" Value="1" />
                             <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource TextSecondary}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Shadow" Property="Opacity" Value="0" />
+                            <Setter TargetName="Bg" Property="Opacity" Value="0.78" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="AccentSwatch" TargetType="RadioButton">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid
+                        Width="36"
+                        Height="36"
+                        SnapsToDevicePixels="False"
+                        UseLayoutRounding="False">
+                        <Ellipse
+                            x:Name="SelectionRim"
+                            Width="32"
+                            Height="32"
+                            Fill="Transparent"
+                            SnapsToDevicePixels="False" />
+                        <Ellipse
+                            x:Name="SelectionPlate"
+                            Width="30"
+                            Height="30"
+                            Fill="Transparent"
+                            SnapsToDevicePixels="False" />
+                        <Border
+                            x:Name="Swatch"
+                            Width="24"
+                            Height="24"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="12" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Swatch" Property="Opacity" Value="0.84" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="SelectionRim" Property="Fill" Value="#2A000000" />
+                            <Setter TargetName="SelectionPlate" Property="Fill" Value="#F7FFFFFF" />
+                            <Setter TargetName="Swatch" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -705,7 +858,7 @@
         <Setter Property="Height" Value="29" />
         <Setter Property="MinHeight" Value="29" />
         <Setter Property="Padding" Value="7,3" />
-        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+        <Setter Property="FontFamily" Value="{DynamicResource TextFont}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -966,13 +1119,16 @@
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="FontSize" Value="12" />
+        <Setter Property="Placement" Value="Bottom" />
+        <Setter Property="HorizontalOffset" Value="0" />
+        <Setter Property="VerticalOffset" Value="6" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
                     <Border
                         MaxWidth="360"
                         Padding="10,7"
-                        Background="{DynamicResource Surface}"
+                        Background="{DynamicResource CardSurface}"
                         BorderBrush="{DynamicResource CardBorderStrong}"
                         BorderThickness="1"
                         CornerRadius="6">
@@ -992,7 +1148,7 @@
                     <Border
                         MinWidth="188"
                         Padding="5"
-                        Background="{DynamicResource Surface}"
+                        Background="{DynamicResource CardSurface}"
                         BorderBrush="{DynamicResource CardBorderStrong}"
                         BorderThickness="1"
                         CornerRadius="8">
@@ -1041,7 +1197,11 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfaceHover}" />
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource ChipBg}" />
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SurfacePressed}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Check" Property="Opacity" Value="1" />

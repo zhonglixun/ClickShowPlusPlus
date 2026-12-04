@@ -44,7 +44,8 @@
             <Setter Property="CornerRadius" Value="8" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+                    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -275,14 +276,30 @@
                                     GroupName="Nav"
                                     Style="{StaticResource NavItem}"
                                     Tag="General">
-                                    <StackPanel Orientation="Horizontal">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
                                         <Path
                                             Style="{StaticResource NavGlyph}"
                                             Data="M4 6H20 M4 12H20 M4 18H20 M9 4V8 M15 10V14 M7 16V20" />
                                         <TextBlock
+                                            Grid.Column="1"
                                             VerticalAlignment="Center"
                                             Text="{DynamicResource secGeneral}" />
-                                    </StackPanel>
+                                        <Ellipse
+                                            x:Name="UpdateNavDot"
+                                            Grid.Column="2"
+                                            Width="7"
+                                            Height="7"
+                                            Margin="8,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            Fill="{DynamicResource Accent}"
+                                            Visibility="Collapsed" />
+                                    </Grid>
                                 </RadioButton>
                             </StackPanel>
 
@@ -371,7 +388,7 @@
                                     Margin="8,12,0,0"
                                     FontSize="12"
                                     Foreground="{DynamicResource TextTertiary}"
-                                    Text="v2.3.0" />
+                                    Text="v2.4.0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -403,7 +420,7 @@
                                     </Grid>
 
                                     <!-- Theme scheme -->
-                                    <Border Style="{StaticResource Card}">
+                                    <ContentControl Style="{StaticResource Card}">
                                         <StackPanel>
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -499,10 +516,10 @@
                                                 </Border>
                                             </Grid>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
 
                                     <!-- Ripple preview and timing -->
-                                    <Border Style="{StaticResource Card}" DataContext="{Binding Editing}">
+                                    <ContentControl Style="{StaticResource Card}" DataContext="{Binding Editing}">
                                         <StackPanel Grid.IsSharedSizeScope="True">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -805,7 +822,7 @@
                                                             IsChecked="True"
                                                             Style="{StaticResource SegItem}"
                                                             Tag="Linear"
-                                                            ToolTip="{DynamicResource easingLinear}">
+                                                            >
                                                             <TextBlock
                                                                 Text="{DynamicResource easingLinear}"
                                                                 TextAlignment="Center"
@@ -819,7 +836,7 @@
                                                             GroupName="Easing"
                                                             Style="{StaticResource SegItem}"
                                                             Tag="CubicOut"
-                                                            ToolTip="{DynamicResource easingDecel}">
+                                                            >
                                                             <TextBlock
                                                                 Text="{DynamicResource easingDecel}"
                                                                 TextAlignment="Center"
@@ -833,7 +850,7 @@
                                                             GroupName="Easing"
                                                             Style="{StaticResource SegItem}"
                                                             Tag="ExponentialOut"
-                                                            ToolTip="{DynamicResource easingExpo}">
+                                                            >
                                                             <TextBlock
                                                                 Text="{DynamicResource easingExpo}"
                                                                 TextAlignment="Center"
@@ -847,7 +864,7 @@
                                                             GroupName="Easing"
                                                             Style="{StaticResource SegItem}"
                                                             Tag="BackOut"
-                                                            ToolTip="{DynamicResource easingBack}">
+                                                            >
                                                             <TextBlock
                                                                 Text="{DynamicResource easingBack}"
                                                                 TextAlignment="Center"
@@ -861,7 +878,7 @@
                                                             GroupName="Easing"
                                                             Style="{StaticResource SegItem}"
                                                             Tag="ElasticOut"
-                                                            ToolTip="{DynamicResource easingElastic}">
+                                                            >
                                                             <TextBlock
                                                                 Text="{DynamicResource easingElastic}"
                                                                 TextAlignment="Center"
@@ -930,10 +947,10 @@
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
 
                                     <!-- Presets -->
-                                    <Border Style="{StaticResource Card}" DataContext="{Binding Editing}">
+                                    <ContentControl Style="{StaticResource Card}" DataContext="{Binding Editing}">
                                         <StackPanel>
                                             <TextBlock
                                                 Style="{StaticResource CardTitle}"
@@ -954,7 +971,7 @@
                                                     IsChecked="True"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Classic"
-                                                    ToolTip="{DynamicResource presetClassic}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -992,7 +1009,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Neon"
-                                                    ToolTip="{DynamicResource presetNeon}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1020,7 +1037,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Candy"
-                                                    ToolTip="{DynamicResource presetCandy}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1048,7 +1065,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Ocean"
-                                                    ToolTip="{DynamicResource presetOcean}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1076,7 +1093,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Sunset"
-                                                    ToolTip="{DynamicResource presetSunset}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1104,7 +1121,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Forest"
-                                                    ToolTip="{DynamicResource presetForest}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1132,7 +1149,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Berry"
-                                                    ToolTip="{DynamicResource presetBerry}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1160,7 +1177,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Macaron"
-                                                    ToolTip="{DynamicResource presetMacaron}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1188,7 +1205,7 @@
                                                     GroupName="Preset"
                                                     Style="{StaticResource PresetCard}"
                                                     Tag="Custom"
-                                                    ToolTip="{DynamicResource presetCustom}">
+                                                    >
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="18" />
@@ -1209,10 +1226,10 @@
                                             </WrapPanel>
                                             </Grid>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
 
                                     <!-- Per-button colors -->
-                                    <Border Style="{StaticResource Card}" DataContext="{Binding Editing}">
+                                    <ContentControl Style="{StaticResource Card}" DataContext="{Binding Editing}">
                                         <StackPanel>
                                             <TextBlock
                                                 Style="{StaticResource CardTitle}"
@@ -1529,7 +1546,7 @@
                                                     Text="{Binding HoverDotSize, StringFormat={}{0:0} px}" />
                                             </Grid>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
                                 </StackPanel>
                             </ScrollViewer>
 
@@ -1559,7 +1576,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <Border Style="{StaticResource Card}">
+                                    <ContentControl Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -1581,9 +1598,9 @@
                                                 IsChecked="{Binding Setting.SilenceEnabled, Mode=TwoWay}"
                                                 Style="{StaticResource SwitchCheckBox}" />
                                         </Grid>
-                                    </Border>
+                                    </ContentControl>
 
-                                    <Border
+                                    <ContentControl
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <Grid>
@@ -1607,9 +1624,9 @@
                                                 IsChecked="{Binding Setting.FullscreenHide, Mode=TwoWay}"
                                                 Style="{StaticResource SwitchCheckBox}" />
                                         </Grid>
-                                    </Border>
+                                    </ContentControl>
 
-                                    <Border
+                                    <ContentControl
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <StackPanel>
@@ -1645,7 +1662,6 @@
                                                                     <StackPanel Orientation="Horizontal">
                                                                         <TextBlock
                                                                             VerticalAlignment="Center"
-                                                                            FontFamily="Cascadia Mono, Consolas"
                                                                             FontSize="12"
                                                                             Foreground="{DynamicResource TextPrimary}"
                                                                             Text="{Binding}" />
@@ -1722,7 +1738,7 @@
                                                     Click="CaptureForeground_Click"
                                                     Content="{DynamicResource captureStart}"
                                                     Style="{StaticResource GhostButton}"
-                                                    ToolTip="{DynamicResource captureHint}" />
+                                                    />
                                             </WrapPanel>
                                             <TextBlock
                                                 x:Name="ProcessMessage"
@@ -1738,7 +1754,7 @@
                                                 Text="{DynamicResource captureHint}"
                                                 Visibility="Collapsed" />
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
                                 </StackPanel>
                             </ScrollViewer>
 
@@ -1768,7 +1784,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <Border x:Name="UpdateCard" Style="{StaticResource Card}">
+                                    <ContentControl x:Name="UpdateCard" Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -1778,7 +1794,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 2.3.0" />
+                                                    Text="ClickShow++ 2.4.0" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -1839,9 +1855,9 @@
                                                     Style="{StaticResource GhostButton}" />
                                             </StackPanel>
                                         </Grid>
-                                    </Border>
+                                    </ContentControl>
 
-                                    <Border Style="{StaticResource Card}">
+                                    <ContentControl Style="{StaticResource Card}">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,13">
                                                 <Grid.ColumnDefinitions>
@@ -1891,6 +1907,139 @@
                                                     VerticalAlignment="Center"
                                                     SelectionChanged="LanguageCombo_SelectionChanged" />
                                             </Grid>
+                                            <Grid Margin="0,13,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource CardTitle}"
+                                                    Text="{DynamicResource uiTheme}" />
+                                                <Border
+                                                    Grid.Column="1"
+                                                    Padding="3"
+                                                    Background="{DynamicResource SurfaceSubtle}"
+                                                    BorderBrush="{DynamicResource CardBorder}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                    <UniformGrid Columns="3">
+                                                        <RadioButton
+                                                            x:Name="UiThemeSystem"
+                                                            Checked="UiThemeRadio_Checked"
+                                                            GroupName="UiTheme"
+                                                            IsChecked="True"
+                                                            Style="{StaticResource SegItem}"
+                                                            Tag="System">
+                                                            <TextBlock Text="{DynamicResource themeSystem}" />
+                                                        </RadioButton>
+                                                        <RadioButton
+                                                            x:Name="UiThemeLight"
+                                                            Checked="UiThemeRadio_Checked"
+                                                            GroupName="UiTheme"
+                                                            Style="{StaticResource SegItem}"
+                                                            Tag="Light">
+                                                            <TextBlock Text="{DynamicResource themeLight}" />
+                                                        </RadioButton>
+                                                        <RadioButton
+                                                            x:Name="UiThemeDark"
+                                                            Checked="UiThemeRadio_Checked"
+                                                            GroupName="UiTheme"
+                                                            Style="{StaticResource SegItem}"
+                                                            Tag="Dark">
+                                                            <TextBlock Text="{DynamicResource themeDark}" />
+                                                        </RadioButton>
+                                                    </UniformGrid>
+                                                </Border>
+                                            </Grid>
+                                            <Grid Margin="0,13,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource CardTitle}"
+                                                    Text="{DynamicResource accentColor}" />
+                                                <StackPanel
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Orientation="Horizontal">
+                                                    <RadioButton
+                                                        x:Name="AccentTechBlue"
+                                                        AutomationProperties.Name="{DynamicResource accentTechBlue}"
+                                                        Background="#3B82F6"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="TechBlue"
+                                                        ToolTip="{DynamicResource accentTechBlue}" />
+                                                    <RadioButton
+                                                        x:Name="AccentIndigo"
+                                                        AutomationProperties.Name="{DynamicResource accentIndigo}"
+                                                        Background="#4F46E5"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Indigo"
+                                                        ToolTip="{DynamicResource accentIndigo}" />
+                                                    <RadioButton
+                                                        x:Name="AccentSky"
+                                                        AutomationProperties.Name="{DynamicResource accentSky}"
+                                                        Background="#0EA5E9"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Sky"
+                                                        ToolTip="{DynamicResource accentSky}" />
+                                                    <RadioButton
+                                                        x:Name="AccentViolet"
+                                                        AutomationProperties.Name="{DynamicResource accentViolet}"
+                                                        Background="#8B5CF6"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Violet"
+                                                        ToolTip="{DynamicResource accentViolet}" />
+                                                    <RadioButton
+                                                        x:Name="AccentCoral"
+                                                        AutomationProperties.Name="{DynamicResource accentCoral}"
+                                                        Background="#F9735B"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Coral"
+                                                        ToolTip="{DynamicResource accentCoral}" />
+                                                    <RadioButton
+                                                        x:Name="AccentEmerald"
+                                                        AutomationProperties.Name="{DynamicResource accentEmerald}"
+                                                        Background="#10B981"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Emerald"
+                                                        ToolTip="{DynamicResource accentEmerald}" />
+                                                    <RadioButton
+                                                        x:Name="AccentAmber"
+                                                        AutomationProperties.Name="{DynamicResource accentAmber}"
+                                                        Background="#F59E0B"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Amber"
+                                                        ToolTip="{DynamicResource accentAmber}" />
+                                                    <RadioButton
+                                                        x:Name="AccentRose"
+                                                        AutomationProperties.Name="{DynamicResource accentRose}"
+                                                        Background="#EC4899"
+                                                        Checked="AccentRadio_Checked"
+                                                        GroupName="Accent"
+                                                        Margin="0"
+                                                        Style="{StaticResource AccentSwatch}"
+                                                        Tag="Rose"
+                                                        ToolTip="{DynamicResource accentRose}" />
+                                                </StackPanel>
+                                            </Grid>
                                             <Border
                                                 Height="1"
                                                 Margin="0,13,0,0"
@@ -1919,9 +2068,9 @@
                                                 </ComboBox>
                                             </Grid>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
 
-                                    <Border Style="{StaticResource Card}">
+                                    <ContentControl Style="{StaticResource Card}">
                                         <StackPanel>
                                             <TextBlock
                                                 Style="{StaticResource CardTitle}"
@@ -1943,9 +2092,9 @@
                                                     Style="{StaticResource GhostButton}" />
                                             </WrapPanel>
                                         </StackPanel>
-                                    </Border>
+                                    </ContentControl>
 
-                                    <Border Style="{StaticResource Card}">
+                                    <ContentControl Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -1989,9 +2138,9 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v2.3.0" />
+                                                Text="v2.4.0" />
                                         </Grid>
-                                    </Border>
+                                    </ContentControl>
                                 </StackPanel>
                             </ScrollViewer>
 

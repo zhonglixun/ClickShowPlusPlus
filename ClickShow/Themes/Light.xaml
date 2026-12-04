@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <FontFamily x:Key="TextFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
-    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
 
     <SolidColorBrush x:Key="Bg" Color="#F5F6F8" />
     <SolidColorBrush x:Key="ShellSurface" Color="#B8FAFBFC" />
@@ -13,6 +13,7 @@
         <GradientStop Offset="0" Color="#EEFFFFFF" />
         <GradientStop Offset="1" Color="#E4FFFFFF" />
     </LinearGradientBrush>
+    <SolidColorBrush x:Key="CardSurface" Color="#FCFCFD" />
     <SolidColorBrush x:Key="SurfaceHover" Color="#F4FAFBFC" />
     <SolidColorBrush x:Key="SurfacePressed" Color="#F4F0F2F4" />
     <SolidColorBrush x:Key="SurfaceSubtle" Color="#78F4F6F9" />
@@ -42,4 +43,36 @@
     <SolidColorBrush x:Key="Danger" Color="#C42B1C" />
     <SolidColorBrush x:Key="CheckerBase" Color="#FFF7F7F7" />
     <SolidColorBrush x:Key="CheckerAlternate" Color="#FFE3E3E3" />
+    <DropShadowEffect
+        x:Key="CardShadow"
+        BlurRadius="10"
+        Direction="270"
+        Opacity="0.10"
+        RenderingBias="Quality"
+        ShadowDepth="2"
+        Color="#000000" />
+    <DropShadowEffect
+        x:Key="PresetHoverShadow"
+        BlurRadius="7"
+        Direction="270"
+        Opacity="0.09"
+        RenderingBias="Quality"
+        ShadowDepth="1"
+        Color="#000000" />
+    <DropShadowEffect
+        x:Key="SwatchShadow"
+        BlurRadius="4"
+        Direction="270"
+        Opacity="0.10"
+        RenderingBias="Quality"
+        ShadowDepth="1"
+        Color="#000000" />
+    <DropShadowEffect
+        x:Key="NavShadow"
+        BlurRadius="7"
+        Direction="270"
+        Opacity="0.08"
+        RenderingBias="Quality"
+        ShadowDepth="1.5"
+        Color="#000000" />
 </ResourceDictionary>

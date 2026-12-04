@@ -90,6 +90,7 @@ namespace ClickShow
             new Dictionary<MouseButtons, IntPtr>();
         private readonly IDictionary<MouseButtons, int> _holdFrameRates =
             new Dictionary<MouseButtons, int>();
+        private DispatcherTimer _holdWatchdog;
         private ObservableCollection<FrameRateOption> _frameRateOptions;
         private HoverDot _hoverDot = null;
         private System.Windows.Forms.NotifyIcon _notifyIcon = null;
@@ -104,6 +105,8 @@ namespace ClickShow
         private System.Windows.Controls.MenuItem _pauseMenuItem;
         private System.Windows.Controls.MenuItem _hoverDotMenuItem;
         private System.Windows.Controls.MenuItem _exitMenuItem;
+        private System.Windows.Controls.MenuItem _updateMenuItem;
+        private System.Windows.Controls.Separator _updateMenuSeparator;
         private System.Windows.Controls.ContextMenu _trayMenu;
         private Version _updateAvailable;
         private string _updateUrl;
@@ -112,6 +115,7 @@ namespace ClickShow
         private string _updateAssetDigest;
         private long _updateAssetSize;
         private bool _isDownloading;
+        private bool _balloonOpensUpdateSettings;
         // idle / found / downloading / downloadFailed / verifyFailed / latest / checkFailed
         private string _updateStatus = "idle";
         private string _updateTag = "";
@@ -218,6 +222,90 @@ namespace ClickShow
             }
         }
 
+        private void SetAccentSelection()
+        {
+            if (Setting == null)
+            {
+                return;
+            }
+
+            var selected = AccentPalette.Find(Setting.AccentColor).Key;
+            var radios = new[]
+            {
+                AccentTechBlue,
+                AccentIndigo,
+                AccentSky,
+                AccentViolet,
+                AccentCoral,
+                AccentEmerald,
+                AccentAmber,
+                AccentRose
+            };
+            _suppressRadioEvents = true;
+            foreach (var radio in radios)
+            {
+                radio.IsChecked = string.Equals((string)radio.Tag, selected, StringComparison.OrdinalIgnoreCase);
+            }
+            _suppressRadioEvents = false;
+        }
+
+        private void SetUiThemeSelection()
+        {
+            if (Setting == null)
+            {
+                return;
+            }
+
+            var selected = Setting.UiThemeMode;
+            var radios = new[] { UiThemeSystem, UiThemeLight, UiThemeDark };
+            _suppressRadioEvents = true;
+            foreach (var radio in radios)
+            {
+                radio.IsChecked = string.Equals(
+                    (string)radio.Tag,
+                    selected.ToString(),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            _suppressRadioEvents = false;
+        }
+
+        private void UiThemeRadio_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_suppressRadioEvents || Setting == null)
+            {
+                return;
+            }
+
+            var tag = (string)((RadioButton)sender).Tag;
+            if (!Enum.TryParse(tag, out UiThemeMode mode) || Setting.UiThemeMode == mode)
+            {
+                return;
+            }
+
+            Setting.UiThemeMode = mode;
+            App.ApplyUiThemeMode(mode);
+            ApplyTitleBarTheme();
+            SaveSettings();
+        }
+
+        private void AccentRadio_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_suppressRadioEvents || Setting == null)
+            {
+                return;
+            }
+
+            var code = (string)((RadioButton)sender).Tag;
+            if (string.Equals(Setting.AccentColor, code, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            Setting.AccentColor = code;
+            App.ApplyAccentPreset(code, App.IsCurrentThemeLight);
+            SaveSettings();
+        }
+
         public ObservableCollection<string> ProcessList
         {
             get => _processList;
@@ -247,6 +335,12 @@ namespace ClickShow
             Closing += OnClosing;
             Closed += OnClosed;
             StateChanged += OnStateChanged;
+            _holdWatchdog = new DispatcherTimer(DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromMilliseconds(100)
+            };
+            _holdWatchdog.Tick += HoldWatchdog_Tick;
+            _holdWatchdog.Start();
             CreateNotifyIcon();
         }
 
@@ -434,7 +528,7 @@ namespace ClickShow
 
         private void ApplyTitleBarTheme()
         {
-            var dark = !ThemeWatcher.IsLightTheme;
+            var dark = !App.IsCurrentThemeLight;
             DwmHelper.ApplyDarkTitleBar(this, dark);
             DwmHelper.ApplyRoundedCorners(this);
             var mica = DwmHelper.TryApplyMica(this, dark);
@@ -537,6 +631,9 @@ namespace ClickShow
             EditLightRadio.IsChecked = _editingKey == "Light";
             EditDarkRadio.IsChecked = _editingKey == "Dark";
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
+            SetAccentSelection();
+            SetUiThemeSelection();
+            App.ApplyUiThemeMode(Setting.UiThemeMode);
             if (FrameRateCombo != null)
             {
                 FrameRateCombo.SelectedValue = Setting.FrameRate;
@@ -1105,6 +1202,29 @@ namespace ClickShow
             _holdIndicatorSizes.Clear();
             _holdMonitorHandles.Clear();
             _holdFrameRates.Clear();
+        }
+
+        private void HoldWatchdog_Tick(object sender, EventArgs e)
+        {
+            if (_holdIndicators.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var pair in _holdIndicators.ToList())
+            {
+                var state = _buttonStates[pair.Key];
+                if (state.IsDown && CursorHelper.IsMouseButtonDown(pair.Key))
+                {
+                    continue;
+                }
+
+                state.IsDown = false;
+                state.HoldRequested = false;
+                state.HoldVisible = false;
+                CancelHoldDelay(state);
+                FinishHoldFeedback(pair.Key, state.LastPosition);
+            }
         }
 
         private static void CancelHoldDelay(MouseButtonState state)
@@ -1728,6 +1848,8 @@ namespace ClickShow
             var state = _buttonStates[button];
 
             CancelHoldDelay(state);
+            // 新按下时先关闭可能遗留的同键按住环，避免对象切换后留下孤儿窗口。
+            Dispatcher.InvokeAsync(() => CancelHoldFeedback(button));
             state.HoldRequested = false;
             state.HoldVisible = false;
             state.SuppressHoldForTextSelection = false;
@@ -2179,7 +2301,12 @@ namespace ClickShow
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Filter = L("configFileFilter"),
-                FileName = "clickshow-setting.json"
+                DefaultExt = ".json",
+                AddExtension = true,
+                FileName = "ClickShow-settings-" + DateTime.Now
+                    .ToString("s")
+                    .Replace("T", "-")
+                    .Replace(":", "-") + ".json"
             };
             if (dlg.ShowDialog(this) == true)
             {
@@ -2413,6 +2540,78 @@ namespace ClickShow
             var highlight = _updateStatus == "found" || _updateStatus == "downloading"
                 || _updateStatus == "downloadFailed" || _updateStatus == "verifyFailed";
             UpdateButton.Style = (Style)FindResource(highlight ? "PrimaryButton" : "GhostButton");
+            RefreshUpdateIndicators();
+            MaybeNotifyUpdateAvailable();
+        }
+
+        private void RefreshUpdateIndicators()
+        {
+            var hasUpdate = _updateAvailable != null;
+            if (UpdateNavDot != null)
+            {
+                UpdateNavDot.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            if (_updateMenuItem == null)
+            {
+                return;
+            }
+
+            _updateMenuItem.Header = hasUpdate
+                ? string.Format(L("updateFound"), _updateTag)
+                : "";
+            _updateMenuItem.Visibility = hasUpdate
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            if (_updateMenuSeparator != null)
+            {
+                _updateMenuSeparator.Visibility = _updateMenuItem.Visibility;
+            }
+        }
+
+        private void MaybeNotifyUpdateAvailable()
+        {
+            if (_updateAvailable == null
+                || string.IsNullOrEmpty(_updateTag)
+                || _notifyIcon == null
+                || (IsVisible && WindowState != WindowState.Minimized))
+            {
+                return;
+            }
+
+            if (Setting != null
+                && string.Equals(Setting.LastNotifiedVersion, _updateTag, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (Setting != null)
+            {
+                Setting.LastNotifiedVersion = _updateTag;
+                SaveSettings();
+            }
+
+            _balloonOpensUpdateSettings = true;
+            _notifyIcon.BalloonTipTitle = "ClickShow++";
+            _notifyIcon.BalloonTipText = string.Format(L("updateFound"), _updateTag)
+                + " · " + L("trayOpenSettings");
+            _notifyIcon.BalloonTipIcon = System.Windows.Forms.ToolTipIcon.Info;
+            _notifyIcon.ShowBalloonTip(5000);
+        }
+
+        private void ShowUpdateSettings()
+        {
+            ShowSettingsWindow();
+            if (NavGeneral != null)
+            {
+                NavGeneral.IsChecked = true;
+            }
+
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                UpdateCard?.BringIntoView();
+                UpdateButton?.Focus();
+            }));
         }
 
         /// <summary>优先读取仓库内的静态清单（raw CDN，无 API 配额限制）。</summary>
@@ -2607,6 +2806,16 @@ namespace ClickShow
             _notifyIcon.BalloonTipText = "ClickShow++\n" + L("trayBalloon");
             _notifyIcon.Text = "ClickShow++";
             _notifyIcon.MouseClick += NotifyIconOnClick;
+            _notifyIcon.BalloonTipClicked += (sender, args) =>
+            {
+                if (!_balloonOpensUpdateSettings)
+                {
+                    return;
+                }
+
+                _balloonOpensUpdateSettings = false;
+                Dispatcher.InvokeAsync(ShowUpdateSettings);
+            };
             _notifyIcon.Visible = true;
 
             _trayMenu = new System.Windows.Controls.ContextMenu
@@ -2618,6 +2827,16 @@ namespace ClickShow
                 Header = L("trayOpenSettings")
             };
             _openSettingsMenuItem.Click += (sender, args) => ShowSettingsWindow();
+
+            _updateMenuItem = new System.Windows.Controls.MenuItem
+            {
+                Visibility = Visibility.Collapsed
+            };
+            _updateMenuItem.Click += (sender, args) => ShowUpdateSettings();
+            _updateMenuSeparator = new System.Windows.Controls.Separator
+            {
+                Visibility = Visibility.Collapsed
+            };
 
             _pauseMenuItem = new System.Windows.Controls.MenuItem
             {
@@ -2661,6 +2880,8 @@ namespace ClickShow
                 this.Close();
             };
 
+            _trayMenu.Items.Add(_updateMenuItem);
+            _trayMenu.Items.Add(_updateMenuSeparator);
             _trayMenu.Items.Add(_openSettingsMenuItem);
             _trayMenu.Items.Add(_pauseMenuItem);
             _trayMenu.Items.Add(_hoverDotMenuItem);
@@ -2676,6 +2897,7 @@ namespace ClickShow
                 _pauseMenuItem.IsChecked = !_trayPauseRipples;
                 _hoverDotMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
                 _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
+                RefreshUpdateIndicators();
             };
         }
 
@@ -2697,6 +2919,7 @@ namespace ClickShow
                     _pauseMenuItem.IsChecked = !_trayPauseRipples;
                     _hoverDotMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
                     _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
+                    RefreshUpdateIndicators();
                     _trayMenu.PlacementTarget = this;
                     _trayMenu.Placement = PlacementMode.MousePoint;
                     _trayMenu.IsOpen = true;
@@ -2823,6 +3046,7 @@ namespace ClickShow
             {
                 e.Cancel = true;
                 this.Hide();
+                MaybeNotifyUpdateAvailable();
             }
         }
 
@@ -2860,6 +3084,7 @@ namespace ClickShow
             _captureOverlay?.Close();
             _previewOverlay?.Close();
             _previewOverlay = null;
+            _holdWatchdog?.Stop();
         }
 
         private void OnStateChanged(object sender, EventArgs e)
@@ -2869,6 +3094,7 @@ namespace ClickShow
             if (WindowState == WindowState.Minimized)
             {
                 this.Hide();
+                MaybeNotifyUpdateAvailable();
             }
         }
 
@@ -2970,6 +3196,7 @@ namespace ClickShow
             try
             {
                 var appearance = Setting.ActiveAppearance;
+                App.ApplyAccentPreset(Setting.AccentColor, App.IsCurrentThemeLight);
                 foreach (var pair in appearance.MouseButtonSettings)
                 {
                     _buttonBrushes[pair.Key] = pair.Value.Color.ToBrush();

@@ -3,8 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
+using ClickShow.Settings;
 using ClickShow.Utility;
-using Microsoft.Win32;
 
 namespace ClickShow
 {
@@ -16,6 +16,9 @@ namespace ClickShow
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            ToolTipCenterBehavior.Register();
+            _accentCode = SettingsStore.ReadAccentCode();
+            _uiThemeMode = SettingsStore.ReadUiThemeMode();
             var silent = false;
             foreach (var arg in e.Args)
             {
@@ -48,11 +51,13 @@ namespace ClickShow
             }
             // 语言按设置（未设置时按系统语言）解析；槽位 0 = 语言，槽位 1 = 主题
             ApplyLanguage(Languages.Resolve(SettingsStore.ReadLanguageCode()));
-            ApplyTheme(ThemeWatcher.IsLightTheme);
+            ApplyTheme(ResolveLightTheme());
             ThemeWatcher.ThemeChanged += () => Dispatcher.Invoke(() =>
             {
-                ApplyTheme(ThemeWatcher.IsLightTheme);
-                ApplySystemAccent(ThemeWatcher.IsLightTheme);
+                if (_uiThemeMode == UiThemeMode.System)
+                {
+                    ApplyTheme(ThemeWatcher.IsLightTheme);
+                }
             });
             // 静默启动：只进托盘不弹窗；托盘左键或第二个实例可唤出设置
             var showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings");
@@ -94,6 +99,27 @@ namespace ClickShow
 
         private Mutex _instanceMutex;
         private bool _ownsMutex;
+        private static string _accentCode = AccentPalette.DefaultKey;
+        private static UiThemeMode _uiThemeMode = UiThemeMode.System;
+        private static bool _isLightTheme = true;
+
+        public static bool IsCurrentThemeLight => _isLightTheme;
+
+        public static void ApplyUiThemeMode(UiThemeMode mode)
+        {
+            _uiThemeMode = mode;
+            ApplyTheme(ResolveLightTheme());
+        }
+
+        private static bool ResolveLightTheme()
+        {
+            return _uiThemeMode switch
+            {
+                UiThemeMode.Light => true,
+                UiThemeMode.Dark => false,
+                _ => ThemeWatcher.IsLightTheme
+            };
+        }
 
         protected override void OnExit(ExitEventArgs e)
         {
@@ -129,6 +155,7 @@ namespace ClickShow
 
         public static void ApplyTheme(bool light)
         {
+            _isLightTheme = light;
             var theme = new ResourceDictionary { Source = new Uri($"Themes/{(light ? "Light" : "Dark")}.xaml", UriKind.Relative) };
             var dicts = Current.Resources.MergedDictionaries;
             if (dicts.Count >= 2)
@@ -139,13 +166,18 @@ namespace ClickShow
             {
                 dicts.Add(theme);
             }
-            ApplySystemAccent(light);
+            ApplyAccentPreset(_accentCode, light);
         }
 
-        /// <summary>跟随 Windows 强调色；读不到时回落到 Windows 11 默认蓝。</summary>
-        private static void ApplySystemAccent(bool light)
+        /// <summary>应用用户选择的强调色预设。</summary>
+        public static void ApplyAccentPreset(string code, bool light)
         {
-            var accent = ReadAccentColor(light);
+            _accentCode = AccentPalette.IsKnown(code) ? code : AccentPalette.DefaultKey;
+            var accent = AccentPalette.Find(_accentCode).Light;
+            if (!light)
+            {
+                accent = AccentPalette.Find(_accentCode).Dark;
+            }
             var hover = Blend(accent, light ? Colors.Black : Colors.White, 0.14);
             var soft = Blend(accent, (Current.Resources["Bg"] as SolidColorBrush)?.Color ?? Colors.White, light ? 0.88 : 0.82);
             var fg = Luminance(accent) > 0.62 ? Colors.Black : Colors.White;
@@ -154,22 +186,6 @@ namespace ClickShow
             Current.Resources["AccentHover"] = Frozen(hover);
             Current.Resources["AccentSoft"] = Frozen(soft);
             Current.Resources["AccentForeground"] = Frozen(fg);
-        }
-
-        private static Color ReadAccentColor(bool light)
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.OpenSubKey(@"SoftwareMicrosoftWindowsDWM");
-                if (key?.GetValue("AccentColor") is int v)
-                {
-                    return Color.FromRgb((byte)(v & 0xFF), (byte)((v >> 8) & 0xFF), (byte)((v >> 16) & 0xFF));
-                }
-            }
-            catch
-            {
-            }
-            return light ? Color.FromRgb(0x00, 0x67, 0xC0) : Color.FromRgb(0x4C, 0xC2, 0xFF);
         }
 
         private static Color Blend(Color a, Color b, double amountOfB)

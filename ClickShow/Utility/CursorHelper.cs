@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 namespace ClickShow.Utility
 {
@@ -34,6 +35,9 @@ namespace ClickShow.Utility
         [DllImport("user32.dll")]
         private static extern IntPtr LoadCursor(IntPtr instance, IntPtr cursorName);
 
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int virtualKey);
+
         public static bool IsTextCursor()
         {
             try
@@ -50,6 +54,22 @@ namespace ClickShow.Utility
             {
                 return false;
             }
+        }
+
+        /// <summary>读取物理鼠标键状态，用于修复丢失 MouseUp 后残留的按住环。</summary>
+        public static bool IsMouseButtonDown(MouseButtons button)
+        {
+            var virtualKey = button switch
+            {
+                MouseButtons.Left => 0x01,
+                MouseButtons.Right => 0x02,
+                MouseButtons.Middle => 0x04,
+                MouseButtons.XButton1 => 0x05,
+                MouseButtons.XButton2 => 0x06,
+                _ => 0
+            };
+
+            return virtualKey != 0 && (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
         }
     }
 }

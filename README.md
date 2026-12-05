@@ -1,4 +1,4 @@
-# ClickShow++ 2.5.0
+# ClickShow++ 2.6.0
 
 简体中文 | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
@@ -63,15 +63,15 @@ Windows 10 1809+ 或 Windows 11（x64）。自包含运行时，**无需安装 .
 
 ## 安装
 
-**先选版本**：`ClickShow-Setup-2.5.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.5.0-lite.exe` 只有约 2.2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
+**先选版本**：`ClickShow-Setup-2.6.0.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.6.0-lite.exe` 只有约 2.2MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
 
-便携包同样分两种：`ClickShowPlusPlus-Portable-2.5.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.5.0-lite.zip`（精简，约 0.26MB，同样需要桌面运行时）。
+便携包同样分两种：`ClickShowPlusPlus-Portable-2.6.0.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.6.0-lite.zip`（精简，约 0.26MB，同样需要桌面运行时）。
 
-1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.5.0.exe；
+1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.6.0.exe；
 2. 运行安装向导：支持自定义安装路径（选择磁盘根目录时会自动套一层文件夹），桌面与开始菜单快捷方式可选；
 3. 若旧版本正在运行，安装器会提示关闭后继续。
 
-便携版：下载 ClickShowPlusPlus-Portable-2.5.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
+便携版：下载 ClickShowPlusPlus-Portable-2.6.0.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
 
 ## 从 1.x 升级
 
@@ -94,6 +94,13 @@ dotnet publish ClickShow\ClickShow.csproj -c Release -r win-x64 --self-contained
 - **卸载后自启动失效项？** 卸载器会自动清理开机自启注册表项。
 
 ## 更新历史
+
+### 2.6.0（2026-12）
+- 主题色新增自定义颜色，可从 8 种预设和自定义取色中即时切换；
+- 滚轮反馈颜色可跟随任意鼠标键位，也可单独指定自定义颜色；
+- 新安装默认开启滚轮反馈，已有配置升级时保持原开关状态；
+- 重做滚轮反馈的跟随方式，快速移动鼠标时更平滑，不再抖动、甩尾或残留；
+- 完善配置导入导出兼容与十种语言文案。
 
 ### 2.5.0（2026-12）
 - 新增滚轮方向反馈、可调上下起点/共同行程，以及真实动画预览；

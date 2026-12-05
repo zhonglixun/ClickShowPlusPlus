@@ -151,5 +151,53 @@ namespace ClickShow.Utility
 
             return 1.0;
         }
+
+        /// <summary>
+        /// 返回该坐标所在显示器的完整边界（物理像素）。
+        /// 用于创建一个静止的透明覆盖窗口，让反馈元素在窗口内部移动，
+        /// 避免逐帧移动 HWND 造成阶梯感。
+        /// </summary>
+        public static bool TryGetMonitorBoundsForPoint(
+            int x,
+            int y,
+            out int left,
+            out int top,
+            out int width,
+            out int height)
+        {
+            left = 0;
+            top = 0;
+            width = 0;
+            height = 0;
+            try
+            {
+                var monitor = MonitorFromPoint(
+                    new POINT { x = x, y = y },
+                    MONITOR_DEFAULTTONEAREST);
+                if (monitor == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                var info = new MONITORINFOEX
+                {
+                    cbSize = Marshal.SizeOf<MONITORINFOEX>()
+                };
+                if (!GetMonitorInfo(monitor, ref info))
+                {
+                    return false;
+                }
+
+                left = info.rcMonitor.Left;
+                top = info.rcMonitor.Top;
+                width = info.rcMonitor.Right - info.rcMonitor.Left;
+                height = info.rcMonitor.Bottom - info.rcMonitor.Top;
+                return width > 0 && height > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }

@@ -71,6 +71,23 @@ namespace ClickShow
         public event PropertyChangedEventHandler PropertyChanged;
     }
 
+    public sealed class ScrollColorModeOption
+    {
+        public ScrollColorModeOption(string value, string display)
+        {
+            Value = value;
+            Display = display;
+        }
+
+        public string Value { get; }
+        public string Display { get; }
+
+        public override string ToString()
+        {
+            return Display;
+        }
+    }
+
     /// <summary>
     /// 单窗口设置界面 + 特效调度。
     /// </summary>
@@ -98,6 +115,7 @@ namespace ClickShow
         private System.Windows.Forms.NotifyIcon _notifyIcon = null;
         private DebounceDispatcher _settingDebounceDispatcher;
         private bool _suppressRadioEvents;
+        private bool _suppressScrollColorEvents;
         private bool _suppressHexSync;
         private volatile bool _captureArmed;
         private CaptureOverlay _captureOverlay;
@@ -149,10 +167,6 @@ namespace ClickShow
                 {MouseButtons.XButton2, System.Windows.Media.Brushes.BlueViolet},
             };
         private ScrollDirectionIndicator _scrollDirectionIndicator;
-        private ScrollDirection _lastScrollDirection = ScrollDirection.Up;
-        private Point _lastScrollPoint;
-        private double _lastScrollStartDistance;
-        private bool _hasScrollFeedbackAnchor;
 
         private readonly IDictionary<MouseButtons, MouseButtonState> _buttonStates =
             new Dictionary<MouseButtons, MouseButtonState>()
@@ -188,6 +202,7 @@ namespace ClickShow
                 OnPropertyChanged(nameof(HoverDotSidebarLabel));
                 OnPropertyChanged(nameof(EditingProfileLabel));
                 OnPropertyChanged(nameof(EditingProfileShortLabel));
+                OnPropertyChanged(nameof(ScrollFeedbackBrush));
             }
         }
 
@@ -201,6 +216,81 @@ namespace ClickShow
         public string EditingProfileLabel => L("editingLabel");
 
         public string EditingProfileShortLabel => _editingKey == "Dark" ? L("editDark") : L("editLight");
+
+        public Brush ScrollFeedbackBrush => ResolveScrollFeedbackBrush(Editing);
+
+        private static Brush ResolveScrollFeedbackBrush(AppearanceSetting appearance)
+        {
+            if (appearance == null)
+            {
+                return Brushes.DodgerBlue;
+            }
+
+            if (string.Equals(
+                    appearance.ScrollFeedbackColorMode,
+                    "Custom",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return TryCreateBrush(appearance.ScrollFeedbackColor) ?? Brushes.DodgerBlue;
+            }
+
+            if (Enum.TryParse<MouseButtons>(
+                    appearance.ScrollFeedbackColorMode,
+                    true,
+                    out var button)
+                && appearance.MouseButtonSettings.TryGetValue(button, out var setting))
+            {
+                return TryCreateBrush(setting.Color) ?? Brushes.DodgerBlue;
+            }
+
+            return Brushes.DodgerBlue;
+        }
+
+        private static Brush TryCreateBrush(string color)
+        {
+            if (string.IsNullOrWhiteSpace(color))
+            {
+                return null;
+            }
+
+            try
+            {
+                return color.ToBrush();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string ResolveScrollFeedbackColorHex(AppearanceSetting appearance)
+        {
+            if (appearance == null)
+            {
+                return "#FF1E90FF";
+            }
+
+            if (string.Equals(
+                    appearance.ScrollFeedbackColorMode,
+                    "Custom",
+                    StringComparison.OrdinalIgnoreCase)
+                && TryCreateBrush(appearance.ScrollFeedbackColor) is SolidColorBrush customBrush)
+            {
+                return customBrush.Color.ToArgb();
+            }
+
+            if (Enum.TryParse<MouseButtons>(
+                    appearance.ScrollFeedbackColorMode,
+                    true,
+                    out var button)
+                && appearance.MouseButtonSettings.TryGetValue(button, out var setting)
+                && TryCreateBrush(setting.Color) is SolidColorBrush buttonBrush)
+            {
+                return buttonBrush.Color.ToArgb();
+            }
+
+            return "#FF1E90FF";
+        }
 
         public ObservableCollection<FrameRateOption> FrameRateOptions
         {
@@ -236,7 +326,12 @@ namespace ClickShow
                 return;
             }
 
-            var selected = AccentPalette.Find(Setting.AccentColor).Key;
+            var selected = string.Equals(
+                    Setting.AccentColor,
+                    AccentPalette.CustomKey,
+                    StringComparison.OrdinalIgnoreCase)
+                ? AccentPalette.CustomKey
+                : AccentPalette.Find(Setting.AccentColor).Key;
             var radios = new[]
             {
                 AccentTechBlue,
@@ -246,7 +341,8 @@ namespace ClickShow
                 AccentCoral,
                 AccentEmerald,
                 AccentAmber,
-                AccentRose
+                AccentRose,
+                AccentCustom
             };
             _suppressRadioEvents = true;
             foreach (var radio in radios)
@@ -254,6 +350,95 @@ namespace ClickShow
                 radio.IsChecked = string.Equals((string)radio.Tag, selected, StringComparison.OrdinalIgnoreCase);
             }
             _suppressRadioEvents = false;
+        }
+
+        private void RefreshScrollColorModeOptions()
+        {
+            if (ScrollColorModeCombo == null || Editing == null)
+            {
+                return;
+            }
+
+            var selected = Editing.ScrollFeedbackColorMode;
+            _suppressScrollColorEvents = true;
+            ScrollColorModeCombo.ItemsSource = new[]
+            {
+                new ScrollColorModeOption(
+                    "Left",
+                    string.Format(L("scrollColorFollowFormat"), L("tileLeft"))),
+                new ScrollColorModeOption(
+                    "Middle",
+                    string.Format(L("scrollColorFollowFormat"), L("tileMiddle"))),
+                new ScrollColorModeOption(
+                    "Right",
+                    string.Format(L("scrollColorFollowFormat"), L("tileRight"))),
+                new ScrollColorModeOption(
+                    "XButton1",
+                    string.Format(L("scrollColorFollowFormat"), "X1")),
+                new ScrollColorModeOption(
+                    "XButton2",
+                    string.Format(L("scrollColorFollowFormat"), "X2")),
+                new ScrollColorModeOption("Custom", L("presetCustom"))
+            };
+            ScrollColorModeCombo.SelectedValue = selected;
+            if (ScrollColorModeCombo.SelectedIndex < 0)
+            {
+                ScrollColorModeCombo.SelectedValue = "Left";
+            }
+            _suppressScrollColorEvents = false;
+        }
+
+        private void ScrollColorModeCombo_SelectionChanged(
+            object sender,
+            SelectionChangedEventArgs e)
+        {
+            if (_suppressScrollColorEvents
+                || Editing == null
+                || ScrollColorModeCombo.SelectedItem is not ScrollColorModeOption option)
+            {
+                return;
+            }
+
+            if (option.Value == "Custom" && !PickScrollFeedbackColor())
+            {
+                _suppressScrollColorEvents = true;
+                ScrollColorModeCombo.SelectedValue = Editing.ScrollFeedbackColorMode;
+                _suppressScrollColorEvents = false;
+                return;
+            }
+
+            Editing.ScrollFeedbackColorMode = option.Value;
+            OnPropertyChanged(nameof(ScrollFeedbackBrush));
+            SaveSettings();
+        }
+
+        private void ScrollColorSwatch_Click(object sender, RoutedEventArgs e)
+        {
+            if (Editing == null || !PickScrollFeedbackColor())
+            {
+                return;
+            }
+
+            Editing.ScrollFeedbackColorMode = "Custom";
+            RefreshScrollColorModeOptions();
+            OnPropertyChanged(nameof(ScrollFeedbackBrush));
+            SaveSettings();
+        }
+
+        private bool PickScrollFeedbackColor()
+        {
+            var dialog = new ClickShow.UI.ColorPickerDialog(
+                ResolveScrollFeedbackColorHex(Editing))
+            {
+                Owner = this
+            };
+            if (dialog.ShowDialog() != true)
+            {
+                return false;
+            }
+
+            Editing.ScrollFeedbackColor = dialog.SelectedColorHex;
+            return true;
         }
 
         private void SetUiThemeSelection()
@@ -309,7 +494,34 @@ namespace ClickShow
             }
 
             Setting.AccentColor = code;
-            App.ApplyAccentPreset(code, App.IsCurrentThemeLight);
+            App.ApplyAccentPreset(code, App.IsCurrentThemeLight, Setting.CustomAccentColor);
+            SaveSettings();
+        }
+
+        private void AccentCustom_Click(object sender, RoutedEventArgs e)
+        {
+            if (Setting == null)
+            {
+                return;
+            }
+
+            var dialog = new ClickShow.UI.ColorPickerDialog(Setting.CustomAccentColor)
+            {
+                Owner = this
+            };
+            if (dialog.ShowDialog() != true)
+            {
+                SetAccentSelection();
+                return;
+            }
+
+            Setting.CustomAccentColor = dialog.SelectedColorHex;
+            Setting.AccentColor = AccentPalette.CustomKey;
+            App.ApplyAccentPreset(
+                Setting.AccentColor,
+                App.IsCurrentThemeLight,
+                Setting.CustomAccentColor);
+            SetAccentSelection();
             SaveSettings();
         }
 
@@ -371,6 +583,7 @@ namespace ClickShow
             VersionText.Text = $"v{version.ToString(3)}";
             SidebarVersion.Text = "v" + version.ToString(3);
             ApplyUpdateTexts();
+            RefreshScrollColorModeOptions();
             ApplySettings();
 
             _mouseHook = new MouseHook.MouseHook();
@@ -661,6 +874,7 @@ namespace ClickShow
             EditLightRadio.IsChecked = _editingKey == "Light";
             EditDarkRadio.IsChecked = _editingKey == "Dark";
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
+            RefreshScrollColorModeOptions();
             SetAccentSelection();
             SetUiThemeSelection();
             App.ApplyUiThemeMode(Setting.UiThemeMode);
@@ -704,6 +918,7 @@ namespace ClickShow
             OnPropertyChanged(nameof(EditingProfileLabel));
             OnPropertyChanged(nameof(EditingProfileShortLabel));
             UpdateFrameRateOptionLabels();
+            RefreshScrollColorModeOptions();
             RefreshTransientLocalizedTexts();
             SetEasingSelection();
             SetPresetSelection();
@@ -917,6 +1132,7 @@ namespace ClickShow
             _editingKey = (string)((RadioButton)sender).Tag;
             Editing = _editingKey == "Dark" ? Setting.Dark : Setting.Light;
             OnPropertyChanged(nameof(HoverDotSidebarLabel));
+            RefreshScrollColorModeOptions();
             SyncAllHexBoxes();
             SetEasingSelection();
             SetPresetSelection();
@@ -2070,35 +2286,29 @@ namespace ClickShow
                         Topmost = true,
                         ShowActivated = false
                     };
+                    _scrollDirectionIndicator.AnchorProvider = () =>
+                    {
+                        var x = Volatile.Read(ref _lastHoverX);
+                        var y = Volatile.Read(ref _lastHoverY);
+                        return x == int.MinValue || y == int.MinValue
+                            ? Point.Empty
+                            : new Point(x, y);
+                    };
                 }
 
-                var visible = _scrollDirectionIndicator.IsVisible;
-                var sameDirection = _hasScrollFeedbackAnchor
-                    && direction == _lastScrollDirection;
                 var startDistance = direction switch
                 {
                     ScrollDirection.Up => appearance.ScrollUpStartDistance,
                     ScrollDirection.Down => appearance.ScrollDownStartDistance,
                     _ => 28
                 };
-                var sameStartDistance = _hasScrollFeedbackAnchor
-                    && Math.Abs(startDistance - _lastScrollStartDistance) < 0.1;
-                var nearSamePoint = _hasScrollFeedbackAnchor
-                    && Math.Abs(point.X - _lastScrollPoint.X) <= 3
-                    && Math.Abs(point.Y - _lastScrollPoint.Y) <= 3;
-                if (!visible || !sameDirection || !sameStartDistance || !nearSamePoint)
+                if (!_scrollDirectionIndicator.IsVisible)
                 {
-                    var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
-                    PlaceScrollIndicator(_scrollDirectionIndicator, point, direction, startDistance, dpi);
+                    _lastHoverX = point.X;
+                    _lastHoverY = point.Y;
                 }
 
-                _lastScrollDirection = direction;
-                _lastScrollPoint = point;
-                _lastScrollStartDistance = startDistance;
-                _hasScrollFeedbackAnchor = true;
-                var brush = _buttonBrushes.TryGetValue(MouseButtons.Left, out var value)
-                    ? value
-                    : System.Windows.Media.Brushes.DodgerBlue;
+                var brush = ResolveScrollFeedbackBrush(appearance);
                 var maximumOffset = direction switch
                 {
                     ScrollDirection.Up => appearance.ScrollTravelDistance,
@@ -2107,7 +2317,13 @@ namespace ClickShow
                     ScrollDirection.Right => 18,
                     _ => 18
                 };
-                _scrollDirectionIndicator.AddImpulse(brush, direction, delta, maximumOffset);
+                _scrollDirectionIndicator.AddImpulse(
+                    brush,
+                    direction,
+                    delta,
+                    maximumOffset,
+                    startDistance,
+                    point);
             }
             catch
             {
@@ -2122,43 +2338,6 @@ namespace ClickShow
             }
             _scrollDirectionIndicator.Close();
             _scrollDirectionIndicator = null;
-            _hasScrollFeedbackAnchor = false;
-        }
-
-        private void PlaceScrollIndicator(
-            ScrollDirectionIndicator indicator,
-            Point anchor,
-            ScrollDirection direction,
-            double startDistance,
-            double dpi)
-        {
-            var size = (int)Math.Round(80 * dpi);
-            var startOffset = (int)Math.Round(startDistance * dpi);
-            var centerOffset = (int)Math.Round(40 * dpi);
-            var nearTipOffset = (int)Math.Round(34 * dpi);
-            var farTipOffset = (int)Math.Round(46 * dpi);
-            var left = anchor.X - centerOffset;
-            var top = anchor.Y - centerOffset;
-            switch (direction)
-            {
-                case ScrollDirection.Up:
-                    top = anchor.Y - startOffset - nearTipOffset;
-                    left = anchor.X - centerOffset;
-                    break;
-                case ScrollDirection.Down:
-                    top = anchor.Y + startOffset - farTipOffset;
-                    left = anchor.X - centerOffset;
-                    break;
-                case ScrollDirection.Left:
-                    left = anchor.X - startOffset - nearTipOffset;
-                    top = anchor.Y - centerOffset;
-                    break;
-                case ScrollDirection.Right:
-                    left = anchor.X + startOffset - farTipOffset;
-                    top = anchor.Y - centerOffset;
-                    break;
-            }
-            MoveWindowWrapper(indicator, left, top, size, size);
         }
 
         private void PlayScrollPreview_Click(object sender, RoutedEventArgs e)
@@ -2230,7 +2409,8 @@ namespace ClickShow
             }
 
             // 合并高频移动：同一时刻最多排一个落位任务，避免队列里堆满过期坐标造成浮标拖尾
-            if ((_hoverDot != null || hasVisibleHold) && Interlocked.Exchange(ref _hoverPending, 1) == 0)
+            if ((_hoverDot != null || hasVisibleHold)
+                && Interlocked.Exchange(ref _hoverPending, 1) == 0)
             {
                 Dispatcher.InvokeAsync(ApplyHoverDotPosition);
             }
@@ -2251,11 +2431,11 @@ namespace ClickShow
         private void ApplyHoverDotPosition()
         {
             Interlocked.Exchange(ref _hoverPending, 0);
+            var x = _lastHoverX;
+            var y = _lastHoverY;
             var dot = _hoverDot;
             if (dot != null)
             {
-                var x = _lastHoverX;
-                var y = _lastHoverY;
                 var size = (int)(Setting.ActiveAppearance.HoverDotSize * dot.GetDpiScale());
                 MoveWindowWrapper(dot, x - size / 2, y - size / 2, size, size);
             }
@@ -2267,6 +2447,7 @@ namespace ClickShow
                     MoveHoldFeedback(pair.Key, pair.Value.LastPosition);
                 }
             }
+
         }
 
         #endregion
@@ -3416,7 +3597,10 @@ namespace ClickShow
             try
             {
                 var appearance = Setting.ActiveAppearance;
-                App.ApplyAccentPreset(Setting.AccentColor, App.IsCurrentThemeLight);
+                App.ApplyAccentPreset(
+                    Setting.AccentColor,
+                    App.IsCurrentThemeLight,
+                    Setting.CustomAccentColor);
                 foreach (var pair in appearance.MouseButtonSettings)
                 {
                     _buttonBrushes[pair.Key] = pair.Value.Color.ToBrush();
@@ -3438,6 +3622,7 @@ namespace ClickShow
                     CloseScrollFeedback();
                 }
                 UpdateHoverDot();
+                OnPropertyChanged(nameof(ScrollFeedbackBrush));
                 RefreshTrayTooltip();
             }
             catch (Exception ex)

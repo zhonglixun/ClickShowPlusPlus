@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Esmeralda</sys:String>
     <sys:String x:Key="accentAmber">Ámbar</sys:String>
     <sys:String x:Key="accentRose">Rosa</sys:String>
+    <sys:String x:Key="accentCustom">Personalizado</sys:String>
     <sys:String x:Key="hookFailed">No se pudo instalar el gancho del ratón; reinicie la aplicación.</sys:String>
     <sys:String x:Key="easingStyle">Estilo de difusión</sys:String>
     <sys:String x:Key="easingLinear">Lineal</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">Configuración de ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuración de ClickShow (*.json)|*.json|Configuración antigua (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Respuesta de desplazamiento</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Color de la guía</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Seguir {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Muestra la dirección junto al puntero al desplazarse</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Inicio hacia arriba</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Inicio hacia abajo</sys:String>

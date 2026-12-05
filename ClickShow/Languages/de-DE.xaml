@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Smaragd</sys:String>
     <sys:String x:Key="accentAmber">Bernstein</sys:String>
     <sys:String x:Key="accentRose">Rosé</sys:String>
+    <sys:String x:Key="accentCustom">Benutzerdefiniert</sys:String>
     <sys:String x:Key="hookFailed">Maus-Hook konnte nicht installiert werden; bitte App neu starten.</sys:String>
     <sys:String x:Key="easingStyle">Ausbreitungsstil</sys:String>
     <sys:String x:Key="easingLinear">Linear</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">ClickShow-Konfiguration (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow-Konfiguration (*.json)|*.json|Alte Konfiguration (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Scroll-Feedback</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Hinweisfarbe</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">{0} folgen</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Zeigt beim Scrollen die Richtung neben dem Zeiger</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Start nach oben</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Start nach unten</sys:String>

@@ -14,11 +14,9 @@
     Topmost="True"
     WindowStartupLocation="Manual"
     WindowStyle="None">
-    <Grid x:Name="Root" Width="80" Height="80" Opacity="0">
+    <Canvas x:Name="Root" Opacity="0">
         <local:ScrollGlyph
             x:Name="Glyph"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
             RenderTransformOrigin="0.5,0.5" />
-    </Grid>
+    </Canvas>
 </Window>

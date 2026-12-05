@@ -24,6 +24,7 @@ namespace ClickShow.Utility
     public static class AccentPalette
     {
         public const string DefaultKey = "TechBlue";
+        public const string CustomKey = "Custom";
 
         public static readonly IReadOnlyList<AccentPreset> All = new List<AccentPreset>
         {
@@ -45,7 +46,8 @@ namespace ClickShow.Utility
 
         public static bool IsKnown(string key)
         {
-            return All.Any(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
+            return string.Equals(key, CustomKey, StringComparison.OrdinalIgnoreCase)
+                || All.Any(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

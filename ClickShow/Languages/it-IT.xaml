@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Smeraldo</sys:String>
     <sys:String x:Key="accentAmber">Ambra</sys:String>
     <sys:String x:Key="accentRose">Rosa</sys:String>
+    <sys:String x:Key="accentCustom">Personalizzato</sys:String>
     <sys:String x:Key="hookFailed">Installazione dell'hook del mouse non riuscita; riavvia l'app.</sys:String>
     <sys:String x:Key="easingStyle">Stile di diffusione</sys:String>
     <sys:String x:Key="easingLinear">Lineare</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">Configurazione ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configurazione ClickShow (*.json)|*.json|Configurazione precedente (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Feedback di scorrimento</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Colore indicatore</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Segui {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Mostra la direzione accanto al puntatore durante lo scorrimento</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Inizio verso l'alto</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Inizio verso il basso</sys:String>

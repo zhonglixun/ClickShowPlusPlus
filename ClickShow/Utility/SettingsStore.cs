@@ -41,6 +41,7 @@ namespace ClickShow.Utility
                     var json = File.ReadAllText(NewPath);
                     var setting = MyJsonConverter.Deserialize<AppSetting>(json);
                     MigrateLegacyScrollTravel(setting, json);
+                    MigrateLegacyScrollFeedbackDefault(setting, json);
                     if (!json.Contains("\"RipplePreset\""))
                     {
                         // 旧 v2 配置没有预设字段：颜色是用户自定义的，不能标成预设
@@ -121,6 +122,31 @@ namespace ClickShow.Utility
             return AccentPalette.DefaultKey;
         }
 
+        /// <summary>读取自定义界面强调色；缺失或无效时使用默认色。</summary>
+        public static string ReadAccentCustomColor()
+        {
+            try
+            {
+                if (!File.Exists(NewPath))
+                {
+                    return "#FF3B82F6";
+                }
+
+                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
+                if (doc.RootElement.TryGetProperty("CustomAccentColor", out var el)
+                    && el.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(el.GetString()))
+                {
+                    return el.GetString();
+                }
+            }
+            catch
+            {
+            }
+
+            return "#FF3B82F6";
+        }
+
         /// <summary>读取界面主题模式；缺失或无效时跟随系统。</summary>
         public static UiThemeMode ReadUiThemeMode()
         {
@@ -162,6 +188,7 @@ namespace ClickShow.Utility
                 {
                     var setting = MyJsonConverter.Deserialize<AppSetting>(text);
                     MigrateLegacyScrollTravel(setting, text);
+                    MigrateLegacyScrollFeedbackDefault(setting, text);
                     return setting;
                 }
             }
@@ -198,6 +225,31 @@ namespace ClickShow.Utility
             }
         }
 
+        /// <summary>
+        /// 2.5.0 之前没有“滚轮反馈”字段。升级时保持旧用户原来的关闭状态；
+        /// 只有全新配置才使用开启的首次体验默认值。
+        /// </summary>
+        private static void MigrateLegacyScrollFeedbackDefault(AppSetting setting, string json)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("Light", out var light)
+                    && !light.TryGetProperty("EnableScrollFeedback", out _))
+                {
+                    setting.Light.EnableScrollFeedback = false;
+                }
+                if (doc.RootElement.TryGetProperty("Dark", out var dark)
+                    && !dark.TryGetProperty("EnableScrollFeedback", out _))
+                {
+                    setting.Dark.EnableScrollFeedback = false;
+                }
+            }
+            catch
+            {
+            }
+        }
+
         private static void MigrateAppearanceScrollTravel(
             AppearanceSetting appearance,
             JsonElement json)
@@ -224,6 +276,8 @@ namespace ClickShow.Utility
             var appearance = new AppearanceSetting();
             // 旧配置颜色是用户自定义的，不能标成预设
             appearance.RipplePreset = "Custom";
+            // 旧版没有滚轮反馈，升级时不主动改变用户原有体验
+            appearance.EnableScrollFeedback = false;
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 

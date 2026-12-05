@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Emerald</sys:String>
     <sys:String x:Key="accentAmber">Amber</sys:String>
     <sys:String x:Key="accentRose">Rose</sys:String>
+    <sys:String x:Key="accentCustom">Custom</sys:String>
     <sys:String x:Key="hookFailed">Mouse hook failed to install — ripple and dot are unavailable. Please restart the app.</sys:String>
     <sys:String x:Key="easingStyle">Spread style</sys:String>
     <sys:String x:Key="easingLinear">Linear</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">ClickShow configuration (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow configuration (*.json)|*.json|Legacy configuration (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Scroll feedback</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Cue color</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Follow {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Shows a direction cue near the pointer while scrolling</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Upward start</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Downward start</sys:String>

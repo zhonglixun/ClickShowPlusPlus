@@ -1,10 +1,10 @@
 {
-  "version": "2.5.0",
-  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v2.5.0",
+  "version": "2.6.0",
+  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v2.6.0",
   "assets": [
-    { "name": "ClickShow-Setup-2.5.0.exe", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.5.0/ClickShow-Setup-2.5.0.exe", "sha256": "131DAD8BDF2D68138F27318D5F64116BAA4AB6E6A0E2FB223B6EB31E759B79A8", "size": 65886708 },
-    { "name": "ClickShow-Setup-2.5.0-lite.exe", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.5.0/ClickShow-Setup-2.5.0-lite.exe", "sha256": "AF3687606693DD0B4648D2C3BF5D85F147EE5CA514BDA5C77AB9CCA4DFB0B502", "size": 2284775 },
-    { "name": "ClickShowPlusPlus-Portable-2.5.0.zip", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.5.0/ClickShowPlusPlus-Portable-2.5.0.zip", "sha256": "243D36952FBEDF58315BCFC9D168385AFB924B31831AFD1234480DE780C420DE", "size": 66552468 },
-    { "name": "ClickShowPlusPlus-Portable-2.5.0-lite.zip", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.5.0/ClickShowPlusPlus-Portable-2.5.0-lite.zip", "sha256": "3FE4E581EC74EE688DD1F66028FC1F779DF8950E28EF4DCF144D38B096B70409", "size": 269295 }
+    { "name": "ClickShow-Setup-2.6.0.exe", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.6.0/ClickShow-Setup-2.6.0.exe", "sha256": "38C8A6C81D6F77062A9322C4B8E37E3D73B13FC396A5208A3A9AEC75CE87B388", "size": 65890390 },
+    { "name": "ClickShow-Setup-2.6.0-lite.exe", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.6.0/ClickShow-Setup-2.6.0-lite.exe", "sha256": "6AC046C9784E8BB085A98CC035CEE6D81B5CE0624E1E6C86F087FF765C0E379D", "size": 2287317 },
+    { "name": "ClickShowPlusPlus-Portable-2.6.0.zip", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.6.0/ClickShowPlusPlus-Portable-2.6.0.zip", "sha256": "3761249BDDB18A175F37CF1954AFDBF68242E4CA40A5236066C7AB13D0531721", "size": 66557797 },
+    { "name": "ClickShowPlusPlus-Portable-2.6.0-lite.zip", "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.6.0/ClickShowPlusPlus-Portable-2.6.0-lite.zip", "sha256": "3FE1876B7FBBE277B70CC0658A9729D93465AA4411ED30BFC549330B4C6BD0DF", "size": 273714 }
   ]
 }

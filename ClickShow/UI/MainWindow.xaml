@@ -389,7 +389,7 @@
                                     Margin="8,12,0,0"
                                     FontSize="12"
                                     Foreground="{DynamicResource TextTertiary}"
-                                    Text="v2.5.0" />
+                                    Text="v2.6.0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -1069,6 +1069,44 @@
                                                             Style="{StaticResource MetricText}"
                                                             Text="{Binding ScrollTravelDistance, StringFormat={}{0:0} px}" />
                                                     </Grid>
+                                                    <Grid Margin="0,10,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" MinWidth="96" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock
+                                                            Margin="0,0,12,0"
+                                                            Style="{StaticResource FieldLabel}"
+                                                            Text="{DynamicResource scrollFeedbackColor}" />
+                                                        <ComboBox
+                                                            x:Name="ScrollColorModeCombo"
+                                                            Grid.Column="1"
+                                                            MinWidth="140"
+                                                            MaxWidth="210"
+                                                            Height="34"
+                                                            HorizontalAlignment="Left"
+                                                            SelectedValuePath="Value"
+                                                            SelectionChanged="ScrollColorModeCombo_SelectionChanged">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Display}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <Button
+                                                            x:Name="ScrollColorSwatch"
+                                                            Grid.Column="2"
+                                                            Width="24"
+                                                            Height="24"
+                                                            Margin="8,0,0,0"
+                                                            AutomationProperties.Name="{DynamicResource scrollFeedbackColor}"
+                                                            Background="{Binding DataContext.ScrollFeedbackBrush, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            Click="ScrollColorSwatch_Click"
+                                                            Style="{StaticResource SwatchButton}"
+                                                            Tag="ScrollFeedbackColor"
+                                                            ToolTip="{DynamicResource scrollFeedbackColor}" />
+                                                    </Grid>
                                                     <StackPanel Margin="0,12,0,0">
                                                         <Button
                                                             HorizontalAlignment="Left"
@@ -1085,7 +1123,7 @@
                                                 <local:ScrollDistancePreview
                                                     x:Name="ScrollDistancePreviewControl"
                                                     Grid.Column="1"
-                                                    ArrowBrush="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}"
+                                                    ArrowBrush="{Binding DataContext.ScrollFeedbackBrush, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     DownStartDistance="{Binding ScrollDownStartDistance}"
                                                     TravelDistance="{Binding ScrollTravelDistance}"
                                                     UpStartDistance="{Binding ScrollUpStartDistance}"
@@ -1953,7 +1991,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 2.5.0" />
+                                                    Text="ClickShow++ 2.6.0" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -2197,6 +2235,15 @@
                                                         Style="{StaticResource AccentSwatch}"
                                                         Tag="Rose"
                                                         ToolTip="{DynamicResource accentRose}" />
+                                                    <RadioButton
+                                                        x:Name="AccentCustom"
+                                                        AutomationProperties.Name="{DynamicResource accentCustom}"
+                                                        Click="AccentCustom_Click"
+                                                        GroupName="Accent"
+                                                        Margin="10,0,0,0"
+                                                        Style="{StaticResource AccentCustomSwatch}"
+                                                        Tag="Custom"
+                                                        ToolTip="{DynamicResource accentCustom}" />
                                                 </StackPanel>
                                             </Grid>
                                             <Border
@@ -2297,7 +2344,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v2.5.0" />
+                                                Text="v2.6.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

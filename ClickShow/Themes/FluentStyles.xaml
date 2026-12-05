@@ -774,6 +774,75 @@
         </Setter>
     </Style>
 
+    <Style x:Key="AccentCustomSwatch" TargetType="RadioButton">
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid
+                        Width="36"
+                        Height="36"
+                        SnapsToDevicePixels="False"
+                        UseLayoutRounding="False">
+                        <Ellipse
+                            x:Name="SelectionRim"
+                            Width="32"
+                            Height="32"
+                            Fill="Transparent"
+                            SnapsToDevicePixels="False" />
+                        <Ellipse
+                            x:Name="SelectionPlate"
+                            Width="30"
+                            Height="30"
+                            Fill="Transparent"
+                            SnapsToDevicePixels="False" />
+                        <Grid
+                            x:Name="CustomSwatch"
+                            Width="24"
+                            Height="24"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                            <Ellipse>
+                                <Ellipse.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Offset="0" Color="#FFFF5A5F" />
+                                        <GradientStop Offset="0.18" Color="#FFFFB000" />
+                                        <GradientStop Offset="0.36" Color="#FFFFE600" />
+                                        <GradientStop Offset="0.54" Color="#FF35D07F" />
+                                        <GradientStop Offset="0.72" Color="#FF19B5D9" />
+                                        <GradientStop Offset="0.88" Color="#FF4F7CFF" />
+                                        <GradientStop Offset="1" Color="#FFB14DFF" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse
+                                Width="16"
+                                Height="16"
+                                Fill="{DynamicResource Surface}" />
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="CustomSwatch" Property="Opacity" Value="0.86" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="SelectionRim" Property="Fill" Value="#2A000000" />
+                            <Setter TargetName="SelectionPlate" Property="Fill" Value="#F7FFFFFF" />
+                            <Setter TargetName="CustomSwatch" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="ChipCloseButton" TargetType="Button" BasedOn="{StaticResource FluentButtonBase}">
         <Setter Property="Width" Value="18" />
         <Setter Property="Height" Value="18" />

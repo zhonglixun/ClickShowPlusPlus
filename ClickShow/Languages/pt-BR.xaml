@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Esmeralda</sys:String>
     <sys:String x:Key="accentAmber">Âmbar</sys:String>
     <sys:String x:Key="accentRose">Rosa</sys:String>
+    <sys:String x:Key="accentCustom">Personalizado</sys:String>
     <sys:String x:Key="hookFailed">Falha ao instalar o gancho do mouse; reinicie o aplicativo.</sys:String>
     <sys:String x:Key="easingStyle">Estilo de difusão</sys:String>
     <sys:String x:Key="easingLinear">Linear</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">Configuração do ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuração do ClickShow (*.json)|*.json|Configuração antiga (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Feedback de rolagem</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Cor da indicação</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Seguir {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Mostra a direção perto do ponteiro ao rolar</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Início para cima</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Início para baixo</sys:String>

@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Émeraude</sys:String>
     <sys:String x:Key="accentAmber">Ambre</sys:String>
     <sys:String x:Key="accentRose">Rose</sys:String>
+    <sys:String x:Key="accentCustom">Personnalisé</sys:String>
     <sys:String x:Key="hookFailed">Échec de l'installation du hook souris ; veuillez redémarrer l'application.</sys:String>
     <sys:String x:Key="easingStyle">Style de diffusion</sys:String>
     <sys:String x:Key="easingLinear">Linéaire</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">Configuration ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Configuration ClickShow (*.json)|*.json|Ancienne configuration (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Retour de défilement</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Couleur de l'indicateur</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Suivre {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Affiche la direction près du pointeur pendant le défilement</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Début vers le haut</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Début vers le bas</sys:String>

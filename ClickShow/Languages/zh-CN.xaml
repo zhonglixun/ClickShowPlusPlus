@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">翠绿</sys:String>
     <sys:String x:Key="accentAmber">琥珀黄</sys:String>
     <sys:String x:Key="accentRose">玫瑰粉</sys:String>
+    <sys:String x:Key="accentCustom">自定义</sys:String>
     <sys:String x:Key="hookFailed">鼠标钩子安装失败，点击波纹与浮标暂不可用，请重启程序重试。</sys:String>
     <sys:String x:Key="easingStyle">扩散样式</sys:String>
     <sys:String x:Key="easingLinear">匀速</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">ClickShow 配置 (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow 配置 (*.json)|*.json|旧版配置 (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">滚轮反馈</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">提示颜色</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">跟随 {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">滚动时在光标旁显示方向提示</sys:String>
     <sys:String x:Key="scrollUpStartDistance">向上起点</sys:String>
     <sys:String x:Key="scrollDownStartDistance">向下起点</sys:String>

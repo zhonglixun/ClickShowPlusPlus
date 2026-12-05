@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">エメラルド</sys:String>
     <sys:String x:Key="accentAmber">アンバー</sys:String>
     <sys:String x:Key="accentRose">ローズ</sys:String>
+    <sys:String x:Key="accentCustom">カスタム</sys:String>
     <sys:String x:Key="hookFailed">マウスフックのインストールに失敗しました。再起動してください。</sys:String>
     <sys:String x:Key="easingStyle">拡散スタイル</sys:String>
     <sys:String x:Key="easingLinear">等速</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">ClickShow 設定 (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">ClickShow 設定 (*.json)|*.json|旧形式の設定 (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">スクロール表示</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">表示色</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">{0} に合わせる</sys:String>
     <sys:String x:Key="scrollFeedbackHint">スクロール時にポインター付近へ方向を表示</sys:String>
     <sys:String x:Key="scrollUpStartDistance">上方向の開始位置</sys:String>
     <sys:String x:Key="scrollDownStartDistance">下方向の開始位置</sys:String>

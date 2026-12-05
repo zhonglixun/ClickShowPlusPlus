@@ -83,6 +83,7 @@
     <sys:String x:Key="accentEmerald">Изумрудный</sys:String>
     <sys:String x:Key="accentAmber">Янтарный</sys:String>
     <sys:String x:Key="accentRose">Розовый</sys:String>
+    <sys:String x:Key="accentCustom">Свой цвет</sys:String>
     <sys:String x:Key="hookFailed">Не удалось установить мышиный хук; перезапустите приложение.</sys:String>
     <sys:String x:Key="easingStyle">Стиль распространения</sys:String>
     <sys:String x:Key="easingLinear">Равномерно</sys:String>
@@ -143,6 +144,8 @@
     <sys:String x:Key="configFileFilter">Конфигурация ClickShow (*.json)|*.json</sys:String>
     <sys:String x:Key="configImportFilter">Конфигурация ClickShow (*.json)|*.json|Старая конфигурация (*.setting)|*.setting</sys:String>
     <sys:String x:Key="scrollFeedback">Отклик прокрутки</sys:String>
+    <sys:String x:Key="scrollFeedbackColor">Цвет индикатора</sys:String>
+    <sys:String x:Key="scrollColorFollowFormat">Следовать: {0}</sys:String>
     <sys:String x:Key="scrollFeedbackHint">Показывает направление рядом с указателем при прокрутке</sys:String>
     <sys:String x:Key="scrollUpStartDistance">Начало вверх</sys:String>
     <sys:String x:Key="scrollDownStartDistance">Начало вниз</sys:String>

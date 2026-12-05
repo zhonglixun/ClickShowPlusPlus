@@ -18,6 +18,7 @@ namespace ClickShow
             base.OnStartup(e);
             ToolTipCenterBehavior.Register();
             _accentCode = SettingsStore.ReadAccentCode();
+            _accentCustomColor = SettingsStore.ReadAccentCustomColor();
             _uiThemeMode = SettingsStore.ReadUiThemeMode();
             var silent = false;
             foreach (var arg in e.Args)
@@ -100,6 +101,7 @@ namespace ClickShow
         private Mutex _instanceMutex;
         private bool _ownsMutex;
         private static string _accentCode = AccentPalette.DefaultKey;
+        private static string _accentCustomColor = "#FF3B82F6";
         private static UiThemeMode _uiThemeMode = UiThemeMode.System;
         private static bool _isLightTheme = true;
 
@@ -166,18 +168,27 @@ namespace ClickShow
             {
                 dicts.Add(theme);
             }
-            ApplyAccentPreset(_accentCode, light);
+            ApplyAccentPreset(_accentCode, light, _accentCustomColor);
         }
 
         /// <summary>应用用户选择的强调色预设。</summary>
-        public static void ApplyAccentPreset(string code, bool light)
+        public static void ApplyAccentPreset(string code, bool light, string customColor = null)
         {
-            _accentCode = AccentPalette.IsKnown(code) ? code : AccentPalette.DefaultKey;
-            var accent = AccentPalette.Find(_accentCode).Light;
-            if (!light)
+            _accentCode = AccentPalette.IsKnown(code)
+                ? string.Equals(code, AccentPalette.CustomKey, StringComparison.OrdinalIgnoreCase)
+                    ? AccentPalette.CustomKey
+                    : code
+                : AccentPalette.DefaultKey;
+            if (!string.IsNullOrWhiteSpace(customColor))
             {
-                accent = AccentPalette.Find(_accentCode).Dark;
+                _accentCustomColor = customColor;
             }
+
+            var accent = _accentCode == AccentPalette.CustomKey
+                ? ParseAccentColor(_accentCustomColor, light)
+                : light
+                    ? AccentPalette.Find(_accentCode).Light
+                    : AccentPalette.Find(_accentCode).Dark;
             var hover = Blend(accent, light ? Colors.Black : Colors.White, 0.14);
             var soft = Blend(accent, (Current.Resources["Bg"] as SolidColorBrush)?.Color ?? Colors.White, light ? 0.88 : 0.82);
             var fg = Luminance(accent) > 0.62 ? Colors.Black : Colors.White;
@@ -186,6 +197,20 @@ namespace ClickShow
             Current.Resources["AccentHover"] = Frozen(hover);
             Current.Resources["AccentSoft"] = Frozen(soft);
             Current.Resources["AccentForeground"] = Frozen(fg);
+        }
+
+        private static Color ParseAccentColor(string value, bool light)
+        {
+            try
+            {
+                var color = (Color)ColorConverter.ConvertFromString(value);
+                return Color.FromRgb(color.R, color.G, color.B);
+            }
+            catch
+            {
+                var fallback = AccentPalette.Find(AccentPalette.DefaultKey);
+                return light ? fallback.Light : fallback.Dark;
+            }
         }
 
         private static Color Blend(Color a, Color b, double amountOfB)

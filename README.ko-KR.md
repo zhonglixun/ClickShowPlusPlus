@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | **한국어** | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.5.0
+# ClickShow++ 2.6.0
 
 Windows용 마우스 클릭 물결 미화 도구. 왼쪽/가운데/오른쪽/X1/X2 클릭마다 커서 위치에 색상이 다른 물결을 표시합니다.
 
@@ -64,15 +64,15 @@ Windows 10 1809+ 또는 Windows 11(x64). 런타임 포함으로 **.NET 설치 �
 
 ## 설치
 
-**버전 선택**: `ClickShow-Setup-2.5.0.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.5.0-lite.exe`는 약 2.2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
+**버전 선택**: `ClickShow-Setup-2.6.0.exe`는 .NET 런타임을 포함(약 63MB)해 Windows 10/11에서 바로 실행됩니다. `ClickShow-Setup-2.6.0-lite.exe`는 약 2.2MB이지만 **.NET 8 데스크톱 런타임(x64)이 반드시 필요**하며, 없으면 실행되지 않습니다(설치 프로그램이 감지해 다운로드 안내). 확실하지 않으면 전체 버전을 선택하세요.
 
-포터블도 두 가지: `ClickShowPlusPlus-Portable-2.5.0.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.5.0-lite.zip`(Lite, 약 0.26MB, 동일하게 런타임 필요).
+포터블도 두 가지: `ClickShowPlusPlus-Portable-2.6.0.zip`(전체, 약 63MB)과 `ClickShowPlusPlus-Portable-2.6.0-lite.zip`(Lite, 약 0.26MB, 동일하게 런타임 필요).
 
-1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.5.0.exe 다운로드；
+1. 이 저장소의 Releases 페이지에서 ClickShow-Setup-2.6.0.exe 다운로드；
 2. 마법사 실행: 사용자 지정 경로 지원(드라이브 루트 선택 시 자동으로 폴더 추가). 바탕 화면/시작 메뉴 바로 가기는 선택 사항；
 3. 이전 버전이 실행 중이면 종료를 안내합니다. 
 
-포터블 버전: ClickShowPlusPlus-Portable-2.5.0.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장.
+포터블 버전: ClickShowPlusPlus-Portable-2.6.0.zip 다운로드 후 압축 해제하여 바로 사용. 설치 불필요. 설정은 %APPDATA%/ClickShow에 저장.
 
 ## 1.x에서 업그레이드
 
@@ -95,6 +95,13 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **제거 후 시작 프로그램 항목이 남음?** 제거 프로그램이 레지스트리 항목을 자동 정리합니다. 
 
 ## 변경 이력
+
+### 2.6.0 (2026-12)
+- 8가지 프리셋과 함께 사용자 지정 강조 색상을 추가하고 UI 전체에 즉시 적용;
+- 스크롤 피드백 색상이 모든 마우스 버튼 색상을 따르거나 사용자 지정 색상을 사용할 수 있도록 지원;
+- 새 설치에서는 스크롤 피드백이 기본으로 켜지고, 기존 설정은 이전 상태를 유지;
+- 빠른 마우스 이동에서도 흔들림, 지연, 잔상 없이 부드럽게 따라가도록 포인터 추적 재설계;
+- 설정 가져오기/내보내기 호환성과 10개 언어 표시 개선.
 
 ### 2.5.0 (2026-12)
 - 휠 방향 피드백, 조절 가능한 상하 시작점과 공통 이동 거리, 실제 애니메이션 미리보기 추가;

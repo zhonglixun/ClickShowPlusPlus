@@ -37,10 +37,12 @@ namespace ClickShow.Settings
         private bool _enableHoldFeedback = true;
         private bool _enableHoldBreathing = true;
         private bool _suppressHoldOnTextSelection = true;
-        private bool _enableScrollFeedback;
+        private bool _enableScrollFeedback = true;
         private int _scrollUpStartDistance = 24;
         private int _scrollDownStartDistance = 34;
         private int _scrollTravelDistance = 18;
+        private string _scrollFeedbackColorMode = "Left";
+        private string _scrollFeedbackColor = "#FF1E90FF";
         private Dictionary<MouseButtons, ButtonSetting> _mouseButtonSettings =
             new Dictionary<MouseButtons, ButtonSetting>()
             {
@@ -126,6 +128,42 @@ namespace ClickShow.Settings
             set
             {
                 _scrollTravelDistance = Math.Clamp(value, 4, 30);
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// 滚轮提示颜色来源：Left/Middle/Right/XButton1/XButton2/Custom。
+        /// 默认跟随左键，保持旧版观感。
+        /// </summary>
+        public string ScrollFeedbackColorMode
+        {
+            get => _scrollFeedbackColorMode;
+            set
+            {
+                _scrollFeedbackColorMode = value?.ToLowerInvariant() switch
+                {
+                    "left" => "Left",
+                    "middle" => "Middle",
+                    "right" => "Right",
+                    "xbutton1" => "XButton1",
+                    "xbutton2" => "XButton2",
+                    "custom" => "Custom",
+                    _ => "Left"
+                };
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>自定义滚轮提示颜色（跟随模式不使用时仍保留）。</summary>
+        public string ScrollFeedbackColor
+        {
+            get => _scrollFeedbackColor;
+            set
+            {
+                _scrollFeedbackColor = string.IsNullOrWhiteSpace(value)
+                    ? "#FF1E90FF"
+                    : value;
                 OnPropertyChanged();
             }
         }
@@ -223,6 +261,7 @@ namespace ClickShow.Settings
         private bool _fullscreenHide = true;
         private int _frameRate;
         private string _accentColor = AccentPalette.DefaultKey;
+        private string _customAccentColor = "#FF3B82F6";
         private List<string> _silentProcesses = new List<string>();
 
         /// <summary>当前配置方案</summary>
@@ -302,7 +341,24 @@ namespace ClickShow.Settings
             get => _accentColor;
             set
             {
-                _accentColor = AccentPalette.IsKnown(value) ? value : AccentPalette.DefaultKey;
+                _accentColor = AccentPalette.IsKnown(value)
+                    ? string.Equals(value, AccentPalette.CustomKey, StringComparison.OrdinalIgnoreCase)
+                        ? AccentPalette.CustomKey
+                        : value
+                    : AccentPalette.DefaultKey;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>自定义界面强调色（AccentColor = Custom 时使用）。</summary>
+        public string CustomAccentColor
+        {
+            get => _customAccentColor;
+            set
+            {
+                _customAccentColor = string.IsNullOrWhiteSpace(value)
+                    ? "#FF3B82F6"
+                    : value;
                 OnPropertyChanged();
             }
         }

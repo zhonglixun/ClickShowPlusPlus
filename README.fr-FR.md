@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | **Français** | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.6.0
+# ClickShow++ 2.6.1
 
 Embellisseur de clics de souris pour Windows. Chaque clic gauche, milieu, droit, X1 et X2 déploie une onde colorée sous le curseur.
 
@@ -64,15 +64,15 @@ Windows 10 1809+ ou Windows 11 (x64). Runtime inclus — **aucune installation d
 
 ## Installation
 
-**Choisir la version** : `ClickShow-Setup-2.6.0.exe` inclut le runtime .NET (~63 Mo) et fonctionne sur tout Windows 10/11 ; `ClickShow-Setup-2.6.0-lite.exe` ne fait que ~2.2 Mo mais **exige .NET 8 Desktop Runtime (x64)**, sinon l'application ne démarre pas (l'installateur le détecte et propose le téléchargement). En cas de doute, prenez la version complète.
+**Choisir la version** : `ClickShow-Setup-2.6.1.exe` inclut le runtime .NET (~63 Mo) et fonctionne sur tout Windows 10/11 ; `ClickShow-Setup-2.6.1-lite.exe` ne fait que ~2.2 Mo mais **exige .NET 8 Desktop Runtime (x64)**, sinon l'application ne démarre pas (l'installateur le détecte et propose le téléchargement). En cas de doute, prenez la version complète.
 
-Deux versions portables également : `ClickShowPlusPlus-Portable-2.6.0.zip` (complète, ~63 Mo) et `ClickShowPlusPlus-Portable-2.6.0-lite.zip` (Lite, ~0,26 Mo, même prérequis).
+Deux versions portables également : `ClickShowPlusPlus-Portable-2.6.1.zip` (complète, ~63 Mo) et `ClickShowPlusPlus-Portable-2.6.1-lite.zip` (Lite, ~0,26 Mo, même prérequis).
 
-1. Téléchargez ClickShow-Setup-2.6.0.exe depuis la page Releases de ce dépôt ;
+1. Téléchargez ClickShow-Setup-2.6.1.exe depuis la page Releases de ce dépôt ;
 2. Exécutez l'assistant : chemin d'installation personnalisé pris en charge (la racine d'un lecteur ajoute automatiquement un dossier) ; raccourcis bureau et menu Démarrer en option ;
 3. Si une ancienne version est en cours d'exécution, l'installateur demandera de la fermer.
 
-Version portable : téléchargez ClickShowPlusPlus-Portable-2.6.0.zip, décompressez et lancez — sans installation ; les paramètres vivent dans %APPDATA%/ClickShow.
+Version portable : téléchargez ClickShowPlusPlus-Portable-2.6.1.zip, décompressez et lancez — sans installation ; les paramètres vivent dans %APPDATA%/ClickShow.
 
 ## Mise à niveau depuis 1.x
 
@@ -95,6 +95,10 @@ Programme d'installation : compilez `installer/ClickShow.iss` avec [Inno Setup 6
 - **Entrée de démarrage cassée après désinstallation ?** Le désinstallateur nettoie automatiquement l'entrée du registre.
 
 ## Historique des versions
+
+### 2.6.1 (2026-12)
+- Les icônes de notification ne se rafraîchissent plus en boucle et ne clignotent plus lorsque le retour de molette est déclenché sur la barre des tâches ou la zone de notification ;
+- Le premier clic droit sur l'icône de la zone de notification après un démarrage silencieux répond désormais correctement.
 
 ### 2.6.0 (2026-12)
 - Ajout d'une couleur d'accent personnalisée en plus des huit préréglages, appliquée immédiatement à toute l'interface ;

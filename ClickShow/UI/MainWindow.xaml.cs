@@ -561,6 +561,10 @@ namespace ClickShow
             };
             _holdWatchdog.Tick += HoldWatchdog_Tick;
             _holdWatchdog.Start();
+            // 静默启动时设置窗口不会 Show；WPF ContextMenu 作为托盘菜单的
+            // PlacementTarget 仍需要一个有效 HWND，否则冷启动后的首次右键
+            // 可能没有可见反应。这里只创建隐藏句柄，不显示窗口。
+            new WindowInteropHelper(this).EnsureHandle();
             CreateNotifyIcon();
         }
 
@@ -2269,6 +2273,12 @@ namespace ClickShow
         {
             try
             {
+                if (!MonitorHelper.IsPointInWorkArea(point.X, point.Y)
+                    || WindowHelper.IsTaskbarPoint(point.X, point.Y))
+                {
+                    return;
+                }
+
                 var appearance = Setting?.ActiveAppearance;
                 if (appearance == null
                     || !appearance.EnableScrollFeedback

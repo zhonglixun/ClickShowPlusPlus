@@ -153,9 +153,9 @@ namespace ClickShow.Utility
         }
 
         /// <summary>
-        /// 返回该坐标所在显示器的完整边界（物理像素）。
+        /// 返回该坐标所在显示器的工作区边界（物理像素，不含任务栏）。
         /// 用于创建一个静止的透明覆盖窗口，让反馈元素在窗口内部移动，
-        /// 避免逐帧移动 HWND 造成阶梯感。
+        /// 同时避免覆盖任务栏、触发通知区重绘。
         /// </summary>
         public static bool TryGetMonitorBoundsForPoint(
             int x,
@@ -188,15 +188,48 @@ namespace ClickShow.Utility
                     return false;
                 }
 
-                left = info.rcMonitor.Left;
-                top = info.rcMonitor.Top;
-                width = info.rcMonitor.Right - info.rcMonitor.Left;
-                height = info.rcMonitor.Bottom - info.rcMonitor.Top;
+                left = info.rcWork.Left;
+                top = info.rcWork.Top;
+                width = info.rcWork.Right - info.rcWork.Left;
+                height = info.rcWork.Bottom - info.rcWork.Top;
                 return width > 0 && height > 0;
             }
             catch
             {
                 return false;
+            }
+        }
+
+        /// <summary>判断屏幕坐标是否在所在显示器的工作区内。</summary>
+        public static bool IsPointInWorkArea(int x, int y)
+        {
+            try
+            {
+                var monitor = MonitorFromPoint(
+                    new POINT { x = x, y = y },
+                    MONITOR_DEFAULTTONEAREST);
+                if (monitor == IntPtr.Zero)
+                {
+                    return true;
+                }
+
+                var info = new MONITORINFOEX
+                {
+                    cbSize = Marshal.SizeOf<MONITORINFOEX>()
+                };
+                if (!GetMonitorInfo(monitor, ref info))
+                {
+                    return true;
+                }
+
+                return x >= info.rcWork.Left
+                    && x < info.rcWork.Right
+                    && y >= info.rcWork.Top
+                    && y < info.rcWork.Bottom;
+            }
+            catch
+            {
+                return true;
             }
         }
     }

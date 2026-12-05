@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ClickShow
 {
@@ -8,12 +9,29 @@ namespace ClickShow
         private const int WS_EX_TRANSPARENT = 0x00000020;
         private const int WS_EX_NOACTIVATE = 0x08000000;
         private const int GWL_EXSTYLE = (-20);
+        private const uint GA_ROOT = 2;
 
         [DllImport("user32.dll")]
         private static extern int GetWindowLong(IntPtr hwnd, int index);
 
         [DllImport("user32.dll")]
         private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(POINT point);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int maxCount);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
 
         /// <summary>
         /// 让鼠标事件穿透
@@ -24,6 +42,49 @@ namespace ClickShow
         {
             var extendedStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
             SetWindowLong(hwnd, GWL_EXSTYLE, extendedStyle | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
+        }
+
+        /// <summary>
+        /// 判断屏幕坐标是否落在任务栏或通知区域窗口上。
+        /// 这些区域不应该触发滚轮提示，否则置顶提示层会干扰任务栏自身的悬停重绘。
+        /// </summary>
+        public static bool IsTaskbarPoint(int x, int y)
+        {
+            try
+            {
+                var hwnd = WindowFromPoint(new POINT { X = x, Y = y });
+                if (hwnd == IntPtr.Zero)
+                {
+                    return false;
+                }
+
+                var root = GetAncestor(hwnd, GA_ROOT);
+                return IsTaskbarWindow(hwnd) || IsTaskbarWindow(root);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsTaskbarWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            var className = new StringBuilder(96);
+            if (GetClassName(hwnd, className, className.Capacity) <= 0)
+            {
+                return false;
+            }
+
+            return className.ToString() is
+                "Shell_TrayWnd" or
+                "Shell_SecondaryTrayWnd" or
+                "NotifyIconOverflowWindow" or
+                "TopLevelWindowForOverflowXamlIsland";
         }
 
         #region SetWindowPos

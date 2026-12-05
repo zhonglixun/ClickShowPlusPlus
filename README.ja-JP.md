@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | **日本語** | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.6.1
+# ClickShow++ 2.6.2
 
 Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の各クリックごとに、カーソル位置へ色の違う波紋を表示します。
 
@@ -64,15 +64,15 @@ Windows 10 1809+ または Windows 11（x64）。ランタイム同梱のため 
 
 ## インストール
 
-**バージョン選択**：`ClickShow-Setup-2.6.1.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.6.1-lite.exe` は約 2.2MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
+**バージョン選択**：`ClickShow-Setup-2.6.2.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.6.2-lite.exe` は約 2.3MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
 
-ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.6.1.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.6.1-lite.zip`（Lite・約 0.26MB、同じくランタイムが必要）。
+ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.6.2.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.6.2-lite.zip`（Lite・約 0.35MB、同じくランタイムが必要）。
 
-1. 本リポジトリの Releases ページから ClickShow-Setup-2.6.1.exe をダウンロード；
+1. 本リポジトリの Releases ページから ClickShow-Setup-2.6.2.exe をダウンロード；
 2. ウィザードに従ってインストール：カスタムパス対応（ドライブ直選択時は自動でフォルダーを追加）。デスクトップ / スタートメニューのショートカットは選択可；
 3. 旧バージョンが起動中の場合、終了を促すダイアログが表示されます。
 
-ポータブル版：ClickShowPlusPlus-Portable-2.6.1.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
+ポータブル版：ClickShowPlusPlus-Portable-2.6.2.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
 
 ## 1.x からのアップグレード
 
@@ -95,6 +95,10 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **アンインストール後にスタートアップが残る？** アンインストーラーがレジストリを自動削除します。
 
 ## 更新履歴
+
+### 2.6.2（2026-12）
+- 2.6.1 で発生した設定画面が真っ白になる不具合を修正；
+- 混在していた WinForms/WPF トレイ実装を専用の WPF TaskbarIcon に置き換え、Fluent メニューを維持しつつ、初回右クリック、バルーン通知、タスクバー再起動後の復元を改善。
 
 ### 2.6.1（2026-12）
 - タスクバーや通知領域でスクロールフィードバックを表示した際、通知アイコンが繰り返し更新・点滅する問題を修正；

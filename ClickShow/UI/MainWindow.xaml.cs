@@ -22,6 +22,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ClickShow.Settings;
 using ClickShow.Utility;
+using Hardcodet.Wpf.TaskbarNotification;
 using Microsoft.Win32;
 using System.Windows.Forms;
 using Brush = System.Windows.Media.Brush;
@@ -112,7 +113,7 @@ namespace ClickShow
         private DispatcherTimer _holdWatchdog;
         private ObservableCollection<FrameRateOption> _frameRateOptions;
         private HoverDot _hoverDot = null;
-        private System.Windows.Forms.NotifyIcon _notifyIcon = null;
+        private TaskbarIcon _taskbarIcon = null;
         private DebounceDispatcher _settingDebounceDispatcher;
         private bool _suppressRadioEvents;
         private bool _suppressScrollColorEvents;
@@ -561,11 +562,7 @@ namespace ClickShow
             };
             _holdWatchdog.Tick += HoldWatchdog_Tick;
             _holdWatchdog.Start();
-            // 静默启动时设置窗口不会 Show；WPF ContextMenu 作为托盘菜单的
-            // PlacementTarget 仍需要一个有效 HWND，否则冷启动后的首次右键
-            // 可能没有可见反应。这里只创建隐藏句柄，不显示窗口。
-            new WindowInteropHelper(this).EnsureHandle();
-            CreateNotifyIcon();
+            CreateTaskbarIcon();
         }
 
         /// <summary>取当前语言的文案，找不到键时回退键名。</summary>
@@ -600,7 +597,7 @@ namespace ClickShow
             RefreshTrayTooltip();
             if (!_mouseHook.IsStarted)
             {
-                _notifyIcon.ShowBalloonTip(4000, "ClickShow", L("hookFailed"), System.Windows.Forms.ToolTipIcon.Error);
+                _taskbarIcon.ShowBalloonTip("ClickShow", L("hookFailed"), BalloonIcon.Error);
             }
 
             Task.Run(async () =>
@@ -789,7 +786,7 @@ namespace ClickShow
             var setting = SettingsStore.Load(out var notice);
             if (!string.IsNullOrEmpty(notice))
             {
-                _notifyIcon.ShowBalloonTip(3000, "ClickShow", notice, System.Windows.Forms.ToolTipIcon.Warning);
+                _taskbarIcon.ShowBalloonTip("ClickShow", notice, BalloonIcon.Warning);
             }
             if (string.IsNullOrEmpty(setting.Language))
             {
@@ -957,10 +954,6 @@ namespace ClickShow
             var version = Assembly.GetExecutingAssembly().GetName().Version;
             Title = $"ClickShow++ {L("settingsTitle")} {version.ToString(3)}";
 
-            if (_notifyIcon != null)
-            {
-                _notifyIcon.BalloonTipText = "ClickShow++\n" + L("trayBalloon");
-            }
             if (_openSettingsMenuItem != null)
             {
                 _openSettingsMenuItem.Header = L("trayOpenSettings");
@@ -1073,7 +1066,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                _notifyIcon.ShowBalloonTip(2000, "ClickShow", L("saveError") + ex.Message, System.Windows.Forms.ToolTipIcon.Warning);
+                _taskbarIcon.ShowBalloonTip("ClickShow", L("saveError") + ex.Message, BalloonIcon.Warning);
             }
         }
 
@@ -2591,7 +2584,7 @@ namespace ClickShow
             var exe = SilenceChecker.GetProcessExeAtPoint((int)screenPoint.X, (int)screenPoint.Y);
             if (string.IsNullOrEmpty(exe) || exe == OwnProcessExe)
             {
-                _notifyIcon.ShowBalloonTip(2500, "ClickShow", L("captureNone"), System.Windows.Forms.ToolTipIcon.Info);
+                _taskbarIcon.ShowBalloonTip("ClickShow", L("captureNone"), BalloonIcon.Info);
                 return;
             }
             AddProcess(exe);
@@ -2721,7 +2714,7 @@ namespace ClickShow
                 try
                 {
                     File.WriteAllText(dlg.FileName, MyJsonConverter.Serialize(Setting));
-                    _notifyIcon.ShowBalloonTip(2000, "ClickShow", L("exportDone") + dlg.FileName, System.Windows.Forms.ToolTipIcon.Info);
+                    _taskbarIcon.ShowBalloonTip("ClickShow", L("exportDone") + dlg.FileName, BalloonIcon.Info);
                 }
                 catch (Exception ex)
                 {
@@ -2746,7 +2739,7 @@ namespace ClickShow
                 BindSetting();
                 ApplySettings();
                 SaveSettings();
-                _notifyIcon.ShowBalloonTip(2000, "ClickShow", L("importDone"), System.Windows.Forms.ToolTipIcon.Info);
+                _taskbarIcon.ShowBalloonTip("ClickShow", L("importDone"), BalloonIcon.Info);
             }
             catch (Exception ex)
             {
@@ -2981,7 +2974,7 @@ namespace ClickShow
         {
             if (_updateAvailable == null
                 || string.IsNullOrEmpty(_updateTag)
-                || _notifyIcon == null
+                || _taskbarIcon == null
                 || (IsVisible && WindowState != WindowState.Minimized))
             {
                 return;
@@ -3000,11 +2993,10 @@ namespace ClickShow
             }
 
             _balloonOpensUpdateSettings = true;
-            _notifyIcon.BalloonTipTitle = "ClickShow++";
-            _notifyIcon.BalloonTipText = string.Format(L("updateFound"), _updateTag)
-                + " · " + L("trayOpenSettings");
-            _notifyIcon.BalloonTipIcon = System.Windows.Forms.ToolTipIcon.Info;
-            _notifyIcon.ShowBalloonTip(5000);
+            _taskbarIcon.ShowBalloonTip(
+                "ClickShow++",
+                string.Format(L("updateFound"), _updateTag) + " · " + L("trayOpenSettings"),
+                BalloonIcon.Info);
         }
 
         private void ShowUpdateSettings()
@@ -3200,32 +3192,8 @@ namespace ClickShow
 
         #region 托盘图标
 
-        private void CreateNotifyIcon()
+        private void CreateTaskbarIcon()
         {
-            _notifyIcon = new System.Windows.Forms.NotifyIcon();
-            using (Stream iconStream = System.Windows.Application
-                       .GetResourceStream(new Uri(
-                           $"pack://application:,,,/{Assembly.GetEntryAssembly().GetName().Name};component/clickshow.ico"))
-                       .Stream)
-            {
-                _notifyIcon.Icon = new System.Drawing.Icon(iconStream);
-            }
-
-            _notifyIcon.BalloonTipText = "ClickShow++\n" + L("trayBalloon");
-            _notifyIcon.Text = "ClickShow++";
-            _notifyIcon.MouseClick += NotifyIconOnClick;
-            _notifyIcon.BalloonTipClicked += (sender, args) =>
-            {
-                if (!_balloonOpensUpdateSettings)
-                {
-                    return;
-                }
-
-                _balloonOpensUpdateSettings = false;
-                Dispatcher.InvokeAsync(ShowUpdateSettings);
-            };
-            _notifyIcon.Visible = true;
-
             _trayMenu = new System.Windows.Controls.ContextMenu
             {
                 StaysOpen = false
@@ -3307,37 +3275,37 @@ namespace ClickShow
                 _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
                 RefreshUpdateIndicators();
             };
-        }
 
-        private void NotifyIconOnClick(object sender, EventArgs e)
-        {
-            if (e is System.Windows.Forms.MouseEventArgs me && me.Button == System.Windows.Forms.MouseButtons.Left)
+            _taskbarIcon = new TaskbarIcon
             {
-                ShowSettingsWindow();
+                ContextMenu = _trayMenu,
+                MenuActivation = PopupActivationMode.RightClick,
+                ToolTipText = "ClickShow++"
+            };
+            using (Stream iconStream = System.Windows.Application
+                       .GetResourceStream(new Uri(
+                           $"pack://application:,,,/{Assembly.GetEntryAssembly().GetName().Name};component/clickshow.ico"))
+                       .Stream)
+            {
+                _taskbarIcon.Icon = new System.Drawing.Icon(iconStream);
             }
-            else if (e is System.Windows.Forms.MouseEventArgs right && right.Button == System.Windows.Forms.MouseButtons.Right)
+
+            _taskbarIcon.TrayLeftMouseUp += (sender, args) => Dispatcher.InvokeAsync(ShowSettingsWindow);
+            _taskbarIcon.TrayBalloonTipClicked += (sender, args) =>
             {
-                Dispatcher.InvokeAsync(() =>
+                if (!_balloonOpensUpdateSettings)
                 {
-                    if (_trayMenu == null)
-                    {
-                        return;
-                    }
-                    _pauseMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
-                    _pauseMenuItem.IsChecked = !_trayPauseRipples;
-                    _hoverDotMenuItem.IsEnabled = _mouseHook != null && _mouseHook.IsStarted;
-                    _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
-                    RefreshUpdateIndicators();
-                    _trayMenu.PlacementTarget = this;
-                    _trayMenu.Placement = PlacementMode.MousePoint;
-                    _trayMenu.IsOpen = true;
-                });
-            }
+                    return;
+                }
+
+                _balloonOpensUpdateSettings = false;
+                Dispatcher.InvokeAsync(ShowUpdateSettings);
+            };
         }
 
         private void RefreshTrayTooltip()
         {
-            if (_notifyIcon == null)
+            if (_taskbarIcon == null)
             {
                 return;
             }
@@ -3363,7 +3331,7 @@ namespace ClickShow
                 text = text.Substring(0, length).TrimEnd() + "…";
             }
 
-            _notifyIcon.Text = text;
+            _taskbarIcon.ToolTipText = text;
         }
 
         private void RipplesSwitch_Changed(object sender, RoutedEventArgs e)
@@ -3473,10 +3441,10 @@ namespace ClickShow
 
             _captureArmed = false;
 
-            if (_notifyIcon != null)
+            if (_taskbarIcon != null)
             {
-                _notifyIcon.Visible = false;
-                _notifyIcon.Dispose();
+                _taskbarIcon.Dispose();
+                _taskbarIcon = null;
             }
 
             foreach (var x in _clickIndicators)
@@ -3637,7 +3605,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                _notifyIcon.ShowBalloonTip(2000, "ClickShow", L("applyError") + ex.Message, System.Windows.Forms.ToolTipIcon.Warning);
+                _taskbarIcon.ShowBalloonTip("ClickShow", L("applyError") + ex.Message, BalloonIcon.Warning);
             }
         }
 

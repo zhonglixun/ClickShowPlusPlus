@@ -171,6 +171,8 @@ namespace ClickShow
 
         public Func<Point, bool> TrayMenuContainsPointProvider { get; set; }
 
+        public Func<Point, bool> EffectSuppressionProvider { get; set; }
+
         public event EventHandler<AppSetting> SettingReplaced;
 
         public event EventHandler SettingsChanged;
@@ -908,7 +910,9 @@ namespace ClickShow
             {
                 var appearance = _setting.ActiveAppearance;
                 var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
-                var size = (int)Math.Round(appearance.IndicatorSize * dpi);
+                var size = NativeClickIndicator.EvaluatePixelSize(
+                    appearance.IndicatorSize,
+                    dpi);
                 var indicator = GetClickIndicatorWindow(size, dpi);
                 indicator.Play(
                     BrushToArgb(_buttonBrushes[button]),
@@ -1007,7 +1011,9 @@ namespace ClickShow
                 var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
                 var monitor = MonitorHelper.GetMonitorHandleForPoint(point.X, point.Y);
                 var frameRate = ResolveFrameRate(_setting.FrameRate, point.X, point.Y);
-                var size = (int)Math.Round(appearance.IndicatorSize * dpi);
+                var size = NativeClickIndicator.EvaluatePixelSize(
+                    appearance.IndicatorSize,
+                    dpi);
                 var indicator = new NativeClickIndicator();
                 indicator.SetSize(size);
                 indicator.SetDpiScale(dpi);
@@ -1049,16 +1055,20 @@ namespace ClickShow
                 if (monitorChanged)
                 {
                     var dpi = MonitorHelper.GetDpiScaleForPoint(point.X, point.Y);
-                    var size = (int)Math.Round(appearance.IndicatorSize * dpi);
+                    var size = NativeClickIndicator.EvaluatePixelSize(
+                        appearance.IndicatorSize,
+                        dpi);
                     var frameRate = ResolveFrameRate(_setting.FrameRate, point.X, point.Y);
                     _holdIndicatorSizes[button] = size;
                     _holdMonitorHandles[button] = monitor;
                     _holdFrameRates[button] = frameRate;
+                    indicator.SetSize(size);
                     indicator.SetDpiScale(dpi);
                     indicator.SetFrameRate(frameRate);
                     indicator.MoveTo(
                         point.X - size / 2,
                         point.Y - size / 2);
+                    indicator.RefreshHold();
                 }
                 else if (_holdIndicatorSizes.TryGetValue(button, out var size))
                 {
@@ -1196,6 +1206,12 @@ namespace ClickShow
                 return;
             }
 
+            if (EffectSuppressionProvider?.Invoke(e.Location) == true)
+            {
+                ResetSuppressedButtonState(e.Button);
+                return;
+            }
+
             if (CaptureArmed)
             {
                 return;
@@ -1244,6 +1260,12 @@ namespace ClickShow
         {
             if (TrayMenuOpenProvider?.Invoke() == true || CaptureArmed)
             {
+                return;
+            }
+
+            if (EffectSuppressionProvider?.Invoke(e.Location) == true)
+            {
+                ResetSuppressedButtonState(e.Button);
                 return;
             }
 
@@ -1326,6 +1348,20 @@ namespace ClickShow
             {
                 RunOnDispatcher(() => ShowIndicator(e.Button, point, false));
             }
+        }
+
+        private void ResetSuppressedButtonState(MouseButtons button)
+        {
+            var state = _buttonStates[button];
+            state.IsDown = false;
+            state.HoldRequested = false;
+            state.HoldVisible = false;
+            state.HoldVisibleSinceTicks = 0;
+            state.HoldTriggeredByMove = false;
+            state.SuppressHoldForTextSelection = false;
+            state.Suppressed = false;
+            CancelHoldDelay(state);
+            RunOnDispatcher(() => CancelHoldFeedback(button));
         }
 
         private void MouseHookOnMouseWheel(object sender, MouseEventArgs e)

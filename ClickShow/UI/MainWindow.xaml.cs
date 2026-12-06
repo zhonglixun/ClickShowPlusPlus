@@ -489,6 +489,8 @@ namespace ClickShow
             _suppressRadioEvents = false;
             _suppressHexSync = false;
             AttachRuntimeEvents();
+            _runtime.EffectSuppressionProvider =
+                point => IsPointInsidePreview(point.X, point.Y);
             // 自绘标题栏后窗口要能真正最大化，这里只限制初始尺寸，不再限制最大尺寸
             ApplyResponsiveMinimumSize();
             Height = Math.Min(800, Math.Max(MinHeight, SystemParameters.WorkArea.Height - 60));
@@ -1097,31 +1099,48 @@ namespace ClickShow
         private void SpawnPreviewRipple(System.Windows.Point center, Brush stroke)
         {
             var size = Editing.IndicatorSize;
+            var startSize = size * NativeClickIndicator.ClickStartScale;
             var circle = new System.Windows.Shapes.Ellipse
             {
-                Width = size,
-                Height = size,
+                Width = startSize,
+                Height = startSize,
                 Stroke = stroke,
-                StrokeThickness = 3,
-                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5)
+                StrokeThickness = NativeClickIndicator.ClickStrokeDip
             };
-            var scale = new ScaleTransform(0.2, 0.2);
-            circle.RenderTransform = scale;
             EnsurePreviewOverlayOpen();
             _previewOverlay.Canvas.Children.Add(circle);
-            System.Windows.Controls.Canvas.SetLeft(circle, center.X - size / 2);
-            System.Windows.Controls.Canvas.SetTop(circle, center.Y - size / 2);
+            System.Windows.Controls.Canvas.SetLeft(circle, center.X - startSize / 2);
+            System.Windows.Controls.Canvas.SetTop(circle, center.Y - startSize / 2);
 
             var duration = new Duration(TimeSpan.FromSeconds(Editing.RippleDurationMs / 1000.0));
             var fade = new DoubleAnimation(0, duration);
-            var grow = new DoubleAnimation(1, duration);
-            grow.EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing);
+            var growWidth = new DoubleAnimation(size, duration)
+            {
+                EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
+            };
+            var growHeight = new DoubleAnimation(size, duration)
+            {
+                EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
+            };
+            var moveLeft = new DoubleAnimation(center.X - size / 2, duration)
+            {
+                EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
+            };
+            var moveTop = new DoubleAnimation(center.Y - size / 2, duration)
+            {
+                EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
+            };
             var frameRate = ResolvePreviewFrameRate();
             Timeline.SetDesiredFrameRate(fade, frameRate);
-            Timeline.SetDesiredFrameRate(grow, frameRate);
+            Timeline.SetDesiredFrameRate(growWidth, frameRate);
+            Timeline.SetDesiredFrameRate(growHeight, frameRate);
+            Timeline.SetDesiredFrameRate(moveLeft, frameRate);
+            Timeline.SetDesiredFrameRate(moveTop, frameRate);
             circle.BeginAnimation(OpacityProperty, fade);
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            circle.BeginAnimation(System.Windows.FrameworkElement.WidthProperty, growWidth);
+            circle.BeginAnimation(System.Windows.FrameworkElement.HeightProperty, growHeight);
+            circle.BeginAnimation(System.Windows.Controls.Canvas.LeftProperty, moveLeft);
+            circle.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, moveTop);
             fade.Completed += (s, e) =>
             {
                 _previewOverlay?.Canvas.Children.Remove(circle);
@@ -1207,6 +1226,26 @@ namespace ClickShow
             _ = SchedulePreviewHoldAsync(_previewHoldCancellation.Token);
         }
 
+        private bool IsPointInsidePreview(int screenX, int screenY)
+        {
+            if (!IsLoaded
+                || PreviewArea == null
+                || PreviewArea.ActualWidth <= 0
+                || PreviewArea.ActualHeight <= 0)
+            {
+                return false;
+            }
+
+            var topLeft = PreviewArea.PointToScreen(new System.Windows.Point(0, 0));
+            var bottomRight = PreviewArea.PointToScreen(new System.Windows.Point(
+                PreviewArea.ActualWidth,
+                PreviewArea.ActualHeight));
+            return screenX >= topLeft.X
+                && screenX < bottomRight.X
+                && screenY >= topLeft.Y
+                && screenY < bottomRight.Y;
+        }
+
         private async Task SchedulePreviewHoldAsync(CancellationToken token)
         {
             try
@@ -1238,16 +1277,17 @@ namespace ClickShow
             }
 
             var size = Editing.IndicatorSize;
+            var holdScale = NativeClickIndicator.HoldStartScale;
             var ring = new System.Windows.Shapes.Ellipse
             {
                 Width = size,
                 Height = size,
                 Stroke = buttonSetting.Color.ToBrush(),
-                StrokeThickness = 4.5,
+                StrokeThickness = NativeClickIndicator.HoldStrokeDip / holdScale,
                 Opacity = 0.68,
                 RenderTransformOrigin = new System.Windows.Point(0.5, 0.5)
             };
-            var scale = new ScaleTransform(0.55, 0.55);
+            var scale = new ScaleTransform(holdScale, holdScale);
             ring.RenderTransform = scale;
             PositionPreviewHold(ring, _previewHoldPoint);
             EnsurePreviewOverlayOpen();
@@ -1263,13 +1303,16 @@ namespace ClickShow
             }
 
             var frameRate = ResolvePreviewFrameRate();
-            var opacityPulse = new DoubleAnimation(0.56, 0.76, new Duration(TimeSpan.FromMilliseconds(900)))
+            var opacityPulse = new DoubleAnimation(0.68, 0.88, new Duration(TimeSpan.FromMilliseconds(900)))
             {
                 AutoReverse = true,
                 RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
             };
-            var scalePulse = new DoubleAnimation(0.542, 0.564, new Duration(TimeSpan.FromMilliseconds(900)))
+            var scalePulse = new DoubleAnimation(
+                holdScale * 0.985,
+                holdScale * 1.025,
+                new Duration(TimeSpan.FromMilliseconds(900)))
             {
                 AutoReverse = true,
                 RepeatBehavior = RepeatBehavior.Forever,
@@ -1313,7 +1356,9 @@ namespace ClickShow
             {
                 EasingFunction = RippleEasingFactory.Create(Editing.RippleEasing)
             };
-            var stroke = new DoubleAnimation(3, duration);
+            var stroke = new DoubleAnimation(
+                NativeClickIndicator.ClickStrokeDip,
+                duration);
             Timeline.SetDesiredFrameRate(fade, frameRate);
             Timeline.SetDesiredFrameRate(grow, frameRate);
             Timeline.SetDesiredFrameRate(stroke, frameRate);
@@ -1718,6 +1763,7 @@ namespace ClickShow
         {
             SaveSettings();
             DetachRuntimeEvents();
+            _runtime.EffectSuppressionProvider = null;
             ThemeWatcher.ThemeChanged -= OnSystemThemeChanged;
             _runtime.CaptureArmed = false;
 

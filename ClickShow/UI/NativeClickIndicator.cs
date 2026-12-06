@@ -13,9 +13,11 @@ namespace ClickShow
     /// </summary>
     internal sealed class NativeClickIndicator : IDisposable
     {
-        private const double ClickStartScale = 0.2;
+        internal const double ClickStartScale = 0.2;
         private const double ClickUpDurationRatio = 0.75;
-        private const double HoldStartScale = 0.55;
+        internal const double ClickStrokeDip = 3.0;
+        internal const double HoldStartScale = 0.55;
+        internal const double HoldStrokeDip = 3.4;
         private const double BreathingPeriodSeconds = 1.8;
         private const double BreathingScaleLow = 0.985;
         private const double BreathingScaleHigh = 1.025;
@@ -40,6 +42,7 @@ namespace ClickShow
         private double _animationDuration;
         private double _finishStartScale;
         private double _finishStartAlpha;
+        private double _finishStartStroke;
         private bool _isHolding;
         private bool _breathing;
         private bool _finishing;
@@ -93,7 +96,7 @@ namespace ClickShow
                 LastLiveTime = Environment.TickCount;
                 Volatile.Write(ref _isIdle, 0);
                 StartTimer();
-                Render(0, isDown ? 1.0 : 0.84, 3.0);
+                Render(0, isDown ? 1.0 : 0.84, ClickStrokeDip, scaleStrokeWidth: false);
             }
         }
 
@@ -116,7 +119,7 @@ namespace ClickShow
                 LastLiveTime = Environment.TickCount;
                 Volatile.Write(ref _isIdle, 0);
                 StartTimer();
-                Render(HoldStartScale, BreathingOpacityLow, 4.5);
+                Render(HoldStartScale, BreathingOpacityLow, HoldStrokeDip, scaleStrokeWidth: false);
             }
         }
 
@@ -140,6 +143,25 @@ namespace ClickShow
             }
         }
 
+        /// <summary>Re-render a live hold ring after its DPI, size or monitor changed.</summary>
+        public void RefreshHold()
+        {
+            lock (_sync)
+            {
+                if (_disposed || !_isHolding)
+                {
+                    return;
+                }
+
+                var (scale, alpha) = GetHoldValues();
+                Render(
+                    scale,
+                    alpha,
+                    GetHoldStrokeDip(),
+                    scaleStrokeWidth: false);
+            }
+        }
+
         public void FinishHold(double durationSeconds, float[] easing, Action completed)
         {
             if (_disposed)
@@ -151,6 +173,8 @@ namespace ClickShow
             lock (_sync)
             {
                 var (scale, alpha) = GetHoldValues();
+                var stroke = GetHoldStrokeDip();
+                _finishStartStroke = stroke;
                 _finishStartScale = scale;
                 _finishStartAlpha = alpha;
                 _easing = easing;
@@ -161,7 +185,7 @@ namespace ClickShow
                 _animationStart = Stopwatch.GetTimestamp();
                 _completion = completed;
                 StartTimer();
-                Render(scale, alpha, 4.5);
+                Render(scale, alpha, stroke, scaleStrokeWidth: false);
             }
         }
 
@@ -255,7 +279,11 @@ namespace ClickShow
                         if (_breathing)
                         {
                             var (scale, alpha) = GetHoldValues();
-                            Render(scale, alpha, 4.5);
+                            Render(
+                                scale,
+                                alpha,
+                                GetHoldStrokeDip(),
+                                scaleStrokeWidth: false);
                         }
                     }
                     else
@@ -272,14 +300,15 @@ namespace ClickShow
                             var scale = _finishStartScale
                                 + (1 - _finishStartScale) * eased;
                             var alpha = _finishStartAlpha * (1 - progress);
-                            var stroke = 4.5 + (3.0 - 4.5) * progress;
-                            Render(scale, alpha, stroke);
+                            var stroke = _finishStartStroke
+                                + (ClickStrokeDip - _finishStartStroke) * progress;
+                            Render(scale, alpha, stroke, scaleStrokeWidth: false);
                         }
                         else
                         {
                             var scale = ClickStartScale
                                 + (1 - ClickStartScale) * EvaluateEasing(progress);
-                            Render(scale, 1 - progress, 3.0);
+                            Render(scale, 1 - progress, ClickStrokeDip, scaleStrokeWidth: false);
                         }
 
                         complete = progress >= 1;
@@ -332,16 +361,52 @@ namespace ClickShow
 
             var elapsed = (Stopwatch.GetTimestamp() - _animationStart)
                 / (double)Stopwatch.Frequency;
-            var phase = Math.Clamp(
-                elapsed / BreathingPeriodSeconds,
-                0,
-                1);
-            var wave = 0.5 - 0.5 * Math.Cos(phase * Math.PI * 2);
+            var wave = EvaluateBreathingWave(elapsed);
             var scale = HoldStartScale
                 * (BreathingScaleLow + (BreathingScaleHigh - BreathingScaleLow) * wave);
             var alpha = BreathingOpacityLow
                 + (BreathingOpacityHigh - BreathingOpacityLow) * wave;
             return (scale, alpha);
+        }
+
+        internal static double EvaluateBreathingWave(double elapsedSeconds)
+        {
+            var phase = Math.Max(0, elapsedSeconds) / BreathingPeriodSeconds;
+            return 0.5 - 0.5 * Math.Cos(phase * Math.PI * 2);
+        }
+
+        internal static double EvaluateBreathingStrokeDip(
+            double baseStrokeDip,
+            double elapsedSeconds)
+        {
+            var wave = EvaluateBreathingWave(elapsedSeconds);
+            return baseStrokeDip
+                * (BreathingScaleLow
+                   + (BreathingScaleHigh - BreathingScaleLow) * wave);
+        }
+
+        private double GetHoldStrokeDip()
+        {
+            if (!_breathing)
+            {
+                return HoldStrokeDip;
+            }
+
+            var elapsed = (Stopwatch.GetTimestamp() - _animationStart)
+                / (double)Stopwatch.Frequency;
+            return EvaluateBreathingStrokeDip(HoldStrokeDip, elapsed);
+        }
+
+        internal static float EvaluateStrokePixels(
+            double strokeDip,
+            double dpiScale,
+            double scale,
+            bool scaleStrokeWidth = false)
+        {
+            var effectiveScale = scaleStrokeWidth ? Math.Max(0.01, scale) : 1.0;
+            return Math.Max(
+                1f,
+                (float)(strokeDip * Math.Max(0.01, dpiScale) * effectiveScale));
         }
 
         private double EvaluateEasing(double progress)
@@ -357,7 +422,20 @@ namespace ClickShow
             return _easing[index] + (_easing[index + 1] - _easing[index]) * fraction;
         }
 
-        private void Render(double scale, double alpha, double strokeDip)
+        internal static int EvaluatePixelSize(double sizeDip, double dpiScale)
+        {
+            return Math.Max(
+                1,
+                (int)Math.Round(
+                    sizeDip * Math.Max(0.01, dpiScale),
+                    MidpointRounding.AwayFromZero));
+        }
+
+        private void Render(
+            double scale,
+            double alpha,
+            double strokeDip,
+            bool scaleStrokeWidth)
         {
             if (_size <= 1)
             {
@@ -373,7 +451,12 @@ namespace ClickShow
                 (_argbColor >> 16) & 0xFF,
                 (_argbColor >> 8) & 0xFF,
                 _argbColor & 0xFF);
-            var stroke = Math.Max(1f, (float)(strokeDip * _dpiScale));
+            // Keep the stroke crisp and consistent with the WPF preview.
+            var stroke = EvaluateStrokePixels(
+                strokeDip,
+                _dpiScale,
+                scale,
+                scaleStrokeWidth);
 
             _window.Render(_size, _size, graphics =>
             {

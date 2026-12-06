@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | **日本語** | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.7.0
+# ClickShow++ 2.7.1
 
 Windows 用マウスクリック波紋ツール。左・中・右・X1・X2 の各クリックごとに、カーソル位置へ色の違う波紋を表示します。
 
@@ -64,15 +64,15 @@ Windows 10 1809+ または Windows 11（x64）。ランタイム同梱のため 
 
 ## インストール
 
-**バージョン選択**：`ClickShow-Setup-2.7.0.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.7.0-lite.exe` は約 2.3MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
+**バージョン選択**：`ClickShow-Setup-2.7.1.exe` は .NET ランタイム同梱（約 63MB）で、Windows 10/11 ならそのまま動作します。`ClickShow-Setup-2.7.1-lite.exe` は約 2.3MB ですが **.NET 8 デスクトップ ランタイム（x64）が必須**で、未導入だと起動できません（インストーラーが検出し、ダウンロード先を案内します）。迷ったら完全版を選んでください。
 
-ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.7.0.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.7.0-lite.zip`（Lite・約 0.35MB、同じくランタイムが必要）。
+ポータブル版も 2 種類：`ClickShowPlusPlus-Portable-2.7.1.zip`（完全版・約 63MB）と `ClickShowPlusPlus-Portable-2.7.1-lite.zip`（Lite・約 0.35MB、同じくランタイムが必要）。
 
-1. 本リポジトリの Releases ページから ClickShow-Setup-2.7.0.exe をダウンロード；
+1. 本リポジトリの Releases ページから ClickShow-Setup-2.7.1.exe をダウンロード；
 2. ウィザードに従ってインストール：カスタムパス対応（ドライブ直選択時は自動でフォルダーを追加）。デスクトップ / スタートメニューのショートカットは選択可；
 3. 旧バージョンが起動中の場合、終了を促すダイアログが表示されます。
 
-ポータブル版：ClickShowPlusPlus-Portable-2.7.0.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
+ポータブル版：ClickShowPlusPlus-Portable-2.7.1.zip を解凍してすぐ使用可能。インストール不要。設定は %APPDATA%/ClickShow に保存。
 
 ## 1.x からのアップグレード
 
@@ -95,6 +95,11 @@ dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained
 - **アンインストール後にスタートアップが残る？** アンインストーラーがレジストリを自動削除します。
 
 ## 更新履歴
+
+### 2.7.1（2026-12）
+- 長押しの呼吸アニメーションが 1 周期で止まる問題を修正；
+- プレビューと実際のエフェクトでサイズ・線幅・呼吸の不透明度を統一し、長押しリングの初期比率を 55% に戻しつつ少し太めに調整；
+- 異なる DPI のモニター間を移動した際に長押しリングのサイズが更新されない問題を修正し、DPI と呼吸の回帰テストを追加。
 
 ### 2.7.0（2026-12）
 - バックグラウンドランタイムを設定ウィンドウから分離し、トレイ常駐起動と待機時リソースを改善；

@@ -1,0 +1,52 @@
+using ClickShow;
+using Xunit;
+
+namespace ClickShow.Tests
+{
+    public sealed class NativeClickIndicatorTests
+    {
+        [Fact]
+        public void HoldBreathing_ContinuesPastFirstCycle()
+        {
+            Assert.Equal(0.55, NativeClickIndicator.HoldStartScale, 2);
+            Assert.InRange(NativeClickIndicator.EvaluateBreathingWave(0), 0.0, 0.0001);
+            Assert.InRange(NativeClickIndicator.EvaluateBreathingWave(0.9), 0.9999, 1.0001);
+            Assert.InRange(NativeClickIndicator.EvaluateBreathingWave(1.8), 0.0, 0.0001);
+            Assert.InRange(NativeClickIndicator.EvaluateBreathingWave(2.7), 0.9999, 1.0001);
+            Assert.InRange(NativeClickIndicator.EvaluateBreathingWave(5.4), 0.0, 0.0001);
+            Assert.InRange(
+                NativeClickIndicator.EvaluateBreathingStrokeDip(3.4, 0),
+                3.34,
+                3.35);
+            Assert.InRange(
+                NativeClickIndicator.EvaluateBreathingStrokeDip(3.4, 0.9),
+                3.48,
+                3.49);
+        }
+
+        [Fact]
+        public void NativeStroke_StaysClearAndHoldIsSlightlyThicker()
+        {
+            var clickStroke = NativeClickIndicator.EvaluateStrokePixels(3.0, 1.0, 0.2);
+            var holdStroke = NativeClickIndicator.EvaluateStrokePixels(3.4, 1.0, 0.55);
+            Assert.Equal(3.0, clickStroke, 3);
+            Assert.Equal(3.4, holdStroke, 3);
+            Assert.True(holdStroke > clickStroke);
+            Assert.Equal(6.0, NativeClickIndicator.EvaluateStrokePixels(3.0, 2.0, 0.2), 3);
+        }
+
+        [Theory]
+        [InlineData(1.0, 150)]
+        [InlineData(1.25, 188)]
+        [InlineData(1.5, 225)]
+        [InlineData(2.0, 300)]
+        public void LogicalRippleSize_ScalesOnlyWithMonitorDpi(
+            double dpiScale,
+            int expectedPixels)
+        {
+            Assert.Equal(
+                expectedPixels,
+                NativeClickIndicator.EvaluatePixelSize(150, dpiScale));
+        }
+    }
+}

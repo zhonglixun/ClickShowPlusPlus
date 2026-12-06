@@ -1,6 +1,6 @@
 [简体中文](README.md) | **English** | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.6.2
+# ClickShow++ 2.7.0
 
 Mouse-click ripple beautifier for Windows. Every left, middle, right, X1 and X2 click spreads a colored ripple right at the cursor.
 
@@ -64,15 +64,15 @@ Windows 10 1809+ or Windows 11 (x64). Self-contained runtime — **no .NET insta
 
 ## Install
 
-**Choose a build**: `ClickShow-Setup-2.6.2.exe` bundles the .NET runtime (~63 MB) and works on any Windows 10/11; `ClickShow-Setup-2.6.2-lite.exe` is only ~2.3 MB but **requires the .NET 8 Desktop Runtime (x64)** — without it the app cannot start (the installer checks and offers the download). Pick the full build if unsure.
+**Choose a build**: `ClickShow-Setup-2.7.0.exe` bundles the .NET runtime (~63 MB) and works on any Windows 10/11; `ClickShow-Setup-2.7.0-lite.exe` is only ~2.3 MB but **requires the .NET 8 Desktop Runtime (x64)** — without it the app cannot start (the installer checks and offers the download). Pick the full build if unsure.
 
-Portable zips come in both flavours too: `ClickShowPlusPlus-Portable-2.6.2.zip` (full, ~63 MB) and `ClickShowPlusPlus-Portable-2.6.2-lite.zip` (lite, ~0.35 MB, same runtime requirement).
+Portable zips come in both flavours too: `ClickShowPlusPlus-Portable-2.7.0.zip` (full, ~63 MB) and `ClickShowPlusPlus-Portable-2.7.0-lite.zip` (lite, ~0.35 MB, same runtime requirement).
 
-1. Download ClickShow-Setup-2.6.2.exe from the Releases page of this repository;
+1. Download ClickShow-Setup-2.7.0.exe from the Releases page of this repository;
 2. Run the wizard: custom install path supported (choosing a drive root automatically adds a folder); desktop and Start Menu shortcuts are optional;
 3. If an older version is running, the installer will ask to close it first.
 
-Portable: download ClickShowPlusPlus-Portable-2.6.2.zip, unzip and run — no installation needed; settings live in %APPDATA%/ClickShow.
+Portable: download ClickShowPlusPlus-Portable-2.7.0.zip, unzip and run — no installation needed; settings live in %APPDATA%/ClickShow.
 
 ## Upgrading from 1.x
 
@@ -95,6 +95,12 @@ Installer: compile `installer/ClickShow.iss` with [Inno Setup 6](https://jrsoftw
 - **Broken autostart entry after uninstalling?** The uninstaller cleans up the autostart registry entry automatically.
 
 ## Changelog
+
+### 2.7.0 (2026-12)
+- Decoupled the background runtime from the settings window: silent tray startup is faster and uses fewer idle resources;
+- Moved click ripples, hold rings, the mouse dot and scroll feedback to native overlay surfaces for smoother high-refresh-rate tracking;
+- Settings now use atomic saves with backup recovery, and update checks add timeout, cancellation, distribution matching and SHA-256 verification;
+- Added automated tests, diagnostic logs and global exception handling for better stability and maintainability.
 
 ### 2.6.2 (2026-12)
 - Fixed the all-white settings window regression introduced in 2.6.1;

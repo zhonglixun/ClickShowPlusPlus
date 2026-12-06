@@ -16,6 +16,18 @@ namespace ClickShow
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            AppLog.Info("Application startup.");
+            DispatcherUnhandledException += (_, args) =>
+                AppLog.Error("Unhandled dispatcher exception.", args.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+                AppLog.Error(
+                    "Unhandled application exception.",
+                    args.ExceptionObject as Exception);
+            TaskScheduler.UnobservedTaskException += (_, args) =>
+            {
+                AppLog.Error("Unobserved task exception.", args.Exception);
+                args.SetObserved();
+            };
             ToolTipCenterBehavior.Register();
             _accentCode = SettingsStore.ReadAccentCode();
             _accentCustomColor = SettingsStore.ReadAccentCustomColor();
@@ -60,35 +72,36 @@ namespace ClickShow
                     ApplyTheme(ThemeWatcher.IsLightTheme);
                 }
             });
+            _runtime = new ClickShowRuntime();
+            _runtime.ShowSettingsRequested += (_, _) =>
+                Dispatcher.InvokeAsync(() => ShowSettingsWindow(false));
+            _runtime.ShowUpdateSettingsRequested += (_, _) =>
+                Dispatcher.InvokeAsync(() => ShowSettingsWindow(true));
+            _runtime.ExitRequested += (_, _) =>
+            {
+                _settingsWindow?.Close();
+                Shutdown();
+            };
+            _runtime.Start();
             // 静默启动：只进托盘不弹窗；托盘左键或第二个实例可唤出设置
-            var showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings");
-            var mainWindow = new MainWindow();
-            MainWindow = mainWindow;
-            mainWindow.StartBackend();
+            _showSettings = new EventWaitHandle(
+                false,
+                EventResetMode.AutoReset,
+                "Local\\ClickShow.ShowSettings");
             if (!silent)
             {
-                mainWindow.ShowSettingsWindow();
+                ShowSettingsWindow(false);
             }
 
-            // 监听必须在 MainWindow 赋值后启动，避免启动早期的唤醒信号丢失。
+            // 监听必须在运行时启动后开始，避免启动早期的唤醒信号丢失。
             Task.Run(() =>
             {
                 while (true)
                 {
                     try
                     {
-                        showSettings.WaitOne();
-                        Dispatcher.InvokeAsync(() =>
-                        {
-                            try
-                            {
-                                mainWindow.ShowSettingsWindow();
-                            }
-                            catch
-                            {
-                                // 单个唤醒失败不应终止后续唤醒循环。
-                            }
-                        });
+                        _showSettings.WaitOne();
+                        Dispatcher.InvokeAsync(() => ShowSettingsWindow(false));
                     }
                     catch
                     {
@@ -100,12 +113,46 @@ namespace ClickShow
 
         private Mutex _instanceMutex;
         private bool _ownsMutex;
+        private EventWaitHandle _showSettings;
+        private ClickShowRuntime _runtime;
+        private MainWindow _settingsWindow;
         private static string _accentCode = AccentPalette.DefaultKey;
         private static string _accentCustomColor = "#FF3B82F6";
         private static UiThemeMode _uiThemeMode = UiThemeMode.System;
         private static bool _isLightTheme = true;
 
         public static bool IsCurrentThemeLight => _isLightTheme;
+
+        public static ClickShowRuntime Runtime => (Current as App)?._runtime;
+
+        private void ShowSettingsWindow(bool showUpdate)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(() => ShowSettingsWindow(showUpdate));
+                return;
+            }
+
+            if (_settingsWindow == null)
+            {
+                var window = new MainWindow(_runtime);
+                _settingsWindow = window;
+                window.InitializeSettingsView();
+                window.Closed += (_, _) =>
+                {
+                    if (ReferenceEquals(_settingsWindow, window))
+                    {
+                        _settingsWindow = null;
+                        MainWindow = null;
+                    }
+                };
+            }
+            _settingsWindow.ShowSettingsWindow();
+            if (showUpdate)
+            {
+                _settingsWindow.ShowUpdateSettings();
+            }
+        }
 
         public static void ApplyUiThemeMode(UiThemeMode mode)
         {
@@ -125,6 +172,7 @@ namespace ClickShow
 
         protected override void OnExit(ExitEventArgs e)
         {
+            AppLog.Info("Application exit.");
             // 只有创建并持有互斥量的实例才能释放；副实例释放会抛异常
             if (_ownsMutex && _instanceMutex != null)
             {
@@ -138,6 +186,10 @@ namespace ClickShow
             }
             _instanceMutex?.Dispose();
             _instanceMutex = null;
+            _showSettings?.Dispose();
+            _showSettings = null;
+            _runtime?.Dispose();
+            _runtime = null;
             base.OnExit(e);
         }
 

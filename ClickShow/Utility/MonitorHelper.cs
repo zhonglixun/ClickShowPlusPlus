@@ -93,6 +93,29 @@ namespace ClickShow.Utility
             return MonitorFromPoint(new POINT { x = x, y = y }, MONITOR_DEFAULTTONEAREST);
         }
 
+        /// <summary>返回指定显示器句柄对应的缩放比例（96dpi=1.0）。</summary>
+        public static double GetDpiScaleForMonitor(IntPtr monitor)
+        {
+            if (monitor == IntPtr.Zero)
+            {
+                return 1.0;
+            }
+
+            try
+            {
+                uint dpiX = 96, dpiY = 96;
+                if (GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, ref dpiX, ref dpiY) == 0 && dpiX > 0)
+                {
+                    return dpiX / 96.0;
+                }
+            }
+            catch
+            {
+            }
+
+            return 1.0;
+        }
+
         /// <summary>返回该坐标所在显示器的当前刷新率；无法读取时返回 0。</summary>
         public static int GetRefreshRateForPoint(int x, int y)
         {
@@ -133,23 +156,7 @@ namespace ClickShow.Utility
         /// <summary>返回该坐标所在显示器的缩放比例（96dpi=1.0），失败回退 1.0。</summary>
         public static double GetDpiScaleForPoint(int x, int y)
         {
-            try
-            {
-                var mon = MonitorFromPoint(new POINT { x = x, y = y }, MONITOR_DEFAULTTONEAREST);
-                if (mon != IntPtr.Zero)
-                {
-                    uint dpiX = 96, dpiY = 96;
-                    if (GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, ref dpiX, ref dpiY) == 0 && dpiX > 0)
-                    {
-                        return dpiX / 96.0;
-                    }
-                }
-            }
-            catch
-            {
-            }
-
-            return 1.0;
+            return GetDpiScaleForMonitor(GetMonitorHandleForPoint(x, y));
         }
 
         /// <summary>

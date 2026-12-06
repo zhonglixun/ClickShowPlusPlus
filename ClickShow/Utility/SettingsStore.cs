@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Forms;
 using System.Windows.Media;
@@ -32,38 +33,74 @@ namespace ClickShow.Utility
 
         public static AppSetting Load(out string notice)
         {
+            return LoadFromPath(NewPath, LegacyPath, out notice);
+        }
+
+        internal static AppSetting LoadFromPath(
+            string settingsPath,
+            string legacyPath,
+            out string notice)
+        {
             notice = null;
 
-            if (File.Exists(NewPath))
+            if (File.Exists(settingsPath))
             {
                 try
                 {
-                    var json = File.ReadAllText(NewPath);
-                    var setting = MyJsonConverter.Deserialize<AppSetting>(json);
-                    MigrateLegacyScrollTravel(setting, json);
-                    MigrateLegacyScrollFeedbackDefault(setting, json);
-                    if (!json.Contains("\"RipplePreset\""))
-                    {
-                        // 旧 v2 配置没有预设字段：颜色是用户自定义的，不能标成预设
-                        setting.Light.RipplePreset = "Custom";
-                        setting.Dark.RipplePreset = "Custom";
-                    }
-                    return setting;
+                    return DeserializeSetting(File.ReadAllText(settingsPath));
                 }
                 catch (Exception ex)
                 {
-                    notice = Res("configCorrupt", "Settings file is corrupted; defaults restored. ") + ex.Message;
+                    AppLog.Error("Failed to load settings file.", ex);
+                    if (TryLoadBackup(settingsPath, out var backup, out var backupError))
+                    {
+                        notice = Res(
+                            "configCorrupt",
+                            "Settings file is corrupted; the previous backup was restored. ");
+                        try
+                        {
+                            SaveToPath(backup, settingsPath);
+                        }
+                        catch (Exception saveError)
+                        {
+                            AppLog.Error("Failed to restore settings backup.", saveError);
+                        }
+                        return backup;
+                    }
+
+                    notice = Res("configCorrupt", "Settings file is corrupted; defaults restored. ")
+                        + ex.Message;
+                    if (backupError != null)
+                    {
+                        AppLog.Error("Settings backup could not be loaded.", backupError);
+                    }
                     return new AppSetting();
                 }
             }
 
-            if (File.Exists(LegacyPath))
+            if (TryLoadBackup(settingsPath, out var recoveredBackup, out _))
+            {
+                notice = Res(
+                    "configCorrupt",
+                    "Settings file was missing; the previous backup was restored. ");
+                try
+                {
+                    SaveToPath(recoveredBackup, settingsPath);
+                }
+                catch (Exception restoreError)
+                {
+                    AppLog.Error("Failed to restore the missing settings file.", restoreError);
+                }
+                return recoveredBackup;
+            }
+
+            if (!string.IsNullOrEmpty(legacyPath) && File.Exists(legacyPath))
             {
                 try
                 {
-                    var appearance = ParseLegacy(File.ReadAllText(LegacyPath));
+                    var appearance = ParseLegacy(File.ReadAllText(legacyPath));
                     var setting = AppSetting.FromSingleAppearance(appearance);
-                    Save(setting);
+                    SaveToPath(setting, settingsPath);
                     return setting;
                 }
                 catch (Exception ex)
@@ -172,8 +209,86 @@ namespace ClickShow.Utility
 
         public static void Save(AppSetting setting)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(NewPath));
-            File.WriteAllText(NewPath, MyJsonConverter.Serialize(setting));
+            SaveToPath(setting, NewPath);
+        }
+
+        internal static void SaveToPath(AppSetting setting, string settingsPath)
+        {
+            if (setting == null)
+            {
+                throw new ArgumentNullException(nameof(setting));
+            }
+
+            if (string.IsNullOrWhiteSpace(settingsPath))
+            {
+                throw new ArgumentException("A settings path is required.", nameof(settingsPath));
+            }
+
+            var directory = Path.GetDirectoryName(settingsPath);
+            if (string.IsNullOrEmpty(directory))
+            {
+                directory = Directory.GetCurrentDirectory();
+            }
+            Directory.CreateDirectory(directory);
+            var temporaryPath = settingsPath + ".tmp";
+            var backupPath = settingsPath + ".bak";
+            try
+            {
+                var json = MyJsonConverter.Serialize(setting);
+                using (var stream = new FileStream(
+                           temporaryPath,
+                           FileMode.Create,
+                           FileAccess.Write,
+                           FileShare.None,
+                           4096,
+                           FileOptions.WriteThrough))
+                using (var writer = new StreamWriter(
+                           stream,
+                           new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    stream.Flush(flushToDisk: true);
+                }
+
+                if (File.Exists(settingsPath))
+                {
+                    try
+                    {
+                        File.Replace(temporaryPath, settingsPath, backupPath, ignoreMetadataErrors: true);
+                    }
+                    catch (PlatformNotSupportedException)
+                    {
+                        File.Move(temporaryPath, settingsPath, overwrite: true);
+                    }
+                    catch (IOException)
+                    {
+                        File.Move(temporaryPath, settingsPath, overwrite: true);
+                    }
+                }
+                else
+                {
+                    File.Move(temporaryPath, settingsPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Failed to save settings.", ex);
+                throw;
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temporaryPath))
+                    {
+                        File.Delete(temporaryPath);
+                    }
+                }
+                catch
+                {
+                }
+            }
         }
 
         /// <summary>
@@ -186,13 +301,54 @@ namespace ClickShow.Utility
             {
                 if (doc.RootElement.TryGetProperty("Light", out _))
                 {
-                    var setting = MyJsonConverter.Deserialize<AppSetting>(text);
-                    MigrateLegacyScrollTravel(setting, text);
-                    MigrateLegacyScrollFeedbackDefault(setting, text);
-                    return setting;
+                    return DeserializeSetting(text);
                 }
             }
             return AppSetting.FromSingleAppearance(ParseLegacy(text));
+        }
+
+        private static AppSetting DeserializeSetting(string json)
+        {
+            var setting = MyJsonConverter.Deserialize<AppSetting>(json);
+            if (setting == null)
+            {
+                throw new InvalidDataException("The settings file did not contain a settings object.");
+            }
+
+            MigrateLegacyScrollTravel(setting, json);
+            MigrateLegacyScrollFeedbackDefault(setting, json);
+            if (!json.Contains("\"RipplePreset\""))
+            {
+                // 旧 v2 配置没有预设字段：颜色是用户自定义的，不能标成预设
+                setting.Light.RipplePreset = "Custom";
+                setting.Dark.RipplePreset = "Custom";
+            }
+            return setting;
+        }
+
+        private static bool TryLoadBackup(
+            string settingsPath,
+            out AppSetting setting,
+            out Exception error)
+        {
+            setting = null;
+            error = null;
+            var backupPath = settingsPath + ".bak";
+            if (!File.Exists(backupPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                setting = DeserializeSetting(File.ReadAllText(backupPath));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+                return false;
+            }
         }
 
         /// <summary>

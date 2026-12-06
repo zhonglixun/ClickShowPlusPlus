@@ -226,6 +226,8 @@ namespace ClickShow.Settings
                 ScrollUpStartDistance = ScrollUpStartDistance,
                 ScrollDownStartDistance = ScrollDownStartDistance,
                 ScrollTravelDistance = ScrollTravelDistance,
+                ScrollFeedbackColorMode = ScrollFeedbackColorMode,
+                ScrollFeedbackColor = ScrollFeedbackColor,
                 IndicatorSize = IndicatorSize,
                 RippleDurationMs = RippleDurationMs,
                 RippleEasing = RippleEasing,

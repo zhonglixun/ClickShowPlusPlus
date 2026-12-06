@@ -75,6 +75,7 @@ namespace ClickShow
             if (Opacity <= 0.01 && _velocity < 1)
             {
                 Opacity = 0;
+                Offset = 0;
                 IsActive = false;
             }
         }

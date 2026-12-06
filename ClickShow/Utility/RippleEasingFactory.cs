@@ -29,5 +29,22 @@ namespace ClickShow.Utility
                     return null;
             }
         }
+
+        /// <summary>
+        /// Samples a WPF easing function on the caller (UI) thread so native
+        /// overlays can reproduce the exact curve without touching WPF objects
+        /// from their render thread.
+        /// </summary>
+        public static float[] Sample(IEasingFunction easing, int sampleCount = 65)
+        {
+            sampleCount = Math.Max(2, sampleCount);
+            var samples = new float[sampleCount];
+            for (var i = 0; i < sampleCount; i++)
+            {
+                var progress = i / (double)(sampleCount - 1);
+                samples[i] = (float)(easing?.Ease(progress) ?? progress);
+            }
+            return samples;
+        }
     }
 }

@@ -61,6 +61,21 @@ namespace ClickShow.Utility
         }
 
         private const uint MONITOR_DEFAULTTONEAREST = 2;
+        private const int ForegroundCacheMilliseconds = 120;
+        private static readonly object ForegroundCacheSync = new object();
+        private static ForegroundSnapshot _foregroundCache;
+        private static long _foregroundCacheTicks;
+
+        private sealed class ForegroundSnapshot
+        {
+            public IntPtr Window;
+            public uint ProcessId;
+            public string ProcessName;
+            public string ExecutableName;
+            public string ClassName;
+            public bool IsDesktop;
+            public bool IsFullscreen;
+        }
 
         /// <summary>前台窗口句柄（供“抓取前台程序”等功能复用）。</summary>
         public static IntPtr GetForegroundWindowHandle()
@@ -129,10 +144,10 @@ namespace ClickShow.Utility
                 return false;
             }
 
-            GetWindowThreadProcessId(hwnd, out var foregroundPid);
+            var snapshot = GetForegroundSnapshot(hwnd);
 
             // 本程序自己的界面不显示特效（预览区负责演示，避免双重触发）
-            if (foregroundPid == OwnProcessId)
+            if (snapshot.ProcessId == OwnProcessId)
             {
                 return true;
             }
@@ -140,26 +155,16 @@ namespace ClickShow.Utility
             // 指定程序静默：前台进程在列表中即静默（不限全屏）
             if (setting.SilentProcesses != null && setting.SilentProcesses.Count > 0)
             {
-                try
+                if (!string.IsNullOrEmpty(snapshot.ProcessName))
                 {
-                    if (foregroundPid != 0)
+                    var exe = snapshot.ExecutableName;
+                    var plain = snapshot.ProcessName;
+                    if (setting.SilentProcesses.Any(item =>
+                        (item ?? "").Trim().ToLowerInvariant() is { Length: > 0 } p
+                        && (p == exe || p == plain)))
                     {
-                        var processName = Process.GetProcessById((int)foregroundPid).ProcessName;
-                        if (!string.IsNullOrEmpty(processName))
-                        {
-                            var exe = (processName + ".exe").ToLowerInvariant();
-                            var plain = processName.ToLowerInvariant();
-                            if (setting.SilentProcesses.Any(item =>
-                                (item ?? "").Trim().ToLowerInvariant() is { Length: > 0 } p && (p == exe || p == plain)))
-                            {
-                                return true;
-                            }
-                        }
+                        return true;
                     }
-                }
-                catch
-                {
-                    // 拿不到前台进程信息时忽略该项
                 }
             }
 
@@ -169,35 +174,83 @@ namespace ClickShow.Utility
                 return false;
             }
 
-            try
+            return snapshot.IsFullscreen && !snapshot.IsDesktop;
+        }
+
+        private static ForegroundSnapshot GetForegroundSnapshot(IntPtr hwnd)
+        {
+            var now = Environment.TickCount64;
+            lock (ForegroundCacheSync)
             {
-                // 桌面（Progman/WorkerW）铺满显示器但不是"全屏应用"，桌面点击要正常显示特效
-                var className = new StringBuilder(64);
-                GetClassName(hwnd, className, 64);
-                if (className.ToString() is "Progman" or "WorkerW")
+                if (_foregroundCache != null
+                    && _foregroundCache.Window == hwnd
+                    && now - _foregroundCacheTicks <= ForegroundCacheMilliseconds)
                 {
-                    return false;
+                    return _foregroundCache;
                 }
 
+                var snapshot = BuildForegroundSnapshot(hwnd);
+                _foregroundCache = snapshot;
+                _foregroundCacheTicks = now;
+                return snapshot;
+            }
+        }
+
+        private static ForegroundSnapshot BuildForegroundSnapshot(IntPtr hwnd)
+        {
+            var snapshot = new ForegroundSnapshot { Window = hwnd };
+            try
+            {
+                GetWindowThreadProcessId(hwnd, out snapshot.ProcessId);
+                if (snapshot.ProcessId != 0)
+                {
+                    using var process = Process.GetProcessById((int)snapshot.ProcessId);
+                    snapshot.ProcessName = process.ProcessName?.ToLowerInvariant();
+                    snapshot.ExecutableName = string.IsNullOrEmpty(snapshot.ProcessName)
+                        ? null
+                        : snapshot.ProcessName + ".exe";
+                }
+            }
+            catch
+            {
+                // The process may have exited between the window and process query.
+            }
+
+            try
+            {
+                var className = new StringBuilder(64);
+                GetClassName(hwnd, className, 64);
+                snapshot.ClassName = className.ToString();
+                snapshot.IsDesktop = snapshot.ClassName is "Progman" or "WorkerW";
+            }
+            catch
+            {
+            }
+
+            try
+            {
                 if (!GetWindowRect(hwnd, out var wr))
                 {
-                    return false;
+                    return snapshot;
                 }
 
                 var mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
                 var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
                 if (!GetMonitorInfo(mon, ref mi))
                 {
-                    return false;
+                    return snapshot;
                 }
 
-                return wr.Left == mi.rcMonitor.Left && wr.Top == mi.rcMonitor.Top
-                    && wr.Right == mi.rcMonitor.Right && wr.Bottom == mi.rcMonitor.Bottom;
+                snapshot.IsFullscreen = wr.Left == mi.rcMonitor.Left
+                    && wr.Top == mi.rcMonitor.Top
+                    && wr.Right == mi.rcMonitor.Right
+                    && wr.Bottom == mi.rcMonitor.Bottom;
             }
             catch
             {
-                return false;
             }
+
+            return snapshot;
         }
     }
 }

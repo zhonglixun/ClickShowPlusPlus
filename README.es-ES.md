@@ -1,6 +1,6 @@
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | **Español** | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-# ClickShow++ 2.6.2
+# ClickShow++ 2.7.0
 
 Embellecedor de clics del ratón para Windows. Cada clic izquierdo, central, derecho, X1 y X2 extiende una onda de color junto al cursor.
 
@@ -64,15 +64,15 @@ Windows 10 1809+ o Windows 11 (x64). Tiempo de ejecución incluido — **no se n
 
 ## Instalación
 
-**Elige versión**: `ClickShow-Setup-2.6.2.exe` incluye el runtime de .NET (~63 MB) y funciona en cualquier Windows 10/11; `ClickShow-Setup-2.6.2-lite.exe` ocupa solo ~2.3 MB pero **requiere .NET 8 Desktop Runtime (x64)**; sin él la aplicación no arranca (el instalador lo detecta y ofrece la descarga). Si dudas, usa la completa.
+**Elige versión**: `ClickShow-Setup-2.7.0.exe` incluye el runtime de .NET (~63 MB) y funciona en cualquier Windows 10/11; `ClickShow-Setup-2.7.0-lite.exe` ocupa solo ~2.3 MB pero **requiere .NET 8 Desktop Runtime (x64)**; sin él la aplicación no arranca (el instalador lo detecta y ofrece la descarga). Si dudas, usa la completa.
 
-También hay dos portátiles: `ClickShowPlusPlus-Portable-2.6.2.zip` (completa, ~63 MB) y `ClickShowPlusPlus-Portable-2.6.2-lite.zip` (Lite, ~0,26 MB, mismo requisito).
+También hay dos portátiles: `ClickShowPlusPlus-Portable-2.7.0.zip` (completa, ~63 MB) y `ClickShowPlusPlus-Portable-2.7.0-lite.zip` (Lite, ~0,26 MB, mismo requisito).
 
-1. Descarga ClickShow-Setup-2.6.2.exe desde la página de Releases de este repositorio;
+1. Descarga ClickShow-Setup-2.7.0.exe desde la página de Releases de este repositorio;
 2. Ejecuta el asistente: ruta de instalación personalizada (si eliges la raíz de una unidad se añade una carpeta automáticamente); accesos directos opcionales;
 3. Si hay una versión anterior en ejecución, el instalador pedirá cerrarla.
 
-Versión portátil: descarga ClickShowPlusPlus-Portable-2.6.2.zip, descomprime y ejecuta — sin instalación; la configuración vive en %APPDATA%/ClickShow.
+Versión portátil: descarga ClickShowPlusPlus-Portable-2.7.0.zip, descomprime y ejecuta — sin instalación; la configuración vive en %APPDATA%/ClickShow.
 
 ## Actualizar desde 1.x
 
@@ -95,6 +95,12 @@ Instalador: compila `installer/ClickShow.iss` con [Inno Setup 6](https://jrsoftw
 - **¿Entrada de autoarranque rota tras desinstalar?** El desinstalador limpia la entrada del registro automáticamente.
 
 ## Historial
+
+### 2.7.0 (2026-12)
+- Se separó el runtime en segundo plano de la ventana de ajustes: el inicio silencioso en la bandeja es más rápido y usa menos recursos en reposo;
+- Los efectos de clic, el anillo de pulsación, el punto del ratón y el aviso de desplazamiento usan ahora superficies nativas, con un seguimiento más fluido en pantallas de alta frecuencia;
+- La configuración se guarda de forma atómica con copia de seguridad y la actualización añade tiempo límite, cancelación, selección de edición y verificación SHA-256;
+- Se añadieron pruebas automatizadas, registros de diagnóstico y manejo global de excepciones para mejorar estabilidad y mantenimiento.
 
 ### 2.6.2 (2026-12)
 - Corregida la ventana de ajustes completamente blanca introducida en 2.6.1;

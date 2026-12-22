@@ -11,6 +11,9 @@ namespace ClickShow
         internal const double ClickStrokeDip = 3.0;
         internal const double HoldStartScale = 0.55;
         internal const double HoldStrokeDip = 3.4;
+        // The outer halo makes the same nominal diameter read wider in Glow.
+        // Keep the hold ring unchanged and trim only the click's final footprint.
+        internal const double GlowClickEndScale = 0.85;
         private const double BreathingPeriodSeconds = 1.8;
         private const double BreathingScaleLow = 0.985;
         private const double BreathingScaleHigh = 1.025;
@@ -36,6 +39,7 @@ namespace ClickShow
         private RectangleF _ellipse;
         private Rectangle _localClip;
         private double _maxScale;
+        private double _endScale;
 
         public NativeClickIndicator() => _draw = Draw;
         public bool IsPreview => _clip.HasValue;
@@ -62,12 +66,13 @@ namespace ClickShow
             _handoff = style.Glow && float.IsFinite(handoff) ? handoff : 0;
             _settling = pressed;
             _breathing = style.Breathing;
+            _endScale = ClickEndScale(_glow != null);
             _start = now;
             _duration = style.Duration * (secondary ? 0.75 : 1);
             _easing = style.Easing;
             _from = pressed ? PressPose(0) : holding ? HoldPose(0, _breathing)
                 : new Pose(ClickStartScale, secondary ? 0.84 : 1.0, ClickStrokeDip);
-            _maxScale = 1 + Math.Max(0, style.Peak - 1) * (_glow != null ? .87 : .80);
+            _maxScale = _endScale + Math.Max(0, style.Peak - 1) * (_glow != null ? .87 : .80);
             IsIdle = false;
             SetGeometry(center, style.Size, dpi);
             _releaseLight = ContactLight(now);
@@ -184,7 +189,7 @@ namespace ClickShow
             {
                 double p = elapsed / _duration;
                 double eased = EvaluateEasing(p);
-                var pose = Expand(_from, p, eased);
+                var pose = Expand(_from, p, eased, _endScale);
                 if (_glow != null)
                 {
                     var alpha = Math.Min(1, _from.Alpha + .18 * Math.Sin(Math.PI * p))
@@ -195,8 +200,10 @@ namespace ClickShow
             }
         }
 
-        internal static Pose Expand(Pose from, double p, double eased) => new(
-            from.Scale + (1 - from.Scale) * eased, from.Alpha * (1 - p),
+        internal static double ClickEndScale(bool glow) => glow ? GlowClickEndScale : 1.0;
+
+        internal static Pose Expand(Pose from, double p, double eased, double endScale = 1.0) => new(
+            from.Scale + (endScale - from.Scale) * eased, from.Alpha * (1 - p),
             from.Stroke + (ClickStrokeDip - from.Stroke) * p);
 
         internal static Pose HoldPose(double elapsed, bool breathing)

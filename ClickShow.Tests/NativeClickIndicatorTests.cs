@@ -35,6 +35,25 @@ namespace ClickShow.Tests
             Assert.Equal(6.0, NativeClickIndicator.EvaluateStrokePixels(3.0, 2.0, 0.2), 3);
         }
 
+        [Fact]
+        public void GlowClickCalibration_LeavesClassicAndHoldFootprintUnchanged()
+        {
+            Assert.Equal(1.0, NativeClickIndicator.ClickEndScale(glow: false), 6);
+            Assert.Equal(0.85, NativeClickIndicator.ClickEndScale(glow: true), 6);
+            Assert.Equal(0.55, NativeClickIndicator.HoldPose(0, breathing: false).Scale, 6);
+
+            var clickStart = new NativeClickIndicator.Pose(0.2, 1.0, 3.0);
+            Assert.Equal(0.85,
+                NativeClickIndicator.Expand(clickStart, 1, 1, NativeClickIndicator.ClickEndScale(true)).Scale, 6);
+            Assert.Equal(1.0,
+                NativeClickIndicator.Expand(clickStart, 1, 1, NativeClickIndicator.ClickEndScale(false)).Scale, 6);
+
+            var hold = NativeClickIndicator.HoldPose(0, breathing: false);
+            var released = NativeClickIndicator.Expand(hold, 1, 1, NativeClickIndicator.ClickEndScale(true));
+            Assert.Equal(0.85, released.Scale, 6);
+            Assert.Equal(0.0, released.Alpha, 6);
+        }
+
         [Theory]
         [InlineData(1.0, 150)]
         [InlineData(1.25, 188)]

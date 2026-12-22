@@ -1,9 +1,8 @@
 using System;
 using System.Diagnostics;
-using System.Linq;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
-using ClickShow.Settings;
 
 namespace ClickShow.Utility
 {
@@ -131,50 +130,14 @@ namespace ClickShow.Utility
             }
         }
 
-        public static bool ShouldSuppress(AppSetting setting)
+        internal static bool ShouldSuppress(IntPtr hwnd, bool fullscreen, HashSet<string> silentApps)
         {
-            if (setting == null || !setting.SilenceEnabled)
-            {
-                return false;
-            }
-
-            var hwnd = GetForegroundWindow();
-            if (hwnd == IntPtr.Zero)
-            {
-                return false;
-            }
-
+            if (hwnd == IntPtr.Zero) return false;
             var snapshot = GetForegroundSnapshot(hwnd);
-
-            // 本程序自己的界面不显示特效（预览区负责演示，避免双重触发）
-            if (snapshot.ProcessId == OwnProcessId)
-            {
-                return true;
-            }
-
-            // 指定程序静默：前台进程在列表中即静默（不限全屏）
-            if (setting.SilentProcesses != null && setting.SilentProcesses.Count > 0)
-            {
-                if (!string.IsNullOrEmpty(snapshot.ProcessName))
-                {
-                    var exe = snapshot.ExecutableName;
-                    var plain = snapshot.ProcessName;
-                    if (setting.SilentProcesses.Any(item =>
-                        (item ?? "").Trim().ToLowerInvariant() is { Length: > 0 } p
-                        && (p == exe || p == plain)))
-                    {
-                        return true;
-                    }
-                }
-            }
-
-            // 全屏自动隐藏：前台窗口矩形铺满所在显示器
-            if (!setting.FullscreenHide)
-            {
-                return false;
-            }
-
-            return snapshot.IsFullscreen && !snapshot.IsDesktop;
+            return snapshot.ProcessId == OwnProcessId
+                || (snapshot.ProcessName != null &&
+                    (silentApps.Contains(snapshot.ProcessName) || silentApps.Contains(snapshot.ExecutableName)))
+                || (fullscreen && snapshot.IsFullscreen && !snapshot.IsDesktop);
         }
 
         private static ForegroundSnapshot GetForegroundSnapshot(IntPtr hwnd)

@@ -1,0 +1,143 @@
+<UserControl
+    x:Class="ClickShow.TrailSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ClickShow"
+    xmlns:settings="clr-namespace:ClickShow.Settings">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="TrailVisibility" />
+
+        <!-- 选中项与下拉列表共用动态语言资源，切换语言时不重建选项。 -->
+        <DataTemplate x:Key="TrailModeTemplate">
+            <DockPanel>
+                <local:ColorSourceDot Mode="{Binding}" IsTrail="True" />
+                <TextBlock x:Name="Label" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="Auto">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeAuto}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="Accent">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeAccent}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="Left">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeLeft}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="Middle">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeMiddle}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="Right">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeRight}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="XButton1">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeX1}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="XButton2">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeX2}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding}" Value="Custom">
+                    <Setter TargetName="Label" Property="Text" Value="{DynamicResource trailModeCustom}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ContentControl Style="{StaticResource Card}">
+        <StackPanel>
+            <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
+                          Style="{StaticResource SwitchCheckBox}"
+                          AutomationProperties.Name="{DynamicResource trailTitle}"
+                          IsChecked="{Binding EnableTrail, Mode=TwoWay}" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource trailTitle}" />
+                    <TextBlock Margin="0,3,0,0" Style="{StaticResource SmallHint}"
+                               Text="{DynamicResource trailPreviewHint}" />
+                </StackPanel>
+            </DockPanel>
+
+            <DockPanel Margin="16,12,0,0" IsEnabled="{Binding EnableTrail}"
+                       Visibility="{Binding EnableTrail, Converter={StaticResource TrailVisibility}}">
+                <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
+                          Style="{StaticResource SwitchCheckBox}"
+                          AutomationProperties.Name="{DynamicResource trailMorph}"
+                          AutomationProperties.HelpText="{DynamicResource trailMorphHint}"
+                          IsChecked="{Binding EnableTrailMorph, Mode=TwoWay}" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource trailMorph}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Margin="0,3,0,0" Style="{StaticResource SmallHint}"
+                               Text="{DynamicResource trailMorphHint}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+
+            <Grid Margin="0,14,0,0" Visibility="{Binding EnableTrail, Converter={StaticResource TrailVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" MinWidth="104" MaxWidth="168" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MinWidth="88" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Margin="0,0,12,0" Style="{StaticResource FieldLabel}"
+                           Text="{DynamicResource trailColor}" TextWrapping="Wrap" />
+                <DockPanel Grid.Column="1" Grid.ColumnSpan="2">
+                    <Button DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,0"
+                            Style="{StaticResource GhostButton}" Click="PickColor_Click"
+                            AutomationProperties.Name="{DynamicResource trailPickerHint}"
+                            ToolTip="{DynamicResource trailPickerHint}">
+                        <TextBlock Text="{DynamicResource trailPickColor}" TextWrapping="Wrap" />
+                    </Button>
+                    <ComboBox ItemsSource="{x:Static settings:AppearanceSetting.TrailColorModes}"
+                              ItemTemplate="{StaticResource TrailModeTemplate}"
+                              AutomationProperties.Name="{DynamicResource trailColor}"
+                              SelectedItem="{Binding TrailColorMode, Mode=TwoWay}" />
+                </DockPanel>
+
+                <TextBlock Grid.Row="1" Margin="0,8,12,0" Style="{StaticResource FieldLabel}"
+                           Text="{DynamicResource trailSpeed}" TextWrapping="Wrap" />
+                <local:DefaultSlider Grid.Row="1" Grid.Column="1" Margin="0,8,12,0"
+                                     AutomationProperties.Name="{DynamicResource trailSpeed}"
+                                     Minimum="300" Maximum="2400" DefaultValue="1000"
+                                     TickFrequency="50" SmallChange="50" LargeChange="200"
+                                     IsSnapToTickEnabled="True"
+                                     Value="{Binding TrailSpeed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,8,0,0" Style="{StaticResource MetricText}">
+                    <Run Text="{Binding TrailSpeed, Mode=OneWay}" /> <Run Text="{DynamicResource trailSpeedUnit}" />
+                </TextBlock>
+                <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2,0,0"
+                           Style="{StaticResource SmallHint}" Text="{DynamicResource trailSpeedHint}" />
+
+                <TextBlock Grid.Row="3" Margin="0,8,12,0" Style="{StaticResource FieldLabel}"
+                           Text="{DynamicResource trailLength}" TextWrapping="Wrap" />
+                <local:DefaultSlider Grid.Row="3" Grid.Column="1" Margin="0,8,12,0"
+                                     AutomationProperties.Name="{DynamicResource trailLength}"
+                                     Minimum="30" Maximum="240" DefaultValue="{x:Static settings:AppearanceSetting.DefaultTrailLength}"
+                                     TickFrequency="5" SmallChange="5" LargeChange="20"
+                                     IsSnapToTickEnabled="True"
+                                     Value="{Binding TrailLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="3" Grid.Column="2" Margin="0,8,0,0" Style="{StaticResource MetricText}">
+                    <Run Text="{Binding TrailLength, Mode=OneWay}" /> <Run Text="{DynamicResource trailLengthUnit}" />
+                </TextBlock>
+
+                <TextBlock Grid.Row="4" Margin="0,8,12,0" Style="{StaticResource FieldLabel}"
+                           Text="{DynamicResource trailFadeMs}" TextWrapping="Wrap" />
+                <local:DefaultSlider Grid.Row="4" Grid.Column="1" Margin="0,8,12,0"
+                                     AutomationProperties.Name="{DynamicResource trailFadeMs}"
+                                     Minimum="80" Maximum="400" DefaultValue="180"
+                                     TickFrequency="10" SmallChange="10" LargeChange="40"
+                                     IsSnapToTickEnabled="True"
+                                     Value="{Binding TrailFadeMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Grid.Row="4" Grid.Column="2" Margin="0,8,0,0" Style="{StaticResource MetricText}">
+                    <Run Text="{Binding TrailFadeMs, Mode=OneWay}" /> <Run Text="{DynamicResource trailFadeMsUnit}" />
+                </TextBlock>
+            </Grid>
+        </StackPanel>
+    </ContentControl>
+</UserControl>

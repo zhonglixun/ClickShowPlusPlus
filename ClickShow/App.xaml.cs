@@ -29,9 +29,6 @@ namespace ClickShow
                 args.SetObserved();
             };
             ToolTipCenterBehavior.Register();
-            _accentCode = SettingsStore.ReadAccentCode();
-            _accentCustomColor = SettingsStore.ReadAccentCustomColor();
-            _uiThemeMode = SettingsStore.ReadUiThemeMode();
             var silent = false;
             foreach (var arg in e.Args)
             {
@@ -51,7 +48,8 @@ namespace ClickShow
                 {
                     try
                     {
-                        EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings").Set();
+                        using var signal = EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings");
+                        signal.Set();
                     }
                     catch (Exception)
                     {
@@ -62,17 +60,15 @@ namespace ClickShow
                 Shutdown();
                 return;
             }
-            // 语言按设置（未设置时按系统语言）解析；槽位 0 = 语言，槽位 1 = 主题
-            ApplyLanguage(Languages.Resolve(SettingsStore.ReadLanguageCode()));
-            ApplyTheme(ResolveLightTheme());
-            ThemeWatcher.ThemeChanged += () => Dispatcher.Invoke(() =>
-            {
-                if (_uiThemeMode == UiThemeMode.System)
-                {
-                    ApplyTheme(ThemeWatcher.IsLightTheme);
-                }
-            });
+            _showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings");
             _runtime = new ClickShowRuntime();
+            var setting = _runtime.LoadSetting(out var notice);
+            _accentCode = setting.AccentColor;
+            _accentCustomColor = setting.CustomAccentColor;
+            _uiThemeMode = setting.UiThemeMode;
+            ApplyLanguage(Languages.Resolve(setting.Language));
+            ApplyTheme(ResolveLightTheme());
+            ThemeWatcher.ThemeChanged += OnThemeChanged;
             _runtime.ShowSettingsRequested += (_, _) =>
                 Dispatcher.InvokeAsync(() => ShowSettingsWindow(false));
             _runtime.ShowUpdateSettingsRequested += (_, _) =>
@@ -83,35 +79,31 @@ namespace ClickShow
                 Shutdown();
             };
             _runtime.Start();
-            // 静默启动：只进托盘不弹窗；托盘左键或第二个实例可唤出设置
-            _showSettings = new EventWaitHandle(
-                false,
-                EventResetMode.AutoReset,
-                "Local\\ClickShow.ShowSettings");
+            if (!string.IsNullOrEmpty(notice))
+                _runtime.ShowBalloon(notice, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
             if (!silent)
             {
                 ShowSettingsWindow(false);
             }
 
-            // 监听必须在运行时启动后开始，避免启动早期的唤醒信号丢失。
-            Task.Run(() =>
-            {
-                while (true)
-                {
-                    try
-                    {
-                        _showSettings.WaitOne();
-                        Dispatcher.InvokeAsync(() => ShowSettingsWindow(false));
-                    }
-                    catch
-                    {
-                        break;
-                    }
-                }
-            });
+            _wakeRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettings, (_, _) =>
+                Dispatcher.InvokeAsync(() => ShowSettingsWindow(false)), null, Timeout.Infinite, false);
         }
 
+        private RegisteredWaitHandle _wakeRegistration;
         private Mutex _instanceMutex;
+
+        private void OnThemeChanged()
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (_runtime == null) return;
+                if (_uiThemeMode == UiThemeMode.System) ApplyTheme(ThemeWatcher.IsLightTheme);
+                if (_runtime.Setting.ProfileMode == ProfileMode.System || _uiThemeMode == UiThemeMode.System)
+                    _runtime.ApplySettings();
+                _settingsWindow?.OnSystemThemeChanged();
+            });
+        }
         private bool _ownsMutex;
         private EventWaitHandle _showSettings;
         private ClickShowRuntime _runtime;
@@ -173,6 +165,10 @@ namespace ClickShow
         protected override void OnExit(ExitEventArgs e)
         {
             AppLog.Info("Application exit.");
+            ThemeWatcher.ThemeChanged -= OnThemeChanged;
+            _wakeRegistration?.Unregister(null);
+            _runtime?.Dispose();
+            _runtime = null;
             // 只有创建并持有互斥量的实例才能释放；副实例释放会抛异常
             if (_ownsMutex && _instanceMutex != null)
             {
@@ -188,8 +184,6 @@ namespace ClickShow
             _instanceMutex = null;
             _showSettings?.Dispose();
             _showSettings = null;
-            _runtime?.Dispose();
-            _runtime = null;
             base.OnExit(e);
         }
 

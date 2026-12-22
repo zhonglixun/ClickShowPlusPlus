@@ -40,6 +40,7 @@ namespace ClickShow
         private static readonly WndProcDelegate WindowProcDelegate = StaticWindowProc;
 
         private readonly object _sync = new object();
+        private readonly int _owner = Environment.CurrentManagedThreadId;
         private IntPtr _hwnd;
         private IntPtr _screenDc;
         private IntPtr _memoryDc;
@@ -53,6 +54,7 @@ namespace ClickShow
         private int _contentWidth;
         private int _contentHeight;
         private bool _isVisible;
+        internal Rectangle? Clip { get; set; }
         private bool _disposed;
 
         public NativeLayeredWindow()
@@ -88,6 +90,7 @@ namespace ClickShow
             _memoryDc = CreateCompatibleDC(_screenDc);
             if (_screenDc == IntPtr.Zero || _memoryDc == IntPtr.Zero)
             {
+                Dispose();
                 throw new InvalidOperationException("Unable to create the layered overlay device contexts.");
             }
 
@@ -122,6 +125,7 @@ namespace ClickShow
                 }
 
                 _graphics.ResetTransform();
+                _graphics.ResetClip();
                 _graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
                 _graphics.CompositingQuality = System.Drawing.Drawing2D.CompositingQuality.HighQuality;
                 _graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -134,13 +138,18 @@ namespace ClickShow
 
         public void Present(int screenX, int screenY)
         {
+            Present(screenX, screenY, 255);
+        }
+
+        public void Present(int screenX, int screenY, byte sourceConstantAlpha)
+        {
             lock (_sync)
             {
-                PresentCore(screenX, screenY, 255);
+                PresentCore(screenX, screenY, sourceConstantAlpha);
             }
         }
 
-        public void PresentPixels(
+        public bool PresentPixels(
             byte[] premultipliedBgra,
             int pixelWidth,
             int pixelHeight,
@@ -150,25 +159,35 @@ namespace ClickShow
         {
             if (premultipliedBgra == null)
             {
-                return;
+                return false;
             }
 
             lock (_sync)
             {
                 if (_disposed)
                 {
-                    return;
+                    return false;
                 }
 
-                EnsureDib(pixelWidth, pixelHeight, createDrawingSurface: false);
-                var required = _bufferWidth * _bufferHeight * 4;
+                if (pixelWidth <= 0 || pixelHeight <= 0) return false;
+                if (_dib == IntPtr.Zero || pixelWidth > _bufferWidth || pixelHeight > _bufferHeight)
+                    EnsureDib(Math.Max(_bufferWidth, (pixelWidth + 31) & ~31),
+                        Math.Max(_bufferHeight, (pixelHeight + 31) & ~31), createDrawingSurface: false);
+                _contentWidth = pixelWidth;
+                _contentHeight = pixelHeight;
+                int stride = pixelWidth * 4;
+                var required = stride * pixelHeight;
                 if (_bits == IntPtr.Zero || premultipliedBgra.Length < required)
                 {
-                    return;
+                    return false;
                 }
 
-                Marshal.Copy(premultipliedBgra, 0, _bits, required);
-                PresentCore(screenX, screenY, sourceConstantAlpha);
+                if (_bufferWidth == pixelWidth)
+                    Marshal.Copy(premultipliedBgra, 0, _bits, required);
+                else
+                    for (int row = 0; row < pixelHeight; row++)
+                        Marshal.Copy(premultipliedBgra, row * stride, _bits + row * _bufferWidth * 4, stride);
+                return PresentCore(screenX, screenY, sourceConstantAlpha);
             }
         }
 
@@ -188,6 +207,8 @@ namespace ClickShow
 
         public void Dispose()
         {
+            if (Environment.CurrentManagedThreadId != _owner)
+                throw new InvalidOperationException("Dispose the overlay on its owning thread.");
             lock (_sync)
             {
                 if (_disposed)
@@ -199,7 +220,8 @@ namespace ClickShow
                 if (_hwnd != IntPtr.Zero)
                 {
                     ShowWindow(_hwnd, SW_HIDE);
-                    DestroyWindow(_hwnd);
+                    if (!DestroyWindow(_hwnd))
+                        Utility.AppLog.Warn("Could not destroy overlay window: " + Marshal.GetLastWin32Error());
                     _hwnd = IntPtr.Zero;
                 }
 
@@ -211,24 +233,37 @@ namespace ClickShow
                 }
                 if (_screenDc != IntPtr.Zero)
                 {
-                    ReleaseDC(IntPtr.Zero, _screenDc);
+                    if (ReleaseDC(IntPtr.Zero, _screenDc) == 0)
+                        Utility.AppLog.Warn("Could not release overlay DC.");
                     _screenDc = IntPtr.Zero;
                 }
             }
         }
 
-        private void PresentCore(int screenX, int screenY, byte sourceConstantAlpha)
+        private bool PresentCore(int screenX, int screenY, byte sourceConstantAlpha)
         {
             if (_dib == IntPtr.Zero
                 || _contentWidth <= 0
                 || _contentHeight <= 0)
             {
-                return;
+                return false;
             }
 
             var destination = new NativePoint(screenX, screenY);
             var size = new NativeSize(_contentWidth, _contentHeight);
             var source = new NativePoint(0, 0);
+            if (Clip is Rectangle clip)
+            {
+                var visible = Rectangle.Intersect(clip, new Rectangle(screenX, screenY, _contentWidth, _contentHeight));
+                if (visible.Width <= 0 || visible.Height <= 0)
+                {
+                    if (_isVisible) Hide();
+                    return false;
+                }
+                destination = new NativePoint(visible.X, visible.Y);
+                source = new NativePoint(visible.X - screenX, visible.Y - screenY);
+                size = new NativeSize(visible.Width, visible.Height);
+            }
             var blend = new BlendFunction
             {
                 BlendOp = AC_SRC_OVER,
@@ -247,7 +282,7 @@ namespace ClickShow
                     ref blend,
                     ULW_ALPHA))
             {
-                return;
+                return false;
             }
 
             if (!_isVisible)
@@ -255,7 +290,30 @@ namespace ClickShow
                 ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
                 _isVisible = true;
             }
+            return true;
         }
+
+        internal bool IsUnobscured(Point tip)
+        {
+            if (!_isVisible || !IsWindowVisible(_hwnd) || IsIconic(_hwnd)) return false;
+            var target = WindowHelper.RootAtPoint(tip.X, tip.Y);
+            if (target == IntPtr.Zero) return false;
+            // Check Z order, not just WS_VISIBLE. A shell popup or another topmost app
+            // above our layer must never make us hide the only visible pointer.
+            const uint previous = 3;
+            var current = _hwnd;
+            for (int i = 0; i < 128; i++)
+            {
+                current = GetWindow(current, previous);
+                if (current == IntPtr.Zero) return true;
+                if (current == target) return false;
+            }
+            return false;
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
 
         private void EnsureBackBuffer(int width, int height)
         {

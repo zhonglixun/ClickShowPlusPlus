@@ -1,20 +1,13 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Threading;
-using ClickShow.Utility;
 
 namespace ClickShow
 {
-    /// <summary>
-    /// Native click/hold ring. It owns a small layered surface and drives its
-    /// animation with a dedicated timer instead of a transparent WPF window.
-    /// </summary>
+    // A live indicator, its HWND and its DC always belong to the effects thread.
     internal sealed class NativeClickIndicator : IDisposable
     {
         internal const double ClickStartScale = 0.2;
-        private const double ClickUpDurationRatio = 0.75;
         internal const double ClickStrokeDip = 3.0;
         internal const double HoldStartScale = 0.55;
         internal const double HoldStrokeDip = 3.4;
@@ -23,350 +16,212 @@ namespace ClickShow
         private const double BreathingScaleHigh = 1.025;
         private const double BreathingOpacityLow = 0.68;
         private const double BreathingOpacityHigh = 0.88;
-
-        private readonly object _sync = new object();
-        private readonly NativeLayeredWindow _window = new NativeLayeredWindow();
-        private Timer _timer;
-        private int _timerActive;
-        private int _tickBusy;
-        private bool _visible;
-        private bool _disposed;
-        private int _size;
-        private int _left;
-        private int _top;
-        private int _frameRate = 120;
-        private double _dpiScale = 1.0;
-        private int _argbColor = unchecked((int)0xFF1E90FF);
+        internal readonly record struct Pose(double Scale, double Alpha, double Stroke);
+        private readonly NativeLayeredWindow _window = new();
+        private readonly Pen _pen = new(Color.Transparent);
+        private readonly Action<Graphics> _draw;
+        private double _start, _duration, _dpi;
         private float[] _easing;
-        private long _animationStart;
-        private double _animationDuration;
-        private double _finishStartScale;
-        private double _finishStartAlpha;
-        private double _finishStartStroke;
-        private bool _isHolding;
-        private bool _breathing;
-        private bool _finishing;
-        private int _isIdle = 1;
+        private Pose _from;
+        private enum Phase { Press, Hold, Expand }
+        private Phase _phase;
+        private bool _breathing, _settling;
+        private GlowContour _glow;
+        private double _lastMotion, _contactStart;
+        private float _angle, _stretch, _handoff;
+        private GlowContour.Light _releaseLight;
+        private int _argb, _size, _buffer;
+        private Rectangle? _clip;
+        private Point _center;
+        private RectangleF _ellipse;
+        private Rectangle _localClip;
+        private double _maxScale;
 
-        public int Width => _size;
+        public NativeClickIndicator() => _draw = Draw;
+        public bool IsPreview => _clip.HasValue;
+        public bool IsIdle { get; private set; } = true;
+        public double LastUse { get; private set; }
+        public bool NeedsFrame => !IsIdle && (_phase == Phase.Expand || _settling ||
+            (_phase == Phase.Hold && (_breathing || _stretch > 0 || _handoff != 0)));
+        public bool IsPress => _phase == Phase.Press;
 
-        public int Height => _size;
-
-        public int LastLiveTime { get; set; } = Environment.TickCount;
-
-        public bool IsIdle => Volatile.Read(ref _isIdle) == 1;
-
-        public void Prepare()
+        public void Begin(Point center, double dpi, EffectStyle style, int argb,
+            double now, bool holding, Rectangle? clip, bool secondary = false, bool pressed = false,
+            float handoff = 0f)
         {
-            Volatile.Write(ref _isIdle, 0);
+            _clip = clip;
+            if (!style.Glow) _glow = null;
+            else if (_glow == null) _glow = new GlowContour(argb);
+            else if (_argb != argb) _glow.SetColor(argb);
+            // Only the pixel path uses source cropping. Clear it when a pooled ring goes classic.
+            _window.Clip = style.Glow ? clip : null;
+            _argb = argb;
+            _phase = pressed ? Phase.Press : holding ? Phase.Hold : Phase.Expand;
+            _lastMotion = _contactStart = now;
+            _angle = _stretch = 0;
+            _handoff = style.Glow && float.IsFinite(handoff) ? handoff : 0;
+            _settling = pressed;
+            _breathing = style.Breathing;
+            _start = now;
+            _duration = style.Duration * (secondary ? 0.75 : 1);
+            _easing = style.Easing;
+            _from = pressed ? PressPose(0) : holding ? HoldPose(0, _breathing)
+                : new Pose(ClickStartScale, secondary ? 0.84 : 1.0, ClickStrokeDip);
+            _maxScale = 1 + Math.Max(0, style.Peak - 1) * (_glow != null ? .87 : .80);
+            IsIdle = false;
+            SetGeometry(center, style.Size, dpi);
+            _releaseLight = ContactLight(now);
+            Render(_from, _releaseLight);
         }
 
-        public void SetSize(int pixelSize)
+        private void SetGeometry(Point point, double sizeDip, double dpi)
         {
-            lock (_sync)
-            {
-                _size = Math.Max(1, pixelSize);
-            }
+            _center = point;
+            _dpi = dpi;
+            _size = EvaluatePixelSize(sizeDip, dpi);
+            _buffer = BufferSize(_size, dpi, _maxScale, _glow != null);
         }
 
-        public void Play(
-            int argbColor,
-            bool isDown,
-            double durationSeconds,
-            float[] easing,
-            int frameRate)
+        internal static int BufferSize(int size, double dpi, double peak, bool glow = false)
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            lock (_sync)
-            {
-                _argbColor = argbColor;
-                _easing = easing;
-                _isHolding = false;
-                _breathing = false;
-                _finishing = false;
-                _animationDuration = Math.Max(
-                    0.05,
-                    durationSeconds * (isDown ? 1 : ClickUpDurationRatio));
-                _animationStart = Stopwatch.GetTimestamp();
-                _frameRate = NormalizeFrameRate(frameRate);
-                LastLiveTime = Environment.TickCount;
-                Volatile.Write(ref _isIdle, 0);
-                StartTimer();
-                Render(0, isDown ? 1.0 : 0.84, ClickStrokeDip, scaleStrokeWidth: false);
-            }
+            // Overshoot is allowed outside the nominal diameter, symmetrically on every side.
+            int pad = (int)Math.Ceiling(Math.Max(0, peak - 1) * size / 2);
+            if (glow) pad += (int)Math.Ceiling(7 * dpi);
+            return size + 2 * pad;
         }
 
-        public void BeginHold(int argbColor, int frameRate, bool breathing)
-        {
-            if (_disposed)
-            {
-                return;
-            }
+        internal static Pose PressPose(double elapsed) =>
+            new(ClickStartScale - .046 * (.5 - .5 * Math.Cos(Math.PI * Math.Clamp(elapsed / .13, 0, 1))),
+                .84, ClickStrokeDip);
 
-            lock (_sync)
-            {
-                _argbColor = argbColor;
-                _easing = null;
-                _isHolding = true;
-                _breathing = breathing;
-                _finishing = false;
-                _animationStart = Stopwatch.GetTimestamp();
-                _frameRate = NormalizeFrameRate(frameRate);
-                LastLiveTime = Environment.TickCount;
-                Volatile.Write(ref _isIdle, 0);
-                StartTimer();
-                Render(HoldStartScale, BreathingOpacityLow, HoldStrokeDip, scaleStrokeWidth: false);
-            }
+        private Pose CurrentHold(double now)
+        {
+            var elapsed = Math.Max(0, now - _start);
+            if (IsPress) return PressPose(elapsed);
+            var target = HoldPose(elapsed, _breathing);
+            if (!_settling) return target;
+            var f = 1 - Math.Pow(1 - Math.Min(1, elapsed / .13), 3);
+            return new Pose(_from.Scale + (target.Scale - _from.Scale) * f,
+                _from.Alpha + (target.Alpha - _from.Alpha) * f,
+                _from.Stroke + (target.Stroke - _from.Stroke) * f);
         }
 
-        public void SetFrameRate(int frameRate)
+        private GlowContour.Light ContactLight(double now)
         {
-            lock (_sync)
+            if (_glow == null) return default;
+            float breath = _phase == Phase.Hold && _breathing
+                ? (float)EvaluateBreathingWave(now - _start) : 0;
+            return GlowContour.Light.Contact(_angle, _stretch, breath, _handoff, (float)(now - _contactStart));
+        }
+
+        public void Promote(double now)
+        {
+            if (!IsPress) return;
+            _from = CurrentHold(now);
+            _phase = Phase.Hold;
+            _start = now;
+            _settling = true;
+        }
+
+        public void MoveHold(Point point, double dpi, double sizeDip, double now)
+        {
+            if (_phase == Phase.Expand || IsIdle) return;
+            if (_glow != null && _phase == Phase.Hold)
             {
-                _frameRate = NormalizeFrameRate(frameRate);
-                if (Volatile.Read(ref _timerActive) != 0)
+                float dt = (float)Math.Clamp(now - _lastMotion, .001, .1);
+                _lastMotion = now;
+                float dx = point.X - _center.X, dy = point.Y - _center.Y;
+                float speed = MathF.Sqrt(dx * dx + dy * dy) / (float)(dpi * dt);
+                float target = Math.Clamp((speed - 50) / 620, 0, 1);
+                if (speed > 50)
                 {
-                    _timer?.Change(0, FramePeriodMs());
+                    float heading = MathF.Atan2(dy, dx);
+                    float turn = MathF.IEEERemainder(heading - _angle, MathF.Tau);
+                    _angle = _stretch == 0 ? heading : GlowMaterial.Approach(_angle, _angle + turn, dt, .024f);
+                }
+                _stretch = GlowMaterial.Approach(_stretch, target, dt, target > _stretch ? .024f : .078f);
+                if (_stretch < .001f) _stretch = 0;
+            }
+            if (Math.Abs(_dpi - dpi) > .001 || _size != EvaluatePixelSize(sizeDip, dpi))
+            {
+                SetGeometry(point, sizeDip, dpi);
+                if (!NeedsFrame) Render(CurrentHold(now), ContactLight(now));
+            }
+            else if (_center != point)
+            {
+                _center = point;
+                if (!NeedsFrame)
+                {
+                    if (IsPreview && _glow == null) Render(CurrentHold(now), default);
+                    else _window.Present(point.X - _buffer / 2, point.Y - _buffer / 2, _alpha);
                 }
             }
         }
 
-        public void SetDpiScale(double dpiScale)
+        public void Release(double now)
         {
-            lock (_sync)
-            {
-                _dpiScale = Math.Clamp(dpiScale, 0.5, 4.0);
-            }
+            if (_phase == Phase.Expand || IsIdle) return;
+            _from = CurrentHold(now);
+            _releaseLight = ContactLight(now);
+            _start = now;
+            _phase = Phase.Expand;
+            _settling = false;
+            Render(_from, _releaseLight);
         }
 
-        /// <summary>Re-render a live hold ring after its DPI, size or monitor changed.</summary>
-        public void RefreshHold()
+        public void Tick(double now)
         {
-            lock (_sync)
+            if (!NeedsFrame) return;
+            double elapsed = Math.Max(0, now - _start);
+            if (_phase != Phase.Expand)
             {
-                if (_disposed || !_isHolding)
+                if (elapsed >= .13) _settling = false;
+                if (now - _contactStart >= .13) _handoff = 0;
+                Render(CurrentHold(now), ContactLight(now));
+            }
+            else if (elapsed >= _duration) Stop(now);
+            else
+            {
+                double p = elapsed / _duration;
+                double eased = EvaluateEasing(p);
+                var pose = Expand(_from, p, eased);
+                if (_glow != null)
                 {
-                    return;
+                    var alpha = Math.Min(1, _from.Alpha + .18 * Math.Sin(Math.PI * p))
+                        * (.5 + .5 * Math.Cos(Math.PI * Math.Clamp((p - .1) / .9, 0, 1)));
+                    pose = pose with { Alpha = alpha, Stroke = _from.Stroke + (1.15 - _from.Stroke) * p };
                 }
-
-                var (scale, alpha) = GetHoldValues();
-                Render(
-                    scale,
-                    alpha,
-                    GetHoldStrokeDip(),
-                    scaleStrokeWidth: false);
+                Render(pose, _glow == null ? default : _releaseLight.Expand((float)p, (float)eased));
             }
         }
 
-        public void FinishHold(double durationSeconds, float[] easing, Action completed)
-        {
-            if (_disposed)
-            {
-                completed?.Invoke();
-                return;
-            }
+        internal static Pose Expand(Pose from, double p, double eased) => new(
+            from.Scale + (1 - from.Scale) * eased, from.Alpha * (1 - p),
+            from.Stroke + (ClickStrokeDip - from.Stroke) * p);
 
-            lock (_sync)
-            {
-                var (scale, alpha) = GetHoldValues();
-                var stroke = GetHoldStrokeDip();
-                _finishStartStroke = stroke;
-                _finishStartScale = scale;
-                _finishStartAlpha = alpha;
-                _easing = easing;
-                _isHolding = false;
-                _breathing = false;
-                _finishing = true;
-                _animationDuration = Math.Max(0.05, durationSeconds);
-                _animationStart = Stopwatch.GetTimestamp();
-                _completion = completed;
-                StartTimer();
-                Render(scale, alpha, stroke, scaleStrokeWidth: false);
-            }
+        internal static Pose HoldPose(double elapsed, bool breathing)
+        {
+            if (!breathing) return new Pose(HoldStartScale, .8, HoldStrokeDip);
+            var wave = EvaluateBreathingWave(elapsed);
+            return new Pose(
+                HoldStartScale * (BreathingScaleLow + (BreathingScaleHigh - BreathingScaleLow) * wave),
+                BreathingOpacityLow + (BreathingOpacityHigh - BreathingOpacityLow) * wave,
+                EvaluateBreathingStrokeDip(HoldStrokeDip, elapsed));
         }
 
-        private Action _completion;
-
-        public void MoveTo(int left, int top)
+        public void Stop(double now)
         {
-            lock (_sync)
-            {
-                _left = left;
-                _top = top;
-                if (_visible)
-                {
-                    _window.Present(_left, _top);
-                }
-            }
-        }
-
-        public void Close()
-        {
-            Dispose();
+            if (IsIdle) return;
+            IsIdle = true;
+            LastUse = now;
+            _window.Hide();
         }
 
         public void Dispose()
         {
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _disposed = true;
-                StopTimer();
-                _visible = false;
-                _window.Dispose();
-                Volatile.Write(ref _isIdle, 1);
-            }
-        }
-
-        private void StartTimer()
-        {
-            if (Interlocked.CompareExchange(ref _timerActive, 1, 0) == 0)
-            {
-                timeBeginPeriod(1);
-                _timer = new Timer(OnTick, null, 0, FramePeriodMs());
-            }
-            else
-            {
-                _timer?.Change(0, FramePeriodMs());
-            }
-        }
-
-        private void StopTimer()
-        {
-            if (Interlocked.Exchange(ref _timerActive, 0) == 0)
-            {
-                return;
-            }
-
-            var timer = Interlocked.Exchange(ref _timer, null);
-            timer?.Dispose();
-            timeEndPeriod(1);
-            if (_visible)
-            {
-                _window.Hide();
-                _visible = false;
-            }
-        }
-
-        private void OnTick(object state)
-        {
-            if (Volatile.Read(ref _timerActive) == 0
-                || Interlocked.Exchange(ref _tickBusy, 1) != 0)
-            {
-                return;
-            }
-
-            try
-            {
-                bool complete = false;
-                Action completion = null;
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        complete = true;
-                    }
-                    else if (_isHolding)
-                    {
-                        if (_breathing)
-                        {
-                            var (scale, alpha) = GetHoldValues();
-                            Render(
-                                scale,
-                                alpha,
-                                GetHoldStrokeDip(),
-                                scaleStrokeWidth: false);
-                        }
-                    }
-                    else
-                    {
-                        var progress = Math.Clamp(
-                            (Stopwatch.GetTimestamp() - _animationStart)
-                            / (double)Stopwatch.Frequency
-                            / Math.Max(0.001, _animationDuration),
-                            0,
-                            1);
-                        if (_finishing)
-                        {
-                            var eased = EvaluateEasing(progress);
-                            var scale = _finishStartScale
-                                + (1 - _finishStartScale) * eased;
-                            var alpha = _finishStartAlpha * (1 - progress);
-                            var stroke = _finishStartStroke
-                                + (ClickStrokeDip - _finishStartStroke) * progress;
-                            Render(scale, alpha, stroke, scaleStrokeWidth: false);
-                        }
-                        else
-                        {
-                            var scale = ClickStartScale
-                                + (1 - ClickStartScale) * EvaluateEasing(progress);
-                            Render(scale, 1 - progress, ClickStrokeDip, scaleStrokeWidth: false);
-                        }
-
-                        complete = progress >= 1;
-                        if (complete)
-                        {
-                            completion = _completion;
-                            _completion = null;
-                        }
-                    }
-
-                    if (complete)
-                    {
-                        _visible = false;
-                        _window.Hide();
-                        Volatile.Write(ref _isIdle, 1);
-                        StopTimer();
-                    }
-                }
-
-                completion?.Invoke();
-            }
-            catch (Exception ex)
-            {
-                AppLog.Error("Native click indicator render failed.", ex);
-                lock (_sync)
-                {
-                    CompleteWithoutCallback();
-                }
-            }
-            finally
-            {
-                Volatile.Write(ref _tickBusy, 0);
-            }
-        }
-
-        private void CompleteWithoutCallback()
-        {
-            _visible = false;
-            _window.Hide();
-            Volatile.Write(ref _isIdle, 1);
-            StopTimer();
-        }
-
-        private (double Scale, double Alpha) GetHoldValues()
-        {
-            if (!_breathing)
-            {
-                return (HoldStartScale, 0.8);
-            }
-
-            var elapsed = (Stopwatch.GetTimestamp() - _animationStart)
-                / (double)Stopwatch.Frequency;
-            var wave = EvaluateBreathingWave(elapsed);
-            var scale = HoldStartScale
-                * (BreathingScaleLow + (BreathingScaleHigh - BreathingScaleLow) * wave);
-            var alpha = BreathingOpacityLow
-                + (BreathingOpacityHigh - BreathingOpacityLow) * wave;
-            return (scale, alpha);
+            _glow = null;
+            _pen.Dispose();
+            _window.Dispose();
         }
 
         internal static double EvaluateBreathingWave(double elapsedSeconds)
@@ -383,18 +238,6 @@ namespace ClickShow
             return baseStrokeDip
                 * (BreathingScaleLow
                    + (BreathingScaleHigh - BreathingScaleLow) * wave);
-        }
-
-        private double GetHoldStrokeDip()
-        {
-            if (!_breathing)
-            {
-                return HoldStrokeDip;
-            }
-
-            var elapsed = (Stopwatch.GetTimestamp() - _animationStart)
-                / (double)Stopwatch.Frequency;
-            return EvaluateBreathingStrokeDip(HoldStrokeDip, elapsed);
         }
 
         internal static float EvaluateStrokePixels(
@@ -431,66 +274,39 @@ namespace ClickShow
                     MidpointRounding.AwayFromZero));
         }
 
-        private void Render(
-            double scale,
-            double alpha,
-            double strokeDip,
-            bool scaleStrokeWidth)
+        private byte _alpha;
+        private void Render(Pose pose, GlowContour.Light light)
         {
-            if (_size <= 1)
+            var stroke = EvaluateStrokePixels(pose.Stroke, _dpi, pose.Scale);
+            int alpha = (int)Math.Round((byte)(_argb >> 24) * Math.Clamp(pose.Alpha, 0, 1));
+            _alpha = (byte)alpha;
+            var diameter = Math.Max(1f, (_size - stroke * 2) * (float)pose.Scale);
+            var x = _center.X - _buffer / 2;
+            var y = _center.Y - _buffer / 2;
+            if (_glow != null)
             {
+                var pixels = _glow.Draw(_buffer, diameter * .5f, stroke, (float)_dpi, light);
+                _window.PresentPixels(pixels, _buffer, _buffer, x, y, _alpha);
                 return;
             }
 
-            var effectiveAlpha = (int)Math.Clamp(
-                Math.Round((( _argbColor >> 24) & 0xFF) * Math.Clamp(alpha, 0, 1)),
-                0,
-                255);
-            var color = Color.FromArgb(
-                effectiveAlpha,
-                (_argbColor >> 16) & 0xFF,
-                (_argbColor >> 8) & 0xFF,
-                _argbColor & 0xFF);
-            // Keep the stroke crisp and consistent with the WPF preview.
-            var stroke = EvaluateStrokePixels(
-                strokeDip,
-                _dpiScale,
-                scale,
-                scaleStrokeWidth);
-
-            _window.Render(_size, _size, graphics =>
+            _pen.Color = Color.FromArgb(255, Color.FromArgb(_argb));
+            _pen.Width = stroke;
+            var offset = (_buffer - diameter) * .5f;
+            _ellipse = new RectangleF(offset, offset, diameter, diameter);
+            if (_clip is Rectangle clip)
             {
-                graphics.Clear(Color.Transparent);
-                graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                var diameter = Math.Max(1f, (_size - stroke * 2) * (float)scale);
-                var offset = (_size - diameter) / 2f;
-                using var pen = new Pen(color, stroke)
-                {
-                    LineJoin = LineJoin.Round,
-                    StartCap = LineCap.Round,
-                    EndCap = LineCap.Round
-                };
-                graphics.DrawEllipse(pen, offset, offset, diameter, diameter);
-            });
-            _window.Present(_left, _top);
-            _visible = true;
+                _localClip = clip;
+                _localClip.Offset(-x, -y);
+            }
+            _window.Render(_buffer, _buffer, _draw);
+            _window.Present(x, y, _alpha);
         }
 
-        private int FramePeriodMs()
+        private void Draw(Graphics graphics)
         {
-            return Math.Clamp((int)Math.Floor(1000.0 / _frameRate), 2, 34);
+            if (IsPreview) graphics.SetClip(_localClip, CombineMode.Replace);
+            graphics.DrawEllipse(_pen, _ellipse);
         }
-
-        private static int NormalizeFrameRate(int frameRate)
-        {
-            return Math.Clamp(frameRate <= 0 ? 120 : frameRate, 30, 120);
-        }
-
-        [System.Runtime.InteropServices.DllImport("winmm.dll")]
-        private static extern uint timeBeginPeriod(uint period);
-
-        [System.Runtime.InteropServices.DllImport("winmm.dll")]
-        private static extern uint timeEndPeriod(uint period);
     }
 }

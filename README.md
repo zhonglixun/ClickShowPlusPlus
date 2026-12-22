@@ -1,196 +1,57 @@
-# ClickShow++ 2.7.1
+<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
 
-简体中文 | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
+**简体中文** | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
-系统美化小玩具（Windows）：点击鼠标时在光标处扩散一圈彩色波纹，为每次左键、中键、右键、X1、X2 显示不同颜色的反馈，让每一次点击都有存在感。
+**ClickShow++** 给 Windows 鼠标加一点动感。轻点泛起波纹，按住时光环跟手，滚动时箭头指向滚动方向。原来的光标照常用。
 
-> 本项目是 [cuiliang/ClickShow](https://github.com/cuiliang/clickshow) 的现代化重制版（基于 1.4.1），感谢原作者。界面与功能全面重写，仅支持 Windows 10/11。
+[下载 Windows x64 版](https://github.com/zhonglixun/ClickShowPlusPlus/releases/latest) · [更新记录](https://github.com/zhonglixun/ClickShowPlusPlus/releases) · [反馈问题](https://github.com/zhonglixun/ClickShowPlusPlus/issues)
 
-![波纹效果演示](https://user-images.githubusercontent.com/1972649/122925974-f17ead00-d399-11eb-9c57-9b2f14dd5973.gif)
 
-<p align="center">
-  <img src="docs/screenshot-settings-light.png" width="49%" alt="浅色主题">
-  <img src="docs/screenshot-settings-dark.png" width="49%" alt="深色主题">
-</p>
+## 动效一览
 
-## 相比原版
+> 动图由 3.0.0 原生效果渲染按真实速度截取，为便于观看等比放大；背景与光标为演示示意。高速拖尾默认关闭，仅在拖尾演示中开启。
 
-这不是简单换皮。相比上游 ClickShow 1.4.1，当前版本主要集中在这些用户能直接感知的升级：
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/demo/clicks.gif" alt="左键、中键、右键和两颗侧键先后泛起不同颜色的波纹" width="100%"><br><strong>五键五色，一键切换风格</strong>　左、中、右与两颗侧键分别配色；凝光 / 经典可整体切换，也可从八套预设开始。</td>
+<td width="50%" valign="top"><img src="docs/demo/hold.gif" alt="长按拖动时光环跟随指针，松手后扩散消失" width="100%"><br><strong>按住，再松手</strong>　光环跟手并轻轻呼吸，松手按当前扩散样式散开。可关闭呼吸，也可在文字选择时隐藏。</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/demo/scroll.gif" alt="上下滚动时分别在光标上方和下方出现方向提示" width="100%"><br><strong>滚动有方向</strong>　提供「轻推收束」和「双弧」两种样式；上、下滚动分别显示在光标上方与下方，颜色、起点和共同行程都能调。</td>
+<td width="50%" valign="top"><img src="docs/demo/hover.gif" alt="彩色浮标跟随光标移动" width="100%"><br><strong>随时找到光标</strong>　实心 / 空心轮廓与光效可独立选择，配色和大小随你调整；全屏或指定应用中自动静默。</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/demo/trail.gif" alt="高速移动时鼠标指针被拉成一条流光，停下后恢复为原来的箭头光标" width="100%"><br><strong>高速拖尾与光标变形（可选，默认关闭）</strong>　快速移动时光标化作一束流光，停下后恢复你原本的 Windows 光标。可在设置中开启并调整；算法参考 lyfiiu 的 <a href="https://github.com/lyfiiu/FluidCursor">FluidCursor</a>，感谢作者开源。<a href="ClickShow/THIRD-PARTY-NOTICES.txt">MIT 许可与版权声明</a></td>
+</tr>
+</table>
 
-- 完整的 Windows 11 Fluent Design / Mica 设置界面与 10 种界面语言；
-- 五键独立配色、明暗双套、8 套主题和 Fluent 调色器；
-- 按住/拖动反馈、5 种扩散曲线、时长与自适应渲染帧率；
-- 全屏和指定程序静默、鼠标浮标、托盘快捷开关和开机自启；
-- 应用内更新、配置导入导出、安装器/便携版与 Per-Monitor V2 DPI 适配。
+## 调成你喜欢的样子
 
-## 功能
+浅色、深色各存一套，随系统切换，也可以固定使用其中一套。挑好配色和扩散样式，直接在预览区点一点、拖一拖。关掉设置窗口，特效照常运行；要完全退出，右键单击托盘图标。
 
-### 点击波纹
-- 五键（左/中/右/X1/X2）独立颜色与启用开关，支持取色器和十六进制精调；
-- **8 套颜色预设主题**：经典默认 / 霓虹夜行 / 糖果 / 海洋 / 夕阳 / 森林 / 莓果 / 马卡龙，一键应用；
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark.png"><img src="docs/demo/settings-light.png" width="100%" alt="ClickShow++ 外观设置，含动效风格切换与明暗预览区"></picture>
 
-- **动画时长** 200–600ms 可调；
-- **渲染帧率**：自动跟随当前显示器，也可锁定为 30 / 60 / 90 / 120 fps；
-- **按住反馈**：按住或拖动时在光标处保留呼吸环，松开后扩散消失；
-- **5 种扩散样式**：匀速 / 减速（自然）/ 强减速（水波）/ 轻微回弹 / 弹性波动；
-- 双底色预览区：浅色/深色场景即时试玩效果。
+## 下载与安装
 
-### 滚轮反馈
-- 滚动滚轮时在光标旁显示方向提示，可分别调整向上/向下起点与共同行程；
-- 内置真实动画预览，放慢播放便于对照调参。
+支持 Windows 10 1809 及以上版本、Windows 11（x64）。**第一次用，推荐完整安装版。** 便携版解压即用，两种方式共用 `%APPDATA%\ClickShow\setting.json`。
 
-### 明暗双套
-浅色 / 深色两套外观独立保存（大小、颜色、时长、样式），跟随系统主题自动切换，也可固定使用其中一套。
+| 公开版 3.0.0 | 安装版 | 便携版 |
+| --- | --- | --- |
+| 完整版 · 自带 .NET | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0.zip) |
+| 精简版 · 需 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0-lite.exe) | [367 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0-lite.zip) |
 
-### 鼠标浮标
-跟随光标的圆形指示点，大小与颜色可调，独立启停。
+<details>
+<summary>从源码构建</summary>
 
-### 静默
-- **全屏自动隐藏**：前台窗口铺满显示器时不显示特效，游戏、看片不干扰；
-- **指定程序静默**：把程序加入列表（手动输入 / 浏览选择 / 抓取前台），该程序在前台时始终隐藏特效。
+Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
-### 界面语言
-简体中文 / English / 日本語 / 한국어 / Español / Français / Deutsch / Português (Brasil) / Русский / Italiano。首次启动跟随系统语言，可在设置中更改。
-
-### 托盘
-- 左键点击托盘图标打开设置；
-- 右键菜单：打开设置 / 显示波纹 / 鼠标浮标 / 退出；
-- 波纹和鼠标浮标可即时启停，不会改动外观配置。
-
-## 系统要求
-
-Windows 10 1809+ 或 Windows 11（x64）。自包含运行时，**无需安装 .NET**。
-
-## 安装
-
-**先选版本**：`ClickShow-Setup-2.7.1.exe` 自带 .NET 运行时（约 63MB），Windows 10/11 直接装就能用；`ClickShow-Setup-2.7.1-lite.exe` 只有约 2.3MB，但**必须先安装 .NET 8 桌面运行时（x64）**，否则打不开——安装器会检测并给出下载地址。不确定就选完整版。
-
-便携包同样分两种：`ClickShowPlusPlus-Portable-2.7.1.zip`（完整，约 63MB）和 `ClickShowPlusPlus-Portable-2.7.1-lite.zip`（精简，约 0.35MB，同样需要桌面运行时）。
-
-1. 从本仓库的 Releases 页面下载 ClickShow-Setup-2.7.1.exe；
-2. 运行安装向导：支持自定义安装路径（选择磁盘根目录时会自动套一层文件夹），桌面与开始菜单快捷方式可选；
-3. 若旧版本正在运行，安装器会提示关闭后继续。
-
-便携版：下载 ClickShowPlusPlus-Portable-2.7.1.zip 解压即用，无需安装；配置同样保存在 %APPDATA%/ClickShow。
-
-## 从 1.x 升级
-
-- 首次启动自动迁移旧配置（`我的文档\ClickShow.setting` → `%APPDATA%\ClickShow\setting.json`），原颜色与设置保留；
-- 明/暗两套外观初始取相同值；
-- 覆盖安装保留全部配置与开机自启设置。
-
-## 构建
-
-```
-dotnet publish ClickShow\ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+```powershell
+dotnet test ClickShow.sln -c Release
+dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
 ```
 
-安装包：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 编译 `installer/ClickShow.iss`。
+用 Inno Setup 编译 `installer/ClickShow.iss` 即可生成安装包。
 
-## 常见问题
+</details>
 
-- **全屏下看不到波纹？** 这是"全屏自动隐藏"在起作用，可在设置中关闭，或把该程序加入静默列表的反向操作；
-- **托盘"暂停波纹"置灰？** 鼠标钩子安装失败（极少见），重启程序即可；
-- **卸载后自启动失效项？** 卸载器会自动清理开机自启注册表项。
-
-## 更新历史
-
-### 2.7.1（2026-12）
-- 修复长按呼吸只播放一轮后停止的问题；
-- 统一预览与真实特效的尺寸、描边和呼吸透明度，长按环恢复 55% 初始比例并保持略粗；
-- 修复跨不同缩放比例显示器时长按环尺寸未刷新，并补充 DPI 与呼吸回归测试。
-
-### 2.7.0（2026-12）
-- 后台运行时与设置窗口解耦，托盘静默启动更快，常驻内存与句柄数更低；
-- 点击波纹、按住环、鼠标浮标和滚轮提示迁移到原生覆盖层，高刷新率屏幕上更跟手；
-- 配置改为原子保存并保留备份，损坏时可自动恢复；
-- 更新检查增加超时、取消、发行包类型和 SHA-256 校验；
-- 增加自动化测试、诊断日志和全局异常兜底，提升稳定性与可维护性。
-
-### 2.6.2（2026-12）
-- 修复 2.6.1 启动后设置界面全白、只有控件区域可点击的问题；
-- 托盘层改为专用 WPF TaskbarIcon，保留原 Fluent 菜单，首次右键、气泡通知和任务栏重启恢复更可靠。
-
-### 2.6.1（2026-12）
-- 修复任务栏或通知区域触发滚轮反馈时，通知图标被反复刷新或闪烁的问题；
-- 修复静默启动到托盘后，首次右键托盘图标可能没有反应的问题。
-
-### 2.6.0（2026-12）
-- 主题色新增自定义颜色，可从 8 种预设和自定义取色中即时切换；
-- 滚轮反馈颜色可跟随任意鼠标键位，也可单独指定自定义颜色；
-- 新安装默认开启滚轮反馈，已有配置升级时保持原开关状态；
-- 重做滚轮反馈的跟随方式，快速移动鼠标时更平滑，不再抖动、甩尾或残留；
-- 完善配置导入导出兼容与十种语言文案。
-
-### 2.5.0（2026-12）
-- 新增滚轮方向反馈、可调上下起点/共同行程，以及真实动画预览；
-- 静默程序列表显示应用图标，滑条增加默认值刻度并支持点击恢复；
-- 降低静态滚动条存在感，并完善窄窗口、输入框占位和多语言布局适配。
-
-### 2.4.0（2026-12）
-- 新增主动更新提示：托盘气泡、通用页导航圆点和托盘更新入口；
-- 新增 8 套主题强调色，以及跟随系统 / 浅色 / 深色界面主题；
-- 重做卡片、分段选择、开关、色卡和菜单的阴影与状态层次，并统一系统 UI 字体；
-- 优化调色器、导出配置时间戳和长按环生命周期稳定性。
-
-### 2.3.0（2026-12）
-- 新增长按/拖动反馈，可关闭呼吸，并在文字选择时默认隐藏；
-- 新增自动/30/60/90/120 fps 帧率选择，自动跟随显示器，多屏切换自适应；
-- 预览动画迁移到独立合成层，长按与点击预览更稳定；
-- 修复托盘退出后进程残留、单实例无法重新打开，以及配置替换时的事件订阅泄漏。
-### 2.2.0（2026-11）
-- 全界面按 Windows 11 Fluent Design / Mica 重构，顶栏、导航与内容区使用统一材质；
-- 重做分段选择、开关、滑条、颜色卡片、主题预设和托盘菜单；
-- 调色器重新设计，并补齐键盘操作、透明度预览和错误状态；
-- 全量检查 10 种界面语言与窗口缩放，修复长文案裁切和小窗口布局；
-- 窗口启用 Per-Monitor V2 DPI 感知，完善深浅色与高 DPI 显示效果。
-
-### 2.1.8（2026-11）
-- 窗口改为系统圆角并加 1px 细描边，和内部卡片圆角统一；
-- 「自定义」预设卡片实时显示当前五键颜色；
-- 有待更新时更新按钮变为强调色，已是最新时保持普通样式。
-
-### 2.1.7（2026-11）
-- 键位图标重做为完整鼠标轮廓，高亮对应按键；侧键 X1/X2 同为左侧双键造型；
-- 浮标改用圆点图标并实时显示当前颜色；
-- 「自定义」预设卡片显示当前五键配色，取色后即时更新；
-- 去掉各设置页右下角多余的「关闭」按钮。
-
-### 2.1.6（2026-11）
-- 自绘标题栏，窗口按钮融入界面右上角，最大化贴合工作区无黑边；
-- 主题预设改为可视化卡片，直接展示五个键位配色；
-- 左键 / 中键 / 右键 / X1 / X2 / 浮标增加鼠标图标；
-- 调色器重做：饱和度-明度方块、色相条、透明度、HEX（6/8 位）与 RGB 输入、常用色板。
-
-### 2.1.5（2026-11）
-- 恢复 8 套主题预设（森林、莓果、马卡龙在 2.1 界面重构时被漏掉）；
-- 选择预设或取色器选色后，十六进制输入框立即同步新颜色。
-
-### 2.1.4（2026-11）
-- 切换界面语言后，更新卡片的标题、状态与按钮文字立即跟着切换；
-- 去掉控件上的虚线焦点框，改为柔和的圆角描边，键盘操作仍能看出焦点。
-
-### 2.1.3（2026-11）
-- 修复应用内更新下载完成后误报「下载失败」的问题（校验前文件句柄未关闭）；
-- 更新进度条真实显示进度，百分比与大小单独一行，不再与提示文字重叠；
-- 修复更新检查回退路径中的版本号解析。
-
-### 2.1.2（2026-11）
-- 修复鼠标浮标快速移动时明显拖尾、跟不上的问题；
-- 修复打开取色器即崩溃的问题，十六进制输入框文字不再被裁切；
-- 侧栏图标更新：外观、静默、波纹、浮标改用更直观的图标，浮标图标实时显示当前颜色。
-
-### 2.1.1（2026-10）
-- 界面全面重写：单窗口设置、明暗主题跟随系统、10 种界面语言；
-- 波纹渲染重做：缩放变换动画（高刷屏满帧）、矢量抗锯齿、时长与扩散样式可调；
-- 主题预设 8 套、明暗双套配置；
-- 全屏自动隐藏与指定程序静默；
-- 取色器 + 十六进制输入；托盘暂停波纹；配置导入导出；
-- .NET Framework 4.7.2 → .NET 8（自包含单文件），Inno Setup 中文安装包。
-
-### 1.4.1 及更早
-见[原项目发布页](https://github.com/cuiliang/clickshow/releases)。
-
-## 许可
-
-沿用原项目许可（见 LICENSE）。感谢 [cuiliang](https://github.com/cuiliang) 的原作。
+感谢 [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow) 的原作。ClickShow++ 在原版基础上加入长按与滚轮反馈、分应用静默、明暗双套配置、可切换的经典 / 凝光动效与可选拖尾。沿用 [MIT 许可](LICENSE)。

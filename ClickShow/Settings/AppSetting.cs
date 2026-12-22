@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
 using System.Windows.Media;
@@ -27,6 +28,42 @@ namespace ClickShow.Settings
         Dark
     }
 
+    public enum ScrollFeedbackStyle
+    {
+        Push,
+        DoubleArc
+    }
+
+    public enum HoverDotShape { Solid, Hollow }
+    public enum HoverDotEffect { Follow, Classic, Glow }
+
+    // Unknown styles from a newer export fall back locally, without losing either profile.
+    internal sealed class AppearanceChoiceConverter<T> : JsonConverter<T> where T : struct, Enum
+    {
+        private static readonly T[] Values = Enum.GetValues<T>();
+
+        public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String)
+            {
+                string name = reader.GetString();
+                foreach (var value in Values)
+                    if (string.Equals(name, value.ToString(), StringComparison.OrdinalIgnoreCase)) return value;
+            }
+            if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out int id))
+            {
+                foreach (var value in Values)
+                    if (Convert.ToInt32(value) == id) return value;
+            }
+
+            reader.Skip();
+            return default;
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value.ToString());
+    }
+
     /// <summary>
     /// 外观设置。浅色/深色各保存一套。
     /// </summary>
@@ -34,10 +71,21 @@ namespace ClickShow.Settings
     {
         private bool _enableClickCircle = true;
         private bool _enableHoverDot = false;
+        private HoverDotShape _hoverDotShape;
+        private HoverDotEffect _hoverDotEffect;
+        private bool _enableTrail = false;
+        private bool _enableTrailMorph = true;
+        private string _trailColorMode = "Auto";
+        private string _trailColor = "#FF3B82F6";
+        private int _trailSpeed = 1000;
+        public const double DefaultTrailLength = 160d;
+        private int _trailLength = (int)DefaultTrailLength;
+        private int _trailFadeMs = 180;
         private bool _enableHoldFeedback = true;
         private bool _enableHoldBreathing = true;
         private bool _suppressHoldOnTextSelection = true;
         private bool _enableScrollFeedback = true;
+        private ScrollFeedbackStyle _scrollStyle = ScrollFeedbackStyle.Push;
         private int _scrollUpStartDistance = 24;
         private int _scrollDownStartDistance = 34;
         private int _scrollTravelDistance = 18;
@@ -72,6 +120,95 @@ namespace ClickShow.Settings
             set { _enableHoverDot = value; OnPropertyChanged(); }
         }
 
+        [JsonConverter(typeof(AppearanceChoiceConverter<HoverDotShape>))]
+        public HoverDotShape HoverDotShape
+        {
+            get => _hoverDotShape;
+            set
+            {
+                var next = Enum.IsDefined(value) ? value : HoverDotShape.Solid;
+                if (_hoverDotShape == next) return;
+                _hoverDotShape = next;
+                OnPropertyChanged();
+            }
+        }
+
+        [JsonConverter(typeof(AppearanceChoiceConverter<HoverDotEffect>))]
+        public HoverDotEffect HoverDotEffect
+        {
+            get => _hoverDotEffect;
+            set
+            {
+                var next = Enum.IsDefined(value) ? value : HoverDotEffect.Follow;
+                if (_hoverDotEffect == next) return;
+                _hoverDotEffect = next;
+                OnPropertyChanged();
+            }
+        }
+
+        public static IReadOnlyList<string> TrailColorModes { get; } = Array.AsReadOnly(new[]
+        {
+            "Auto", "Accent", "Left", "Middle", "Right", "XButton1", "XButton2", "Custom"
+        });
+
+        /// <summary>高速拖尾默认关闭，已有配置按各自保存的开关状态加载。</summary>
+        public bool EnableTrail
+        {
+            get => _enableTrail;
+            set { _enableTrail = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>仅在拖尾开启时让光标变形，关闭拖尾时保留此偏好。</summary>
+        public bool EnableTrailMorph
+        {
+            get => _enableTrailMorph;
+            set
+            {
+                if (_enableTrailMorph == value) return;
+                _enableTrailMorph = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string TrailColorMode
+        {
+            get => _trailColorMode;
+            set
+            {
+                _trailColorMode = TrailColorModes.FirstOrDefault(mode =>
+                    string.Equals(mode, value, StringComparison.OrdinalIgnoreCase)) ?? value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>切换颜色来源时保留自定义颜色及透明度。</summary>
+        public string TrailColor
+        {
+            get => _trailColor;
+            set { _trailColor = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>触发拖尾的移动速度（DIP/s）。</summary>
+        public int TrailSpeed
+        {
+            get => _trailSpeed;
+            set { _trailSpeed = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>最大拖尾长度（DIP）。</summary>
+        public int TrailLength
+        {
+            get => _trailLength;
+            set { _trailLength = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>拖尾淡出时长（毫秒）。</summary>
+        public int TrailFadeMs
+        {
+            get => _trailFadeMs;
+            set { _trailFadeMs = value; OnPropertyChanged(); }
+        }
+
         /// <summary>按住或拖动鼠标时，在光标处保留一个提示环。</summary>
         public bool EnableHoldFeedback
         {
@@ -100,13 +237,27 @@ namespace ClickShow.Settings
             set { _enableScrollFeedback = value; OnPropertyChanged(); }
         }
 
+        [JsonConverter(typeof(AppearanceChoiceConverter<ScrollFeedbackStyle>))]
+        public ScrollFeedbackStyle ScrollStyle
+        {
+            get => _scrollStyle;
+            set
+            {
+                var style = value == ScrollFeedbackStyle.DoubleArc ? value : ScrollFeedbackStyle.Push;
+                if (_scrollStyle == style) return;
+                _scrollStyle = style;
+                OnPropertyChanged();
+            }
+        }
+
+        // 缺失字段沿用初值。显式无效值保留到 SettingsStore.Validate，避免坏文件被当成有效备份。
         /// <summary>滚轮箭头起点距光标的距离。</summary>
         public int ScrollUpStartDistance
         {
             get => _scrollUpStartDistance;
             set
             {
-                _scrollUpStartDistance = Math.Clamp(value, 8, 36);
+                _scrollUpStartDistance = value;
                 OnPropertyChanged();
             }
         }
@@ -116,7 +267,7 @@ namespace ClickShow.Settings
             get => _scrollDownStartDistance;
             set
             {
-                _scrollDownStartDistance = Math.Clamp(value, 8, 36);
+                _scrollDownStartDistance = value;
                 OnPropertyChanged();
             }
         }
@@ -127,7 +278,7 @@ namespace ClickShow.Settings
             get => _scrollTravelDistance;
             set
             {
-                _scrollTravelDistance = Math.Clamp(value, 4, 30);
+                _scrollTravelDistance = value;
                 OnPropertyChanged();
             }
         }
@@ -149,7 +300,7 @@ namespace ClickShow.Settings
                     "xbutton1" => "XButton1",
                     "xbutton2" => "XButton2",
                     "custom" => "Custom",
-                    _ => "Left"
+                    _ => value
                 };
                 OnPropertyChanged();
             }
@@ -161,9 +312,7 @@ namespace ClickShow.Settings
             get => _scrollFeedbackColor;
             set
             {
-                _scrollFeedbackColor = string.IsNullOrWhiteSpace(value)
-                    ? "#FF1E90FF"
-                    : value;
+                _scrollFeedbackColor = value;
                 OnPropertyChanged();
             }
         }
@@ -191,14 +340,26 @@ namespace ClickShow.Settings
         public string RippleEasing
         {
             get => _rippleEasing;
-            set { _rippleEasing = value; OnPropertyChanged(); }
+            set
+            {
+                _rippleEasing = RippleEasingFactory.Supported.FirstOrDefault(code =>
+                    string.Equals(code, value, StringComparison.OrdinalIgnoreCase)) ?? value;
+                OnPropertyChanged();
+            }
         }
 
         /// <summary>当前匹配的颜色预设主题（手动改色后变为 Custom）。</summary>
         public string RipplePreset
         {
             get => _ripplePreset;
-            set { _ripplePreset = value; OnPropertyChanged(); }
+            set
+            {
+                _ripplePreset = string.Equals(value, "Custom", StringComparison.OrdinalIgnoreCase)
+                    ? "Custom"
+                    : RippleThemePresets.Ids.FirstOrDefault(code =>
+                        string.Equals(code, value, StringComparison.OrdinalIgnoreCase)) ?? value;
+                OnPropertyChanged();
+            }
         }
 
         public double HoverDotSize
@@ -219,10 +380,20 @@ namespace ClickShow.Settings
             {
                 EnableClickCircle = EnableClickCircle,
                 EnableHoverDot = EnableHoverDot,
+                HoverDotShape = HoverDotShape,
+                HoverDotEffect = HoverDotEffect,
+                EnableTrail = EnableTrail,
+                EnableTrailMorph = EnableTrailMorph,
+                TrailColorMode = TrailColorMode,
+                TrailColor = TrailColor,
+                TrailSpeed = TrailSpeed,
+                TrailLength = TrailLength,
+                TrailFadeMs = TrailFadeMs,
                 EnableHoldFeedback = EnableHoldFeedback,
                 EnableHoldBreathing = EnableHoldBreathing,
                 SuppressHoldOnTextSelection = SuppressHoldOnTextSelection,
                 EnableScrollFeedback = EnableScrollFeedback,
+                ScrollStyle = ScrollStyle,
                 ScrollUpStartDistance = ScrollUpStartDistance,
                 ScrollDownStartDistance = ScrollDownStartDistance,
                 ScrollTravelDistance = ScrollTravelDistance,
@@ -261,6 +432,18 @@ namespace ClickShow.Settings
         private string _language = "";
         private bool _silenceEnabled = true;
         private bool _fullscreenHide = true;
+        private bool _enableGlow = true;
+
+        public bool EnableGlow
+        {
+            get => _enableGlow;
+            set
+            {
+                if (_enableGlow == value) return;
+                _enableGlow = value;
+                OnPropertyChanged();
+            }
+        }
         private int _frameRate;
         private string _accentColor = AccentPalette.DefaultKey;
         private string _customAccentColor = "#FF3B82F6";
@@ -291,7 +474,12 @@ namespace ClickShow.Settings
         public string Language
         {
             get => _language;
-            set { _language = value; OnPropertyChanged(); }
+            set
+            {
+                _language = Languages.Supported.FirstOrDefault(code =>
+                    string.Equals(code, value, StringComparison.OrdinalIgnoreCase)) ?? value;
+                OnPropertyChanged();
+            }
         }
 
         public AppearanceSetting Light { get; set; } = new AppearanceSetting();
@@ -343,11 +531,10 @@ namespace ClickShow.Settings
             get => _accentColor;
             set
             {
-                _accentColor = AccentPalette.IsKnown(value)
-                    ? string.Equals(value, AccentPalette.CustomKey, StringComparison.OrdinalIgnoreCase)
-                        ? AccentPalette.CustomKey
-                        : value
-                    : AccentPalette.DefaultKey;
+                _accentColor = string.Equals(value, AccentPalette.CustomKey, StringComparison.OrdinalIgnoreCase)
+                    ? AccentPalette.CustomKey
+                    : AccentPalette.All.FirstOrDefault(item =>
+                        string.Equals(item.Key, value, StringComparison.OrdinalIgnoreCase))?.Key ?? value;
                 OnPropertyChanged();
             }
         }
@@ -358,9 +545,7 @@ namespace ClickShow.Settings
             get => _customAccentColor;
             set
             {
-                _customAccentColor = string.IsNullOrWhiteSpace(value)
-                    ? "#FF3B82F6"
-                    : value;
+                _customAccentColor = value;
                 OnPropertyChanged();
             }
         }
@@ -386,6 +571,7 @@ namespace ClickShow.Settings
         {
             var setting = new AppSetting
             {
+                EnableGlow = false,
                 Light = appearance.Clone(),
                 Dark = appearance.Clone()
             };

@@ -67,6 +67,15 @@ namespace ClickShow
             }
         }
 
+        internal static IntPtr RootAtPoint(int x, int y)
+        {
+            var target = WindowFromPoint(new POINT { X = x, Y = y });
+            return target == IntPtr.Zero ? IntPtr.Zero : GetAncestor(target, GA_ROOT);
+        }
+
+        internal static bool IsRootAtPoint(IntPtr root, int x, int y) =>
+            root != IntPtr.Zero && RootAtPoint(x, y) == root;
+
         private static bool IsTaskbarWindow(IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero)

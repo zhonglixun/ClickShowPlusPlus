@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -55,7 +55,7 @@ namespace ClickShow.MouseHook
 
         public event MouseEventHandler MouseDown;
         public event MouseEventHandler MouseUp;
-        public event MouseEventHandler MouseMove;
+        public event Action<int, int> MouseMove;
         public event MouseEventHandler MouseWheel;
         public event MouseEventHandler MouseHWheel;
 
@@ -122,16 +122,17 @@ namespace ClickShow.MouseHook
             {
                 // https://docs.microsoft.com/en-us/windows/desktop/api/winuser/ns-winuser-tagmsllhookstruct
                 // https://docs.microsoft.com/zh-cn/windows/win32/api/winuser/ns-winuser-msllhookstruct?redirectedfrom=MSDN
-                NativeMethods.MouseLLHookStruct mouseHookStruct =
-                    (NativeMethods.MouseLLHookStruct)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MouseLLHookStruct));
+                if ((int)wParam == NativeMethods.WM_MOUSEMOVE)
+                {
+                    // MSLLHOOKSTRUCT begins with a physical screen POINT (two signed LONGs).
+                    MouseMove?.Invoke(Marshal.ReadInt32(lParam), Marshal.ReadInt32(lParam, sizeof(int)));
+                    return false;
+                }
+                var mouseHookStruct = Marshal.PtrToStructure<NativeMethods.MouseLLHookStruct>(lParam);
 
                 MouseButtons button = GetButton((int)wParam, mouseHookStruct);
                 MouseEventType eventType = GetEventType((int)wParam);
 
-                //  https://docs.microsoft.com/en-us/windows/win32/tablet/system-events-and-mouse-messages
-                const uint MI_WP_SIGNATURE = 0xFF515700;
-                const uint SIGNATURE_MASK = 0xFFFFFF00;
-                bool isPenOrTouch = ((uint)mouseHookStruct.dwExtraInfo & SIGNATURE_MASK) == MI_WP_SIGNATURE;
 
                 var e = new MouseEventArgs(
                     button,
@@ -165,9 +166,7 @@ namespace ClickShow.MouseHook
                     case MouseEventType.MouseHWheel:
                         MouseHWheel?.Invoke(this, e);
                         break;
-                    case MouseEventType.MouseMove:
-                        MouseMove?.Invoke(this, e);
-                        break;
+
                     default:
 
                         Debug.WriteLine("未处理的鼠标消息：" + eventType);

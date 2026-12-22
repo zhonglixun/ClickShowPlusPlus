@@ -1,11 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
-using System.Text.Json;
 using System.Windows.Forms;
-using System.Windows.Media;
 using ClickShow.Settings;
-using System.Windows;
 
 namespace ClickShow.Utility
 {
@@ -36,175 +34,184 @@ namespace ClickShow.Utility
             return LoadFromPath(NewPath, LegacyPath, out notice);
         }
 
-        internal static AppSetting LoadFromPath(
-            string settingsPath,
-            string legacyPath,
-            out string notice)
+        private static readonly object SaveGate = new();
+        private static readonly MouseButtons[] RequiredButtons =
+        {
+            MouseButtons.Left, MouseButtons.Middle, MouseButtons.Right, MouseButtons.XButton1, MouseButtons.XButton2
+        };
+        private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
+
+        internal static AppSetting LoadFromPath(string settingsPath, string legacyPath, out string notice)
         {
             notice = null;
-
-            if (File.Exists(settingsPath))
+            var current = TryRead(settingsPath, out var error);
+            if (current != null)
             {
+                return current;
+            }
+            if (error != null)
+            {
+                AppLog.Error("Failed to load settings file.", error);
+            }
+
+            var backup = TryRead(settingsPath + ".bak", out var backupError);
+            if (backup != null)
+            {
+                notice = Res("configBackupRestored", Languages.Resolve(backup.Language) == "zh-CN"
+                    ? "已使用上一次的设置备份。"
+                    : "Using the previous settings backup. ");
                 try
                 {
-                    return DeserializeSetting(File.ReadAllText(settingsPath));
+                    SaveToPath(backup, settingsPath);
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Failed to load settings file.", ex);
-                    if (TryLoadBackup(settingsPath, out var backup, out var backupError))
-                    {
-                        notice = Res(
-                            "configCorrupt",
-                            "Settings file is corrupted; the previous backup was restored. ");
-                        try
-                        {
-                            SaveToPath(backup, settingsPath);
-                        }
-                        catch (Exception saveError)
-                        {
-                            AppLog.Error("Failed to restore settings backup.", saveError);
-                        }
-                        return backup;
-                    }
+                    AppLog.Error("Failed to restore settings backup.", ex);
+                    notice += ex.Message;
+                }
+                return backup;
+            }
+            if (backupError != null)
+            {
+                AppLog.Error("Settings backup could not be loaded.", backupError);
+            }
 
-                    notice = Res("configCorrupt", "Settings file is corrupted; defaults restored. ")
-                        + ex.Message;
-                    if (backupError != null)
-                    {
-                        AppLog.Error("Settings backup could not be loaded.", backupError);
-                    }
+            if (error == null && !string.IsNullOrEmpty(legacyPath) && File.Exists(legacyPath))
+            {
+                try
+                {
+                    var migrated = ImportFrom(legacyPath);
+                    SaveToPath(migrated, settingsPath);
+                    return migrated;
+                }
+                catch (Exception ex)
+                {
+                    notice = Res("migrateFail", "Failed to migrate legacy settings. ") + ex.Message;
                     return new AppSetting();
                 }
             }
 
-            if (TryLoadBackup(settingsPath, out var recoveredBackup, out _))
+            if (error != null || backupError != null)
             {
-                notice = Res(
-                    "configCorrupt",
-                    "Settings file was missing; the previous backup was restored. ");
-                try
-                {
-                    SaveToPath(recoveredBackup, settingsPath);
-                }
-                catch (Exception restoreError)
-                {
-                    AppLog.Error("Failed to restore the missing settings file.", restoreError);
-                }
-                return recoveredBackup;
+                notice = Res("configCorrupt", "Using default settings. ") + (error ?? backupError).Message;
             }
-
-            if (!string.IsNullOrEmpty(legacyPath) && File.Exists(legacyPath))
-            {
-                try
-                {
-                    var appearance = ParseLegacy(File.ReadAllText(legacyPath));
-                    var setting = AppSetting.FromSingleAppearance(appearance);
-                    SaveToPath(setting, settingsPath);
-                    return setting;
-                }
-                catch (Exception ex)
-                {
-                    notice = Res("migrateFail", "Failed to migrate legacy settings; defaults are in use. ") + ex.Message;
-                    return new AppSetting();
-                }
-            }
-
             return new AppSetting();
         }
 
-        /// <summary>
-        /// 轻量读取已保存的语言代码（未保存过返回 null，交由 Languages.Resolve 按系统语言决定）。
-        /// </summary>
-        public static string ReadLanguageCode()
+        private static string Res(string key, string fallback)
         {
-            try
-            {
-                if (!File.Exists(NewPath))
-                {
-                    return null;
-                }
-                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
-                if (doc.RootElement.TryGetProperty("Language", out var el) && el.ValueKind == JsonValueKind.String)
-                {
-                    return el.GetString();
-                }
-            }
-            catch
-            {
-            }
-            return null;
+            return System.Windows.Application.Current?.TryFindResource(key) as string ?? fallback;
         }
 
-        /// <summary>读取已保存的强调色预设；缺失或无效时使用默认科技蓝。</summary>
-        public static string ReadAccentCode()
+        private static AppSetting TryRead(string path, out Exception error)
         {
+            error = null;
             try
             {
-                if (!File.Exists(NewPath))
-                {
-                    return AccentPalette.DefaultKey;
-                }
-                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
-                if (doc.RootElement.TryGetProperty("AccentColor", out var el)
-                    && el.ValueKind == JsonValueKind.String
-                    && AccentPalette.IsKnown(el.GetString()))
-                {
-                    return el.GetString();
-                }
+                return File.Exists(path) ? ImportFrom(path) : null;
             }
-            catch
+            catch (Exception ex)
             {
+                error = ex;
+                return null;
             }
-            return AccentPalette.DefaultKey;
         }
 
-        /// <summary>读取自定义界面强调色；缺失或无效时使用默认色。</summary>
-        public static string ReadAccentCustomColor()
+        // App 在单实例检查前就读取主题。这里只读，不能修复文件或提前写入迁移结果。
+        internal static AppSetting ReadStartupSetting(string path)
         {
-            try
-            {
-                if (!File.Exists(NewPath))
-                {
-                    return "#FF3B82F6";
-                }
-
-                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
-                if (doc.RootElement.TryGetProperty("CustomAccentColor", out var el)
-                    && el.ValueKind == JsonValueKind.String
-                    && !string.IsNullOrWhiteSpace(el.GetString()))
-                {
-                    return el.GetString();
-                }
-            }
-            catch
-            {
-            }
-
-            return "#FF3B82F6";
+            return TryRead(path, out _) ?? TryRead(path + ".bak", out _);
         }
 
-        /// <summary>读取界面主题模式；缺失或无效时跟随系统。</summary>
-        public static UiThemeMode ReadUiThemeMode()
+        public static string ReadLanguageCode() => ReadStartupSetting(NewPath)?.Language;
+
+        public static string ReadAccentCode() => ReadStartupSetting(NewPath)?.AccentColor ?? AccentPalette.DefaultKey;
+
+        public static string ReadAccentCustomColor() => ReadStartupSetting(NewPath)?.CustomAccentColor ?? "#FF3B82F6";
+
+        public static UiThemeMode ReadUiThemeMode() => ReadStartupSetting(NewPath)?.UiThemeMode ?? UiThemeMode.System;
+
+        public static AppSetting ImportFrom(string path) => SettingsJson.Parse(File.ReadAllText(path));
+
+        /// <summary>在换入或保存前完整检查两套外观，不修改对象，也不触发变更事件。</summary>
+        internal static void Validate(AppSetting setting)
         {
-            try
+            ArgumentNullException.ThrowIfNull(setting);
+            Require(Enum.IsDefined(setting.ProfileMode), nameof(setting.ProfileMode));
+            Require(Enum.IsDefined(setting.UiThemeMode), nameof(setting.UiThemeMode));
+            Require(setting.Language == "" || Languages.Supported.Contains(setting.Language), nameof(setting.Language));
+            Require(AccentPalette.IsKnown(setting.AccentColor), nameof(setting.AccentColor));
+            ValidateColor(setting.CustomAccentColor, nameof(setting.CustomAccentColor));
+            Require(setting.FrameRate is 0 or (>= 30 and <= 120), nameof(setting.FrameRate));
+            // 未保存过窗口大小时为 0。允许多屏和高分屏，不把当前屏幕大小当成配置上限。
+            Require(setting.WindowWidth is >= 0 and <= 65535, nameof(setting.WindowWidth));
+            Require(setting.WindowHeight is >= 0 and <= 65535, nameof(setting.WindowHeight));
+
+            Require(setting.SilentProcesses != null, nameof(setting.SilentProcesses));
+            for (var i = 0; i < setting.SilentProcesses.Count; i++)
             {
-                if (!File.Exists(NewPath))
-                {
-                    return UiThemeMode.System;
-                }
-                using var doc = JsonDocument.Parse(File.ReadAllText(NewPath));
-                if (doc.RootElement.TryGetProperty("UiThemeMode", out var el)
-                    && el.ValueKind == JsonValueKind.String
-                    && Enum.TryParse<UiThemeMode>(el.GetString(), true, out var mode))
-                {
-                    return mode;
-                }
+                // 兼容旧版不带 .exe 的进程名。图标解析器会拼接路径，不能传入目录或空文件名。
+                var name = setting.SilentProcesses[i];
+                Require(name is { Length: > 0 and <= 255 }
+                    && name.IndexOfAny(InvalidFileNameChars) < 0
+                    && !name.EndsWith('.')
+                    && !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)),
+                    $"SilentProcesses[{i}]");
             }
-            catch
+
+            ValidateAppearance(setting.Light, nameof(setting.Light));
+            ValidateAppearance(setting.Dark, nameof(setting.Dark));
+        }
+
+        private static void ValidateAppearance(AppearanceSetting appearance, string path)
+        {
+            Require(appearance != null, path);
+            // 早期版本允许 10 px 浮标和 100–800 ms 波纹；范围比较也会拒绝 NaN 和无穷大。
+            Require(appearance.IndicatorSize is >= 50 and <= 400, path + ".IndicatorSize");
+            Require(appearance.HoverDotSize is >= 10 and <= 200, path + ".HoverDotSize");
+            Require(appearance.RippleDurationMs is >= 100 and <= 800, path + ".RippleDurationMs");
+            Require(appearance.ScrollUpStartDistance is >= 8 and <= 36, path + ".ScrollUpStartDistance");
+            Require(appearance.ScrollDownStartDistance is >= 8 and <= 36, path + ".ScrollDownStartDistance");
+            Require(appearance.ScrollTravelDistance is >= 4 and <= 30, path + ".ScrollTravelDistance");
+            Require(RippleEasingFactory.Supported.Contains(appearance.RippleEasing), path + ".RippleEasing");
+            Require(appearance.RipplePreset == "Custom" || RippleThemePresets.Ids.Contains(appearance.RipplePreset),
+                path + ".RipplePreset");
+            Require(appearance.ScrollFeedbackColorMode is "Left" or "Middle" or "Right" or "XButton1" or "XButton2" or "Custom",
+                path + ".ScrollFeedbackColorMode");
+            ValidateColor(appearance.ScrollFeedbackColor, path + ".ScrollFeedbackColor");
+            Require(AppearanceSetting.TrailColorModes.Contains(appearance.TrailColorMode), path + ".TrailColorMode");
+            ValidateColor(appearance.TrailColor, path + ".TrailColor");
+            Require(appearance.TrailSpeed is >= 300 and <= 2400 && appearance.TrailSpeed % 50 == 0,
+                path + ".TrailSpeed");
+            Require(appearance.TrailLength is >= 30 and <= 240 && appearance.TrailLength % 5 == 0,
+                path + ".TrailLength");
+            Require(appearance.TrailFadeMs is >= 80 and <= 400 && appearance.TrailFadeMs % 10 == 0,
+                path + ".TrailFadeMs");
+            ValidateColor(appearance.HoverDotFill, path + ".HoverDotFill");
+
+            var buttons = appearance.MouseButtonSettings;
+            Require(buttons?.Count == RequiredButtons.Length, path + ".MouseButtonSettings");
+            foreach (var key in RequiredButtons)
             {
+                var field = $"{path}.MouseButtonSettings.{key}";
+                Require(buttons.TryGetValue(key, out var button) && button != null, field);
+                ValidateColor(button.Color, field + ".Color");
             }
-            return UiThemeMode.System;
+        }
+
+        // WPF 画刷和原生效果均支持 #RRGGBB / #AARRGGBB。
+        internal static bool IsValidColor(string color) =>
+            color is { Length: 7 or 9 } && color[0] == '#'
+            && color.AsSpan(1).IndexOfAnyExcept("0123456789abcdefABCDEF".AsSpan()) < 0;
+
+        private static void ValidateColor(string color, string path) => Require(IsValidColor(color), path);
+
+        private static void Require(bool valid, string path)
+        {
+            if (!valid)
+            {
+                throw new InvalidDataException($"Invalid ClickShow setting: {path}.");
+            }
         }
 
         public static void Save(AppSetting setting)
@@ -214,27 +221,49 @@ namespace ClickShow.Utility
 
         internal static void SaveToPath(AppSetting setting, string settingsPath)
         {
-            if (setting == null)
+            ArgumentException.ThrowIfNullOrWhiteSpace(settingsPath);
+            lock (SaveGate)
             {
-                throw new ArgumentNullException(nameof(setting));
-            }
+                Validate(setting);
+                var json = MyJsonConverter.Serialize(setting);
+                var backup = false;
+                if (File.Exists(settingsPath))
+                {
+                    var previous = File.ReadAllText(settingsPath);
+                    if (previous == json)
+                    {
+                        return;
+                    }
 
-            if (string.IsNullOrWhiteSpace(settingsPath))
-            {
-                throw new ArgumentException("A settings path is required.", nameof(settingsPath));
-            }
+                    try
+                    {
+                        var current = SettingsJson.Parse(previous);
+                        if (MyJsonConverter.Serialize(current) == json)
+                        {
+                            return;
+                        }
+                        backup = true;
+                    }
+                    catch (InvalidDataException)
+                    {
+                        // 恢复或覆盖损坏的主文件时，绝不能把它轮换进 .bak。
+                    }
+                }
 
+                WriteAtomically(settingsPath, json, backup);
+            }
+        }
+
+        private static void WriteAtomically(string settingsPath, string json, bool backup)
+        {
             var directory = Path.GetDirectoryName(settingsPath);
-            if (string.IsNullOrEmpty(directory))
+            if (!string.IsNullOrEmpty(directory))
             {
-                directory = Directory.GetCurrentDirectory();
+                Directory.CreateDirectory(directory);
             }
-            Directory.CreateDirectory(directory);
             var temporaryPath = settingsPath + ".tmp";
-            var backupPath = settingsPath + ".bak";
             try
             {
-                var json = MyJsonConverter.Serialize(setting);
                 using (var stream = new FileStream(
                            temporaryPath,
                            FileMode.Create,
@@ -251,24 +280,14 @@ namespace ClickShow.Utility
                     stream.Flush(flushToDisk: true);
                 }
 
-                if (File.Exists(settingsPath))
+                if (backup)
                 {
-                    try
-                    {
-                        File.Replace(temporaryPath, settingsPath, backupPath, ignoreMetadataErrors: true);
-                    }
-                    catch (PlatformNotSupportedException)
-                    {
-                        File.Move(temporaryPath, settingsPath, overwrite: true);
-                    }
-                    catch (IOException)
-                    {
-                        File.Move(temporaryPath, settingsPath, overwrite: true);
-                    }
+                    // 无法建立备份时让调用方看到错误，不能退化为无备份覆盖。
+                    File.Replace(temporaryPath, settingsPath, settingsPath + ".bak", ignoreMetadataErrors: true);
                 }
                 else
                 {
-                    File.Move(temporaryPath, settingsPath);
+                    File.Move(temporaryPath, settingsPath, overwrite: true);
                 }
             }
             catch (Exception ex)
@@ -280,227 +299,12 @@ namespace ClickShow.Utility
             {
                 try
                 {
-                    if (File.Exists(temporaryPath))
-                    {
-                        File.Delete(temporaryPath);
-                    }
+                    File.Delete(temporaryPath);
                 }
                 catch
                 {
                 }
             }
-        }
-
-        /// <summary>
-        /// 从文件导入配置：兼容 v2 json 与旧版单套配置。
-        /// </summary>
-        public static AppSetting ImportFrom(string path)
-        {
-            var text = File.ReadAllText(path);
-            using (var doc = JsonDocument.Parse(text))
-            {
-                if (doc.RootElement.TryGetProperty("Light", out _))
-                {
-                    return DeserializeSetting(text);
-                }
-            }
-            return AppSetting.FromSingleAppearance(ParseLegacy(text));
-        }
-
-        private static AppSetting DeserializeSetting(string json)
-        {
-            var setting = MyJsonConverter.Deserialize<AppSetting>(json);
-            if (setting == null)
-            {
-                throw new InvalidDataException("The settings file did not contain a settings object.");
-            }
-
-            MigrateLegacyScrollTravel(setting, json);
-            MigrateLegacyScrollFeedbackDefault(setting, json);
-            if (!json.Contains("\"RipplePreset\""))
-            {
-                // 旧 v2 配置没有预设字段：颜色是用户自定义的，不能标成预设
-                setting.Light.RipplePreset = "Custom";
-                setting.Dark.RipplePreset = "Custom";
-            }
-            return setting;
-        }
-
-        private static bool TryLoadBackup(
-            string settingsPath,
-            out AppSetting setting,
-            out Exception error)
-        {
-            setting = null;
-            error = null;
-            var backupPath = settingsPath + ".bak";
-            if (!File.Exists(backupPath))
-            {
-                return false;
-            }
-
-            try
-            {
-                setting = DeserializeSetting(File.ReadAllText(backupPath));
-                return true;
-            }
-            catch (Exception ex)
-            {
-                error = ex;
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// 解析旧版 DataContractJsonSerializer 生成的配置。
-        /// 字典序列化为 [{"Key":1048576,"Value":{"Color":"...","IsEnabled":true}}, ...]
-        /// </summary>
-        private static string Res(string key, string fallback)
-        {
-            return System.Windows.Application.Current?.TryFindResource(key) as string ?? fallback;
-        }
-
-        private static void MigrateLegacyScrollTravel(AppSetting setting, string json)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                if (!doc.RootElement.TryGetProperty("Light", out var light))
-                {
-                    return;
-                }
-
-                MigrateAppearanceScrollTravel(setting.Light, light);
-                if (doc.RootElement.TryGetProperty("Dark", out var dark))
-                {
-                    MigrateAppearanceScrollTravel(setting.Dark, dark);
-                }
-            }
-            catch
-            {
-            }
-        }
-
-        /// <summary>
-        /// 2.5.0 之前没有“滚轮反馈”字段。升级时保持旧用户原来的关闭状态；
-        /// 只有全新配置才使用开启的首次体验默认值。
-        /// </summary>
-        private static void MigrateLegacyScrollFeedbackDefault(AppSetting setting, string json)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("Light", out var light)
-                    && !light.TryGetProperty("EnableScrollFeedback", out _))
-                {
-                    setting.Light.EnableScrollFeedback = false;
-                }
-                if (doc.RootElement.TryGetProperty("Dark", out var dark)
-                    && !dark.TryGetProperty("EnableScrollFeedback", out _))
-                {
-                    setting.Dark.EnableScrollFeedback = false;
-                }
-            }
-            catch
-            {
-            }
-        }
-
-        private static void MigrateAppearanceScrollTravel(
-            AppearanceSetting appearance,
-            JsonElement json)
-        {
-            if (json.TryGetProperty("ScrollTravelDistance", out _))
-            {
-                return;
-            }
-
-            if (json.TryGetProperty("ScrollDownDistance", out var down)
-                && down.TryGetInt32(out var downValue))
-            {
-                appearance.ScrollTravelDistance = downValue;
-            }
-            else if (json.TryGetProperty("ScrollUpDistance", out var up)
-                     && up.TryGetInt32(out var upValue))
-            {
-                appearance.ScrollTravelDistance = upValue;
-            }
-        }
-
-        private static AppearanceSetting ParseLegacy(string json)
-        {
-            var appearance = new AppearanceSetting();
-            // 旧配置颜色是用户自定义的，不能标成预设
-            appearance.RipplePreset = "Custom";
-            // 旧版没有滚轮反馈，升级时不主动改变用户原有体验
-            appearance.EnableScrollFeedback = false;
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            if (root.TryGetProperty("EnableClickCircle", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False)
-            {
-                appearance.EnableClickCircle = v.GetBoolean();
-            }
-            if (root.TryGetProperty("EnableHoverDot", out v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False)
-            {
-                appearance.EnableHoverDot = v.GetBoolean();
-            }
-            if (root.TryGetProperty("IndicatorSize", out v) && v.ValueKind == JsonValueKind.Number)
-            {
-                appearance.IndicatorSize = v.GetDouble();
-            }
-            if (root.TryGetProperty("HoverDotSize", out v) && v.ValueKind == JsonValueKind.Number)
-            {
-                appearance.HoverDotSize = v.GetDouble();
-            }
-            if (root.TryGetProperty("HoverDotFill", out v) && v.ValueKind == JsonValueKind.String)
-            {
-                appearance.HoverDotFill = v.GetString();
-            }
-            if (root.TryGetProperty("MouseButtonSettings", out v) && v.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in v.EnumerateArray())
-                {
-                    if (!item.TryGetProperty("Key", out var keyEl))
-                    {
-                        continue;
-                    }
-
-                    MouseButtons button;
-                    if (keyEl.ValueKind == JsonValueKind.Number)
-                    {
-                        button = (MouseButtons)keyEl.GetInt32();
-                    }
-                    else if (keyEl.ValueKind == JsonValueKind.String && Enum.TryParse(keyEl.GetString(), out MouseButtons named))
-                    {
-                        button = named;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-
-                    if (!appearance.MouseButtonSettings.TryGetValue(button, out var bs))
-                    {
-                        bs = new ButtonSetting();
-                        appearance.MouseButtonSettings[button] = bs;
-                    }
-
-                    if (item.TryGetProperty("Value", out var valueEl))
-                    {
-                        if (valueEl.TryGetProperty("Color", out var colorEl) && colorEl.ValueKind == JsonValueKind.String)
-                        {
-                            bs.Color = colorEl.GetString();
-                        }
-                        if (valueEl.TryGetProperty("IsEnabled", out var enabledEl) && enabledEl.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                        {
-                            bs.IsEnabled = enabledEl.GetBoolean();
-                        }
-                    }
-                }
-            }
-
-            return appearance;
         }
     }
 }

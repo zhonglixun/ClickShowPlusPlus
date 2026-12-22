@@ -2,7 +2,6 @@
     x:Class="ClickShow.ScrollDistancePreview"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="clr-namespace:ClickShow"
     Width="220"
     MinHeight="180">
     <Border
@@ -55,34 +54,10 @@
                 Height="24"
                 Stretch="Uniform"
                 Visibility="Collapsed" />
-            <local:ScrollGlyph
-                x:Name="UpEndGlyph"
-                Width="28"
-                Height="16"
-                ArrowBrush="{Binding ArrowBrush, RelativeSource={RelativeSource AncestorType=local:ScrollDistancePreview}}"
-                Direction="Up"
-                Opacity="0.28" />
-            <local:ScrollGlyph
-                x:Name="DownEndGlyph"
-                Width="28"
-                Height="16"
-                ArrowBrush="{Binding ArrowBrush, RelativeSource={RelativeSource AncestorType=local:ScrollDistancePreview}}"
-                Direction="Down"
-                Opacity="0.28" />
-            <local:ScrollGlyph
-                x:Name="UpMovingGlyph"
-                Width="28"
-                Height="16"
-                ArrowBrush="{Binding ArrowBrush, RelativeSource={RelativeSource AncestorType=local:ScrollDistancePreview}}"
-                Direction="Up"
-                Opacity="0" />
-            <local:ScrollGlyph
-                x:Name="DownMovingGlyph"
-                Width="28"
-                Height="16"
-                ArrowBrush="{Binding ArrowBrush, RelativeSource={RelativeSource AncestorType=local:ScrollDistancePreview}}"
-                Direction="Down"
-                Opacity="0" />
+            <Image x:Name="UpEndGlyph" RenderOptions.BitmapScalingMode="HighQuality" Opacity=".36" />
+            <Image x:Name="DownEndGlyph" RenderOptions.BitmapScalingMode="HighQuality" Opacity=".36" />
+            <Image x:Name="UpMovingGlyph" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0" />
+            <Image x:Name="DownMovingGlyph" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0" />
             <TextBlock
                 x:Name="UpValueText"
                 FontSize="12"

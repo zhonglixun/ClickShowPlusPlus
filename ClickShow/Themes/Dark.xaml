@@ -31,6 +31,20 @@
     <SolidColorBrush x:Key="SidebarBorder" Color="#16FFFFFF" />
     <SolidColorBrush x:Key="ChipBg" Color="#D9363A42" />
     <SolidColorBrush x:Key="ChipBorder" Color="#3DFFFFFF" />
+
+    <!-- 分段选择、次要操作和下拉列表共用的中性表面。 -->
+    <SolidColorBrush x:Key="SegmentTrack" Color="#1F2329" />
+    <SolidColorBrush x:Key="ControlFace" Color="#3B414B" />
+    <SolidColorBrush x:Key="ControlEdge" Color="#22E0EEFF" />
+    <SolidColorBrush x:Key="ControlHover" Color="#10E0EEFF" />
+    <SolidColorBrush x:Key="ControlPressed" Color="#1DE0EEFF" />
+    <DropShadowEffect x:Key="SelectionShadow" Color="#FF000000" Direction="270"
+                      BlurRadius="5" ShadowDepth="1.5" Opacity="0.25" RenderingBias="Quality" />
+    <DropShadowEffect x:Key="ControlShadow" Color="#FF000000" Direction="270"
+                      BlurRadius="2" ShadowDepth="1" Opacity="0.16" RenderingBias="Quality" />
+    <DropShadowEffect x:Key="MenuShadow" Color="#FF000000" Direction="270"
+                      BlurRadius="12" ShadowDepth="3" Opacity="0.32" RenderingBias="Quality" />
+
     <SolidColorBrush x:Key="InputBg" Color="#E623262C" />
     <SolidColorBrush x:Key="SwitchOff" Color="#FF5D626B" />
     <SolidColorBrush x:Key="SwitchOffHover" Color="#FF6A6F79" />

@@ -1,64 +1,91 @@
 using System;
+using System.Buffers;
 using System.Drawing;
-using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using ClickShow.Utility;
+using ClickShow.Settings;
 
 namespace ClickShow
 {
-    /// <summary>
-    /// Cursor-following dot rendered by a native layered window.
-    /// The dot bitmap is cached and reused while only its destination moves.
-    /// </summary>
+    /// <summary>Owned by the frame thread. Only MoveTo makes the dot visible.</summary>
     internal sealed class HoverDotOverlay : IDisposable
     {
-        private readonly NativeLayeredWindow _window = new NativeLayeredWindow();
-        private string _colorHex = "#60FFFF5A";
+        private const int DefaultArgb = 0x60FFFF5A;
+        private NativeLayeredWindow _window;
+        private int _argb = DefaultArgb;
         private double _sizeDip = 60;
-        private int _bitmapSize;
-        private IntPtr _bitmapMonitor;
-        private double _bitmapDpi;
+        private BitmapKey? _bitmapKey;
+        private (int X, int Y, byte Opacity)? _lastPosition;
+        private bool _glow;
+        private HoverDotShape _shape;
         private bool _disposed;
 
-        public void SetAppearance(string colorHex, double sizeDip)
+        public void SetAppearance(string colorHex, double sizeDip, bool glow = false,
+            HoverDotShape shape = HoverDotShape.Solid)
         {
             if (_disposed)
             {
                 return;
             }
 
-            _colorHex = string.IsNullOrWhiteSpace(colorHex) ? "#60FFFF5A" : colorHex;
+            _glow = glow;
+            _shape = shape;
+            _argb = ParseArgb(colorHex);
             _sizeDip = Math.Clamp(sizeDip, 4, 512);
-            RedrawForCursor();
         }
 
-        public void MoveTo(int screenX, int screenY)
+        public void MoveTo(int screenX, int screenY, Rectangle? clip = null, byte opacity = 255, double dpi = 0)
         {
             if (_disposed)
             {
                 return;
             }
 
-            var monitor = MonitorHelper.GetMonitorHandleForPoint(screenX, screenY);
-            var dpi = MonitorHelper.GetDpiScaleForMonitor(monitor);
-            var size = Math.Max(1, (int)Math.Round(_sizeDip * dpi));
-            if (size != _bitmapSize
-                || monitor != _bitmapMonitor
-                || Math.Abs(dpi - _bitmapDpi) > 0.001)
-            {
-                RenderBitmap(size, dpi, monitor);
-            }
+            var key = GetBitmapKey(dpi > 0 ? dpi : MonitorHelper.GetDpiScaleForPoint(screenX, screenY));
+            if (_bitmapKey == key && _lastPosition == (screenX, screenY, opacity) && _window.Clip == clip)
+                return;
 
-            _window.Present(
-                screenX - (size + 1) / 2,
-                screenY - (size + 1) / 2);
+            _window ??= new NativeLayeredWindow();
+            _window.Clip = clip;
+            int radius = (key.Size + 1) / 2;
+            int x = screenX - radius, y = screenY - radius;
+            if (_bitmapKey != key)
+            {
+                // PresentPixels copies the full sprite into the window's DIB before clipping.
+                // Only the upload needs scratch space. All later opacity/position changes reuse the DIB.
+                int bytes = checked(key.Size * key.Size * 4);
+                byte[] scratch = ArrayPool<byte>.Shared.Rent(bytes);
+                try
+                {
+                    DrawMarker(key, MemoryMarshal.Cast<byte, uint>(scratch.AsSpan(0, bytes)));
+                    if (!_window.PresentPixels(scratch, key.Size, key.Size, x, y, opacity))
+                    {
+                        // Invalidate both caches so the same position and opacity can retry.
+                        _bitmapKey = null;
+                        Hide();
+                        return;
+                    }
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(scratch);
+                }
+            }
+            else
+            {
+                _window.Present(x, y, opacity);
+            }
+            _bitmapKey = key;
+            _lastPosition = (screenX, screenY, opacity);
         }
 
-        public void MoveToCursor()
+        internal void Hide()
         {
-            if (GetCursorPos(out var point))
+            if (_lastPosition.HasValue)
             {
-                MoveTo(point.X, point.Y);
+                _window.Hide();
+                _lastPosition = null;
             }
         }
 
@@ -70,76 +97,73 @@ namespace ClickShow
             }
 
             _disposed = true;
-            _window.Dispose();
+            _lastPosition = null;
+            _window?.Dispose();
         }
 
-        private void RedrawForCursor()
+        // Equal-DPI monitors can share the same bitmap, including its edge inset.
+        internal readonly record struct BitmapKey(int Size, double Dpi, int Argb, bool Glow, HoverDotShape Shape);
+
+        internal BitmapKey GetBitmapKey(double dpi)
         {
-            if (GetCursorPos(out var point))
-            {
-                MoveTo(point.X, point.Y);
-            }
-            else
-            {
-                _bitmapSize = 0;
-            }
+            return new BitmapKey(Math.Max(1, (int)Math.Round(_sizeDip * dpi)), dpi, _argb, _glow, _shape);
         }
 
-        private void RenderBitmap(int size, double dpi, IntPtr monitor)
+        internal static void DrawMarker(BitmapKey key, Span<uint> pixels)
         {
-            _bitmapSize = size;
-            _bitmapDpi = dpi;
-            _bitmapMonitor = monitor;
-            var color = ParseColor(_colorHex);
-            _window.Render(size, size, graphics =>
+            pixels.Clear();
+            var color = Color.FromArgb(key.Argb);
+            if (color.A == 0) return;
+
+            var tint = new GlowContour.Tint(color);
+            float radius = key.Size * .5f;
+            float rim = radius - Math.Min(radius * .24f, 3.6f * (float)key.Dpi);
+            float width = Math.Min(radius * .22f, Math.Max(1.1f, 1.65f * (float)key.Dpi));
+            float clear = radius * .42f;
+            bool solid = key.Shape == HoverDotShape.Solid;
+            float outer = radius - Math.Max(.5f, .5f * (float)key.Dpi);
+            float inner = outer - Math.Min(radius * .28f, 2.8f * (float)key.Dpi);
+            for (int y = 0; y < key.Size; y++)
             {
-                graphics.Clear(Color.Transparent);
-                graphics.CompositingMode = CompositingMode.SourceOver;
-                graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                using (var brush = new SolidBrush(color))
+                float py = y + .5f - radius;
+                for (int x = 0; x < key.Size; x++)
                 {
-                    var inset = Math.Max(0.5f, (float)(0.5 * dpi));
-                    var diameter = Math.Max(1f, size - inset * 2);
-                    graphics.FillEllipse(brush, inset, inset, diameter, diameter);
-                }
-            });
-        }
+                    float px = x + .5f - radius;
+                    float r = MathF.Sqrt(px * px + py * py);
+                    if (r >= radius || (!solid && r <= clear)) continue;
+                    if (!key.Glow)
+                    {
+                        float cover = Math.Clamp(outer + .5f - r, 0, 1);
+                        if (!solid) cover *= Math.Clamp(r - inner + .5f, 0, 1);
+                        pixels[y * key.Size + x] = tint.Pixel(0, (int)MathF.Round(color.A * cover));
+                        continue;
+                    }
 
-        private static Color ParseColor(string value)
-        {
-            try
-            {
-                var text = (value ?? string.Empty).Trim().TrimStart('#');
-                if (text.Length == 6)
-                {
-                    text = "FF" + text;
-                }
-                if (text.Length == 8
-                    && uint.TryParse(text, System.Globalization.NumberStyles.HexNumber, null, out var argb))
-                {
-                    return Color.FromArgb(
-                        (int)(argb >> 24),
-                        (int)((argb >> 16) & 0xFF),
-                        (int)((argb >> 8) & 0xFF),
-                        (int)(argb & 0xFF));
+                    float body = GlowMaterial.Smooth(clear, rim, r);
+                    float edge = 1 - GlowMaterial.Smooth(rim, radius, r);
+                    float band = 1 - GlowMaterial.Smooth(0, width, MathF.Abs(r - rim));
+                    float light = GlowMaterial.Smooth(.42f, 1, (-.55f * px - .835f * py) / Math.Max(.5f, r));
+                    // Solid retains the chosen opacity at the hotspot. Only its
+                    // outer band is shaded. Hollow retains the original clear centre.
+                    float lift = band * (.04f + (solid ? .40f : .24f) * light);
+                    float density = solid ? 1 - .24f * body * (1 - band)
+                        : body * (.40f + band * (.36f + .16f * light));
+                    int alpha = (int)MathF.Round(color.A * density * edge);
+                    pixels[y * key.Size + x] = tint.Pixel(lift, alpha);
                 }
             }
-            catch
+        }
+
+        private static int ParseArgb(string value)
+        {
+            var text = (value ?? string.Empty).AsSpan().Trim().TrimStart('#');
+            if (text.Length is 6 or 8
+                && uint.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var argb))
             {
+                return unchecked((int)(text.Length == 6 ? argb | 0xFF000000u : argb));
             }
 
-            return Color.FromArgb(0x60, 0xFF, 0xFF, 0x5A);
+            return DefaultArgb;
         }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct NativePoint
-        {
-            public int X;
-            public int Y;
-        }
-
-        [DllImport("user32.dll")]
-        private static extern bool GetCursorPos(out NativePoint point);
     }
 }

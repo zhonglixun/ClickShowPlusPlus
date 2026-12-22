@@ -24,14 +24,25 @@ namespace ClickShow
             {
                 name += ".exe";
             }
-            if (Setting.SilentProcesses.Contains(name))
+            if (name.Length > 255 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+                || string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)))
+            {
+                ShowProcessMessage(L("processInvalid"));
+                return false;
+            }
+            if (Setting.SilentProcesses.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
             {
                 ShowProcessMessage(L("processDuplicate"));
                 return false;
             }
             Setting.SilentProcesses.Add(name);
+            if (!_runtime.SaveSettings())
+            {
+                Setting.SilentProcesses.Remove(name);
+                return false;
+            }
+            _runtime.ApplySettings();
             ProcessList.Add(new ProcessEntry(name, ProcessIconResolver.Resolve(name)));
-            SaveSettings();
             if (ProcessMessage != null)
             {
                 ProcessMessage.Visibility = Visibility.Collapsed;
@@ -154,9 +165,16 @@ namespace ClickShow
         {
             if ((sender as FrameworkElement)?.DataContext is ProcessEntry entry)
             {
-                Setting.SilentProcesses.Remove(entry.Name);
+                var index = Setting.SilentProcesses.IndexOf(entry.Name);
+                if (index < 0) return;
+                Setting.SilentProcesses.RemoveAt(index);
+                if (!_runtime.SaveSettings())
+                {
+                    Setting.SilentProcesses.Insert(index, entry.Name);
+                    return;
+                }
+                _runtime.ApplySettings();
                 ProcessList.Remove(entry);
-                SaveSettings();
             }
         }
 
@@ -176,6 +194,7 @@ namespace ClickShow
             {
                 try
                 {
+                    SettingsStore.Validate(Setting);
                     File.WriteAllText(dlg.FileName, MyJsonConverter.Serialize(Setting));
                     _runtime.ShowBalloon(L("exportDone") + dlg.FileName, BalloonIcon.Info);
                 }
@@ -196,17 +215,12 @@ namespace ClickShow
             try
             {
                 var setting = SettingsStore.ImportFrom(dlg.FileName);
-                var keepLanguage = Setting.Language;
                 ReplaceSetting(setting);
-                Setting.Language = keepLanguage;
-                BindSetting();
-                ApplySettings();
-                SaveSettings();
                 _runtime.ShowBalloon(L("importDone"), BalloonIcon.Info);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(L("importFail") + ex.Message);
+                MessageBox.Show(this, L(ex is IOException or UnauthorizedAccessException ? "saveError" : "importFail") + Environment.NewLine + ex.Message);
             }
         }
 
@@ -220,12 +234,8 @@ namespace ClickShow
             {
                 return;
             }
-            var keepLanguage = Setting.Language;
-            var newSetting = new AppSetting { Language = keepLanguage };
-            ReplaceSetting(newSetting);
-            BindSetting();
-            ApplySettings();
-            SaveSettings();
+            try { ReplaceSetting(new AppSetting()); }
+            catch (Exception ex) { MessageBox.Show(this, L("saveError") + ex.Message); }
         }
     }
 }

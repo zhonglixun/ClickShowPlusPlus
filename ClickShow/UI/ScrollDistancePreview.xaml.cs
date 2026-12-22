@@ -1,3 +1,4 @@
+using ClickShow.Settings;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -31,15 +32,44 @@ namespace ClickShow
         private const double CenterY = 81;
         private const double PreviewPlaybackRate = 0.55;
         private const int PreviewImpulseIntervalMs = 110;
-        private const int PreviewImpulseCount = 3;
+        private const int PreviewImpulseCount = 5;
         private double _cursorHotspotX;
         private double _cursorHotspotY;
-        private readonly ScrollMotionState _upPreviewMotion = new ScrollMotionState();
-        private readonly ScrollMotionState _downPreviewMotion = new ScrollMotionState();
+        // The tracks have independent origins but identical timing and travel.
+        private readonly ScrollMotionState _motion = new() { PlaybackRate = PreviewPlaybackRate };
+        private readonly PreviewGlyph _upEnd = new(), _downEnd = new();
+        private readonly PreviewGlyph _upMoving = new(), _downMoving = new();
+
+        private sealed class PreviewGlyph
+        {
+            private readonly ScrollGlyphRenderer _renderer = new();
+            private WriteableBitmap _bitmap;
+
+            public void Update(Image image, ScrollDirection direction, ScrollShape shape, int argb, bool glow)
+            {
+                const int scale = 3;
+                if (!_renderer.Render(shape, direction, argb, scale, glow)) return;
+                if (_bitmap == null)
+                {
+                    _bitmap = new WriteableBitmap(_renderer.Size, _renderer.Size,
+                        96 * scale, 96 * scale, PixelFormats.Pbgra32, null);
+                    image.Width = image.Height = ScrollGlyphRenderer.SizeDip;
+                    image.Source = _bitmap;
+                }
+                _bitmap.WritePixels(new Int32Rect(0, 0, _renderer.Size, _renderer.Size),
+                    _renderer.Pixels, _renderer.Size * 4, 0);
+            }
+        }
         private long _previewStartTicks;
         private long _previewLastFrameTicks;
         private int _previewImpulses;
-        private bool _previewRendering;
+        private static readonly DependencyPropertyKey IsPlayingPropertyKey =
+            DependencyProperty.RegisterReadOnly(nameof(IsPlaying), typeof(bool), typeof(ScrollDistancePreview),
+                new PropertyMetadata(false));
+
+        public static readonly DependencyProperty IsPlayingProperty = IsPlayingPropertyKey.DependencyProperty;
+        public bool IsPlaying => (bool)GetValue(IsPlayingProperty);
+
         private readonly TranslateTransform _upMovingTransform = new TranslateTransform();
         private readonly TranslateTransform _downMovingTransform = new TranslateTransform();
 
@@ -48,7 +78,54 @@ namespace ClickShow
                 nameof(ArrowBrush),
                 typeof(Brush),
                 typeof(ScrollDistancePreview),
-                new PropertyMetadata(Brushes.DodgerBlue));
+                new PropertyMetadata(Brushes.DodgerBlue, OnAppearanceChanged));
+
+        public static readonly DependencyProperty GlowProperty =
+            DependencyProperty.Register(nameof(Glow), typeof(bool), typeof(ScrollDistancePreview),
+                new PropertyMetadata(false, OnAppearanceChanged));
+
+        public bool Glow
+        {
+            get => (bool)GetValue(GlowProperty);
+            set => SetValue(GlowProperty, value);
+        }
+
+        public static readonly DependencyProperty ScrollStyleProperty =
+            DependencyProperty.Register(nameof(ScrollStyle), typeof(ScrollFeedbackStyle),
+                typeof(ScrollDistancePreview), new PropertyMetadata(ScrollFeedbackStyle.Push, OnAppearanceChanged));
+
+        public ScrollFeedbackStyle ScrollStyle
+        {
+            get => (ScrollFeedbackStyle)GetValue(ScrollStyleProperty);
+            set => SetValue(ScrollStyleProperty, value);
+        }
+
+        private int ArrowArgb
+        {
+            get
+            {
+                var brush = ArrowBrush as SolidColorBrush ?? Brushes.DodgerBlue;
+                var c = brush.Color;
+                return (int)Math.Round(c.A * brush.Opacity) << 24 | c.R << 16 | c.G << 8 | c.B;
+            }
+        }
+
+        private static void OnAppearanceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            var preview = (ScrollDistancePreview)d;
+            if (preview.DownMovingGlyph == null) return;
+            preview.UpdateEndpoints();
+            if (preview.IsPlaying) preview.ShowMotion();
+        }
+
+        private void UpdateEndpoints()
+        {
+            var color = ArrowArgb;
+            _upEnd.Update(UpEndGlyph, ScrollDirection.Up,
+                ScrollShape.Create(ScrollStyle, UpStartDistance + TravelDistance, .2, 0, .6, .55), color, Glow);
+            _downEnd.Update(DownEndGlyph, ScrollDirection.Down,
+                ScrollShape.Create(ScrollStyle, DownStartDistance + TravelDistance, .2, 0, .6, .55), color, Glow);
+        }
 
         public static readonly DependencyProperty UpStartDistanceProperty =
             DependencyProperty.Register(
@@ -82,6 +159,15 @@ namespace ClickShow
                 UpdateGeometry();
             };
             MouseEnter += (_, _) => RefreshCursorIcon();
+            IsEnabledChanged += OnAvailabilityChanged;
+            IsVisibleChanged += OnAvailabilityChanged;
+            DataContextChanged += (_, _) => Stop();
+            Unloaded += (_, _) => Stop();
+        }
+
+        private void OnAvailabilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!IsEnabled || !IsVisible) Stop();
         }
 
         public double UpStartDistance
@@ -110,87 +196,75 @@ namespace ClickShow
 
         public void Play()
         {
-            StopPreviewAnimation();
+            if (IsPlaying || !IsEnabled || !IsVisible || !IsLoaded) return;
             RefreshCursorIcon();
 
-            _upPreviewMotion.PlaybackRate = PreviewPlaybackRate;
-            _downPreviewMotion.PlaybackRate = PreviewPlaybackRate;
-            var travel = (int)Math.Round(TravelDistance);
-            _upPreviewMotion.Begin(ScrollDirection.Up, travel);
-            _downPreviewMotion.Begin(ScrollDirection.Down, travel);
+            UpEndGlyph.Opacity = DownEndGlyph.Opacity = .10;
+            _motion.Begin(ScrollDirection.Up, (int)Math.Round(TravelDistance));
             _previewImpulses = 0;
             _previewStartTicks = Stopwatch.GetTimestamp();
             _previewLastFrameTicks = _previewStartTicks;
-            _previewRendering = true;
             CompositionTarget.Rendering += OnPreviewRendering;
-            UpMovingGlyph.Opacity = 0;
-            DownMovingGlyph.Opacity = 0;
+            SetValue(IsPlayingPropertyKey, true);
         }
 
         private void OnPreviewRendering(object sender, EventArgs e)
         {
+            if (!IsPlaying) return;
             var now = Stopwatch.GetTimestamp();
             var elapsedMs = (now - _previewStartTicks) * 1000.0 / Stopwatch.Frequency;
             while (_previewImpulses < PreviewImpulseCount
                    && elapsedMs >= _previewImpulses * PreviewImpulseIntervalMs)
             {
-                _upPreviewMotion.AddImpulse(120);
-                _downPreviewMotion.AddImpulse(120);
+                _motion.AddImpulse(120);
                 _previewImpulses++;
             }
 
             var dt = (now - _previewLastFrameTicks) / (double)Stopwatch.Frequency;
             _previewLastFrameTicks = now;
-            _upPreviewMotion.Advance(dt);
-            _downPreviewMotion.Advance(dt);
-            _upMovingTransform.Y = -_upPreviewMotion.Offset;
-            _downMovingTransform.Y = _downPreviewMotion.Offset;
-            UpMovingGlyph.Opacity = _upPreviewMotion.Opacity;
-            DownMovingGlyph.Opacity = _downPreviewMotion.Opacity;
-            UpMovingGlyph.SetScale(ScaleFor(_upPreviewMotion, TravelDistance));
-            DownMovingGlyph.SetScale(ScaleFor(_downPreviewMotion, TravelDistance));
-
-            if (!_upPreviewMotion.IsActive && !_downPreviewMotion.IsActive)
+            _motion.Advance(dt);
+            if (!_motion.IsActive)
             {
-                StopPreviewAnimation();
+                Stop();
+                return;
             }
+
+            ShowMotion();
         }
 
-        private static double ScaleFor(ScrollMotionState motion, double maximum)
+        private void ShowMotion()
         {
-            var progress = maximum <= 0
-                ? 0
-                : Math.Clamp(motion.Offset / maximum, 0, 1);
-            return 1 - 0.08 * progress;
+            bool move = SystemParameters.ClientAreaAnimation;
+            var color = ArrowArgb;
+            _upMovingTransform.Y = move ? -_motion.Offset : 0;
+            _downMovingTransform.Y = move ? _motion.Offset : 0;
+            UpMovingGlyph.Opacity = DownMovingGlyph.Opacity = _motion.Opacity;
+            ScrollShape Shape(double start) => move ? _motion.Shape(ScrollStyle, start)
+                : ScrollShape.Create(ScrollStyle, start, .2, 0, .6, .55);
+            _upMoving.Update(UpMovingGlyph, ScrollDirection.Up, Shape(UpStartDistance), color, Glow);
+            _downMoving.Update(DownMovingGlyph, ScrollDirection.Down, Shape(DownStartDistance), color, Glow);
         }
 
-        private void StopPreviewAnimation()
+        public void Stop()
         {
-            if (_previewRendering)
-            {
-                _previewRendering = false;
-                CompositionTarget.Rendering -= OnPreviewRendering;
-            }
-            _upPreviewMotion.End();
-            _downPreviewMotion.End();
+            if (!IsPlaying) return;
+            CompositionTarget.Rendering -= OnPreviewRendering;
+            _motion.End();
+            UpEndGlyph.Opacity = DownEndGlyph.Opacity = .36;
             _upMovingTransform.Y = 0;
             _downMovingTransform.Y = 0;
-            if (UpMovingGlyph != null)
-            {
-                UpMovingGlyph.Opacity = 0;
-                UpMovingGlyph.SetScale(1);
-            }
-            if (DownMovingGlyph != null)
-            {
-                DownMovingGlyph.Opacity = 0;
-                DownMovingGlyph.SetScale(1);
-            }
+            UpMovingGlyph.Opacity = DownMovingGlyph.Opacity = 0;
+            SetValue(IsPlayingPropertyKey, false);
         }
 
         private static void OnDistanceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             if (d is ScrollDistancePreview preview)
             {
+                if (e.Property == TravelDistanceProperty && preview.IsPlaying)
+                {
+                    preview._motion.SetTravel((int)Math.Round(preview.TravelDistance));
+                }
                 preview.UpdateGeometry();
             }
         }
@@ -230,17 +304,18 @@ namespace ClickShow
             Canvas.SetLeft(DownStartDot, CenterX - 3);
             Canvas.SetTop(DownStartDot, downStartY - 3);
 
-            Canvas.SetLeft(UpEndGlyph, CenterX - 14);
-            Canvas.SetTop(UpEndGlyph, upEndY - 2);
-            Canvas.SetLeft(DownEndGlyph, CenterX - 14);
-            Canvas.SetTop(DownEndGlyph, downEndY - 14);
-            UpEndGlyph.SetScale(0.92);
-            DownEndGlyph.SetScale(0.92);
-
-            Canvas.SetLeft(UpMovingGlyph, CenterX - 14);
-            Canvas.SetTop(UpMovingGlyph, upStartY - 2);
-            Canvas.SetLeft(DownMovingGlyph, CenterX - 14);
-            Canvas.SetTop(DownMovingGlyph, downStartY - 14);
+            const double half = ScrollGlyphRenderer.SizeDip / 2d;
+            const double tip = ScrollGlyphRenderer.TipOffset;
+            Canvas.SetLeft(UpEndGlyph, CenterX - half);
+            Canvas.SetTop(UpEndGlyph, upEndY - half + tip);
+            Canvas.SetLeft(DownEndGlyph, CenterX - half);
+            Canvas.SetTop(DownEndGlyph, downEndY - half - tip);
+            Canvas.SetLeft(UpMovingGlyph, CenterX - half);
+            Canvas.SetTop(UpMovingGlyph, upStartY - half + tip);
+            Canvas.SetLeft(DownMovingGlyph, CenterX - half);
+            Canvas.SetTop(DownMovingGlyph, downStartY - half - tip);
+            UpdateEndpoints();
+            if (IsPlaying) ShowMotion();
 
             UpValueText.Text = $"{UpStartDistance:0} → {UpStartDistance + TravelDistance:0} px";
             DownValueText.Text = $"{DownStartDistance:0} → {DownStartDistance + TravelDistance:0} px";

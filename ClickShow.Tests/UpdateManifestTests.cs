@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ClickShow.Utility;
 using Xunit;
 
@@ -7,57 +9,196 @@ namespace ClickShow.Tests
 {
     public sealed class UpdateManifestTests
     {
-        private const string Manifest = """
+        private const string Releases = "https://github.com/zhonglixun/ClickShowPlusPlus/releases";
+        private const string TagPage = Releases + "/tag/v2.7.1";
+        private const string Download = Releases + "/download/v2.7.1/";
+        private const string Full = "ClickShow-Setup-2.7.1.exe";
+        private const string Lite = "ClickShow-Setup-2.7.1-lite.exe";
+        private const string Hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        private const string SharedCore = @"D:\dotnet\shared\Microsoft.NETCore.App\8.0.12\System.Private.CoreLib.dll";
+
+        private static JsonObject Setup(string name = Full) => new()
         {
-          "version": "2.7.0",
-          "page": "https://example.invalid/releases/v2.7.0",
-          "assets": [
-            { "name": "ClickShow-Setup-2.7.0.exe", "url": "https://example.invalid/full.exe", "sha256": "ABCDEF", "size": 123 },
-            { "name": "ClickShow-Setup-2.7.0-lite.exe", "url": "https://example.invalid/lite.exe", "sha256": "sha256:123456", "size": 456 }
-          ]
+            ["name"] = name,
+            ["url"] = Download + name,
+            ["sha256"] = Hash,
+            ["size"] = 123
+        };
+
+        private static string Manifest(params JsonObject[] assets) =>
+            JsonSerializer.Serialize(new { version = "v2.7.1", page = TagPage, assets });
+
+        private static void AssertPageOnly(UpdatePackageInfo package, string page = TagPage)
+        {
+            Assert.False(package.HasAsset);
+            Assert.Equal(new Version(2, 7, 1), package.Version);
+            Assert.Equal("v2.7.1", package.Tag);
+            Assert.Equal(page, package.ReleasePage);
+            Assert.Null(package.AssetName);
+            Assert.Null(package.AssetUrl);
+            Assert.Null(package.AssetSha256);
+            Assert.Equal(0, package.AssetSize);
         }
-        """;
 
         [Fact]
         public void Parse_SelectsAssetMatchingCurrentDistribution()
         {
-            var full = UpdateManifest.Parse(Manifest, isLite: false);
-            var lite = UpdateManifest.Parse(Manifest, isLite: true);
+            var liteSetup = Setup(Lite);
+            liteSetup["sha256"] = "sha256:" + Hash.ToUpperInvariant();
+            liteSetup["size"] = 456;
+            var json = Manifest(Setup(), liteSetup);
+            var full = UpdateManifest.Parse(json, isLite: false);
+            var lite = UpdateManifest.Parse(json, isLite: true);
 
-            Assert.Equal(new Version(2, 7, 0), full.Version);
-            Assert.Equal("v2.7.0", full.Tag);
-            Assert.Equal("ClickShow-Setup-2.7.0.exe", full.AssetName);
-            Assert.Equal("ABCDEF", full.AssetSha256);
+            Assert.True(full.HasAsset);
+            Assert.Equal(new Version(2, 7, 1), full.Version);
+            Assert.Equal("v2.7.1", full.Tag);
+            Assert.Equal(TagPage, full.ReleasePage);
+            Assert.Equal(Full, full.AssetName);
+            Assert.Equal(Download + Full, full.AssetUrl);
+            Assert.Equal(Hash, full.AssetSha256);
             Assert.Equal(123, full.AssetSize);
-            Assert.Equal("ClickShow-Setup-2.7.0-lite.exe", lite.AssetName);
-            Assert.Equal("123456", lite.AssetSha256);
+            Assert.True(lite.HasAsset);
+            Assert.Equal(Lite, lite.AssetName);
+            Assert.Equal(Download + Lite, lite.AssetUrl);
+            Assert.Equal(Hash.ToUpperInvariant(), lite.AssetSha256);
             Assert.Equal(456, lite.AssetSize);
         }
 
         [Fact]
         public void Parse_DoesNotOfferTheWrongDistributionAsset()
         {
-            const string onlyLite = """
-            {
-              "version": "2.7.0",
-              "assets": [
-                { "name": "ClickShow-Setup-2.7.0-lite.exe", "url": "https://example.invalid/lite.exe" }
-              ]
-            }
-            """;
-            var full = UpdateManifest.Parse(onlyLite, isLite: false);
-
-            Assert.False(full.HasAsset);
-            Assert.Equal(UpdateManifest.DefaultReleasePage, full.ReleasePage);
+            AssertPageOnly(UpdateManifest.Parse(Manifest(Setup(Lite)), isLite: false));
+            AssertPageOnly(UpdateManifest.Parse(Manifest(Setup()), isLite: true));
         }
 
         [Fact]
-        public void Parse_RejectsMissingOrInvalidVersion()
+        public void HasAsset_RequiresBindingToTheRequestedDistribution()
         {
-            Assert.Throws<InvalidDataException>(() =>
-                UpdateManifest.Parse("{\"assets\":[]}", isLite: false));
-            Assert.Throws<InvalidDataException>(() =>
-                UpdateManifest.Parse("{\"version\":\"chrome\"}", isLite: false));
+            var package = new UpdatePackageInfo
+            {
+                Version = new Version(2, 7, 1),
+                Tag = "v2.7.1",
+                ReleasePage = TagPage,
+                AssetName = Lite,
+                AssetUrl = Download + Lite,
+                AssetSha256 = Hash,
+                AssetSize = 123
+            };
+            Assert.False(package.HasAsset);
+        }
+
+        [Fact]
+        public void Parse_MissingPageAndAssetsUsesOfficialReleases()
+        {
+            AssertPageOnly(UpdateManifest.Parse("{\"version\":\"2.7.1\"}", isLite: true), Releases);
+        }
+
+        [Theory]
+        [InlineData("ClickShow-Setup-2.7.0.exe")]
+        [InlineData("ClickShow-Setup-2.7.1.exe.cmd")]
+        [InlineData("ClickShow-Setup-2.7.1-lite-extra.exe")]
+        [InlineData("ClickShowPlusPlus-Portable-2.7.1.zip")]
+        [InlineData("../" + Full)]
+        [InlineData("Other-Setup-2.7.1.exe")]
+        public void Parse_RequiresExactSetupNameEvenWhenUrlMatchesName(string name)
+        {
+            AssertPageOnly(UpdateManifest.Parse(Manifest(Setup(name)), isLite: false));
+        }
+
+        [Theory]
+        [InlineData("http://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v2.7.1/" + Full)]
+        [InlineData("https://github.com.example.org/zhonglixun/ClickShowPlusPlus/releases/download/v2.7.1/" + Full)]
+        [InlineData("https://github.com@evil.example/zhonglixun/ClickShowPlusPlus/releases/download/v2.7.1/" + Full)]
+        [InlineData("https://github.com/other/ClickShowPlusPlus/releases/download/v2.7.1/" + Full)]
+        [InlineData(Releases + "/download/v2.7.0/" + Full)]
+        [InlineData(Download + Lite)]
+        [InlineData(Download + "../v2.7.1/" + Full)]
+        [InlineData(Download + "%2f" + Full)]
+        [InlineData(Download + Full + "?download=1")]
+        [InlineData(Download + Full + "#fragment")]
+        [InlineData("file:///C:/setup.exe")]
+        public void Parse_RequiresCanonicalOfficialDownloadUrl(string url)
+        {
+            var asset = Setup();
+            asset["url"] = url;
+            AssertPageOnly(UpdateManifest.Parse(Manifest(asset), isLite: false));
+        }
+
+        [Theory]
+        [InlineData("name")]
+        [InlineData("url")]
+        [InlineData("size")]
+        [InlineData("sha256")]
+        public void Parse_RequiresAllAssetFields(string field)
+        {
+            var asset = Setup();
+            asset.Remove(field);
+            AssertPageOnly(UpdateManifest.Parse(Manifest(asset), isLite: false));
+        }
+
+        [Theory]
+        [InlineData("sha256", "ABCDEF")]
+        [InlineData("sha256", Hash + "0")]
+        [InlineData("sha256", "sha512:" + Hash)]
+        [InlineData("sha256", "sha256:sha256:" + Hash)]
+        [InlineData("sha256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg")]
+        [InlineData("size", 0)]
+        [InlineData("size", -1)]
+        [InlineData("size", 1.25)]
+        [InlineData("size", "123")]
+        [InlineData("size", null)]
+        public void Parse_RequiresSha256AndPositiveIntegerSize(string field, object value)
+        {
+            var asset = Setup();
+            asset[field] = JsonSerializer.SerializeToNode(value);
+            AssertPageOnly(UpdateManifest.Parse(Manifest(asset), isLite: false));
+        }
+
+        [Fact]
+        public void Parse_SkipsInvalidCandidatesWithoutMixingFields()
+        {
+            var missingSize = Setup();
+            missingSize.Remove("size");
+            var missingHash = Setup();
+            missingHash.Remove("sha256");
+            AssertPageOnly(UpdateManifest.Parse(Manifest(missingSize, missingHash), isLite: false));
+            Assert.True(UpdateManifest.Parse(Manifest(missingSize, missingHash, Setup()), isLite: false).HasAsset);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("file:///C:/setup.exe")]
+        [InlineData("https://example.invalid/releases/v2.7.1")]
+        [InlineData(Releases + "/tag/v2.7.0")]
+        [InlineData(TagPage + "/../../issues")]
+        [InlineData(Download + Full)]
+        public void Parse_FallsBackToOfficialReleasesForUntrustedPage(string page)
+        {
+            var json = JsonSerializer.Serialize(new { version = "2.7.1", page });
+            AssertPageOnly(UpdateManifest.Parse(json, isLite: false), Releases);
+        }
+
+        [Theory]
+        [InlineData("{\"assets\":[]}")]
+        [InlineData("{\"version\":\"chrome\"}")]
+        [InlineData("{\"version\":\"2.7.1/../2.7.0\"}")]
+        [InlineData("{\"version\":\"2.07.1\"}")]
+        public void Parse_RejectsMissingOrInvalidVersion(string json)
+        {
+            Assert.Throws<InvalidDataException>(() => UpdateManifest.Parse(json, isLite: false));
+        }
+
+        [Theory]
+        [InlineData("", SharedCore, true)]
+        [InlineData("", "", false)]
+        [InlineData("", null, false)]
+        [InlineData("", @"D:\ClickShow\System.Private.CoreLib.dll", false)]
+        [InlineData(@"D:\Debug\ClickShow.dll", SharedCore, false)]
+        [InlineData(@"D:\ClickShow\ClickShow.dll", @"D:\ClickShow\System.Private.CoreLib.dll", false)]
+        public void IsLiteLayout_RequiresBundledAppAndSharedRuntime(string app, string core, bool expected)
+        {
+            Assert.Equal(expected, UpdateManifest.IsLiteLayout(app, core));
         }
 
         [Fact]
@@ -72,7 +213,9 @@ namespace ClickShow.Tests
             Assert.Equal(new Version(version), full.Version);
             Assert.True(full.HasAsset);
             Assert.True(lite.HasAsset);
-            Assert.NotEqual(full.AssetName, lite.AssetName);
+            Assert.Equal($"{Releases}/tag/v{version}", full.ReleasePage);
+            Assert.Equal($"ClickShow-Setup-{version}.exe", full.AssetName);
+            Assert.Equal($"ClickShow-Setup-{version}-lite.exe", lite.AssetName);
             Assert.Matches("^[0-9A-Fa-f]{64}$", full.AssetSha256);
             Assert.Matches("^[0-9A-Fa-f]{64}$", lite.AssetSha256);
             Assert.True(full.AssetSize > 0);

@@ -6,8 +6,43 @@ using Xunit;
 
 namespace ClickShow.Tests
 {
+    [CollectionDefinition("Native handles", DisableParallelization = true)]
+    public sealed class NativeHandleCollection { }
+
+    [Collection("Native handles")]
     public sealed class NativeResourceTests
     {
+        [Fact]
+        public void AnimatedReleaseReturnsNativeHandlesToBaselineOnOwner()
+        {
+            using var owner = new Utility.MessageThread("ClickShow handle test");
+            owner.Invoke(() =>
+            {
+                var style = new EffectStyle(new Settings.AppearanceSetting
+                {
+                    IndicatorSize = 50, RippleDurationMs = 400, RippleEasing = "ElasticOut"
+                }, true);
+                var position = new System.Drawing.Point(-30000, -30000);
+                var user = GetGuiResources(GetCurrentProcess(), 1);
+                var gdi = GetGuiResources(GetCurrentProcess(), 0);
+                for (int i = 0; i < 100; i++)
+                {
+                    using var ring = new NativeClickIndicator();
+                    ring.Begin(position, 1, style, -123456, 1, false, null, pressed: true);
+                    ring.Promote(1.3);
+                    ring.Tick(2.2);
+                    ring.MoveHold(new System.Drawing.Point(-29990, -29990), 1.5, 50, 2.3);
+                    ring.Release(2.4);
+                    ring.Tick(2.71);
+                    Assert.False(ring.IsIdle);
+                    ring.Tick(2.81);
+                    Assert.True(ring.IsIdle);
+                }
+                Assert.InRange(GetGuiResources(GetCurrentProcess(), 1), 0u, user + 3);
+                Assert.InRange(GetGuiResources(GetCurrentProcess(), 0), 0u, gdi + 3);
+            });
+        }
+
         [Fact]
         public void LayeredWindow_CreateRenderDispose_DoesNotLeakGuiHandles()
         {

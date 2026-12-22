@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
 
@@ -20,15 +21,43 @@ namespace ClickShow.Utility
 
         public long AssetSize { get; init; }
 
+        // Bind eligibility to the requested distribution, never the suffix supplied by the manifest.
+        internal bool? RequestedLite { get; init; }
+
         public bool HasAsset =>
-            !string.IsNullOrWhiteSpace(AssetUrl)
-            && !string.IsNullOrWhiteSpace(AssetName);
+            RequestedLite is bool lite
+            && Version != null
+            && Tag == "v" + Version
+            && AssetName == $"ClickShow-Setup-{Version}{(lite ? "-lite" : "")}.exe"
+            && AssetUrl == $"{UpdateManifest.DefaultReleasePage}/download/{Tag}/{AssetName}"
+            && AssetSize > 0
+            && UpdateManifest.IsSha256(AssetSha256);
     }
 
     public static class UpdateManifest
     {
         public const string DefaultReleasePage =
             "https://github.com/zhonglixun/ClickShowPlusPlus/releases";
+
+        [UnconditionalSuppressMessage("SingleFile", "IL3000",
+            Justification = "An empty assembly location identifies an assembly inside the bundle.")]
+        public static bool IsLiteBuild() =>
+            IsLiteLayout(typeof(UpdateManifest).Assembly.Location, typeof(object).Assembly.Location);
+
+        internal static bool IsLiteLayout(string appLocation, string coreLibraryLocation)
+        {
+            // Both releases bundle ClickShow. Only Lite loads CoreLib from the shared framework.
+            // A loose ClickShow.dll (including Debug and test hosts) is not evidence of Lite.
+            if (appLocation != string.Empty || string.IsNullOrEmpty(coreLibraryLocation))
+            {
+                return false;
+            }
+
+            var runtimeDirectory = Path.GetDirectoryName(coreLibraryLocation);
+            var frameworkDirectory = Path.GetDirectoryName(runtimeDirectory);
+            return string.Equals(Path.GetFileName(frameworkDirectory), "Microsoft.NETCore.App",
+                StringComparison.OrdinalIgnoreCase);
+        }
 
         public static UpdatePackageInfo Parse(string json, bool isLite)
         {
@@ -51,67 +80,48 @@ namespace ClickShow.Utility
             {
                 versionText = versionText.Substring(1);
             }
-            if (!Version.TryParse(versionText, out var version))
+            if (!Version.TryParse(versionText, out var version) || versionText != version.ToString())
             {
                 throw new InvalidDataException("The update manifest contains an invalid version.");
             }
 
-            var releasePage = TryGetString(root, "page");
-            if (string.IsNullOrWhiteSpace(releasePage))
-            {
-                releasePage = DefaultReleasePage;
-            }
+            var tag = "v" + version;
+            var tagPage = $"{DefaultReleasePage}/tag/{tag}";
+            var releasePage = TryGetString(root, "page") == tagPage ? tagPage : DefaultReleasePage;
 
-            string assetUrl = null;
-            string assetName = null;
-            string assetSha256 = null;
-            long assetSize = 0;
             if (root.TryGetProperty("assets", out var assets)
                 && assets.ValueKind == JsonValueKind.Array)
             {
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (asset.ValueKind != JsonValueKind.Object)
+                    if (asset.ValueKind != JsonValueKind.Object
+                        || !asset.TryGetProperty("size", out var sizeElement)
+                        || sizeElement.ValueKind != JsonValueKind.Number
+                        || !sizeElement.TryGetInt64(out var size))
                     {
                         continue;
                     }
 
-                    var name = TryGetString(asset, "name");
-                    if (string.IsNullOrWhiteSpace(name)
-                        || !name.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+                    var candidate = new UpdatePackageInfo
                     {
-                        continue;
-                    }
-
-                    var isLiteAsset = name.Contains("-lite", StringComparison.OrdinalIgnoreCase);
-                    if (isLiteAsset != isLite)
+                        Version = version,
+                        Tag = tag,
+                        ReleasePage = releasePage,
+                        RequestedLite = isLite,
+                        AssetName = TryGetString(asset, "name"),
+                        AssetUrl = TryGetString(asset, "url"),
+                        AssetSha256 = NormalizeDigest(TryGetString(asset, "sha256")),
+                        AssetSize = size
+                    };
+                    if (candidate.HasAsset)
                     {
-                        continue;
+                        return candidate;
                     }
-
-                    assetUrl = TryGetString(asset, "url");
-                    assetName = name;
-                    assetSha256 = NormalizeDigest(TryGetString(asset, "sha256"));
-                    if (asset.TryGetProperty("size", out var sizeElement)
-                        && sizeElement.TryGetInt64(out var size)
-                        && size >= 0)
-                    {
-                        assetSize = size;
-                    }
-                    break;
                 }
             }
 
-            return new UpdatePackageInfo
-            {
-                Version = version,
-                Tag = "v" + versionText,
-                ReleasePage = releasePage,
-                AssetUrl = assetUrl,
-                AssetName = assetName,
-                AssetSha256 = assetSha256,
-                AssetSize = assetSize
-            };
+            // Keep the version and trusted page, but never expose a rejected URL to the UI.
+            return new UpdatePackageInfo { Version = version, Tag = tag, ReleasePage = releasePage };
         }
 
         public static string NormalizeDigest(string digest)
@@ -123,9 +133,28 @@ namespace ClickShow.Utility
 
             const string prefix = "sha256:";
             var value = digest.Trim();
-            return value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                ? value.Substring(prefix.Length)
-                : value;
+            if (value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                value = value.Substring(prefix.Length);
+            }
+            return IsSha256(value) ? value : null;
+        }
+
+        internal static bool IsSha256(string value)
+        {
+            if (value?.Length != 64)
+            {
+                return false;
+            }
+
+            foreach (var character in value)
+            {
+                if (!char.IsAsciiHexDigit(character))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private static string TryGetString(JsonElement element, string propertyName)

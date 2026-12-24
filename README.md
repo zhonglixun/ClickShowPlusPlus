@@ -9,7 +9,7 @@
 
 ## 动效一览
 
-> 动图由 3.0.0 原生效果渲染按真实速度截取，为便于观看等比放大；背景与光标为演示示意。高速拖尾默认关闭，仅在拖尾演示中开启。
+> 动图由 3.0.1 原生效果渲染按真实速度截取，为便于观看等比放大；背景与光标为演示示意。高速拖尾默认关闭，仅在拖尾演示中开启。
 
 <table>
 <tr>
@@ -35,10 +35,10 @@
 
 支持 Windows 10 1809 及以上版本、Windows 11（x64）。**第一次用，推荐完整安装版。** 便携版解压即用，两种方式共用 `%APPDATA%\ClickShow\setting.json`。
 
-| 公开版 3.0.0 | 安装版 | 便携版 |
+| 公开版 3.0.1 | 安装版 | 便携版 |
 | --- | --- | --- |
-| 完整版 · 自带 .NET | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0.zip) |
-| 精简版 · 需 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0-lite.exe) | [367 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0-lite.zip) |
+| 完整版 · 自带 .NET | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
+| 精简版 · 需 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
 
 <details>
 <summary>从源码构建</summary>

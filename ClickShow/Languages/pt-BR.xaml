@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Chave mestra: desligado, as opções abaixo ficam inativas</sys:String>
     <sys:String x:Key="fullscreenHide">Ocultar em tela cheia</sys:String>
     <sys:String x:Key="fullscreenHideHint">Sem efeito se a janela em primeiro plano preencher a tela</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Tela cheia sem bordas</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Também oculta efeitos em janelas sem bordas que cobrem a barra de tarefas (alguns jogos)</sys:String>
     <sys:String x:Key="processSilence">Silêncio por programa</sys:String>
     <sys:String x:Key="processSilenceHint">Programas da lista ocultam o efeito em primeiro plano (qualquer tamanho)</sys:String>
     <sys:String x:Key="addButton">Adicionar</sys:String>

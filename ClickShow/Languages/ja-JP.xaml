@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">マスタースイッチ：オフにすると以下の全画面非表示とプログラムリストは無効になります</sys:String>
     <sys:String x:Key="fullscreenHide">全画面で自動非表示</sys:String>
     <sys:String x:Key="fullscreenHideHint">前面ウィンドウが画面いっぱいの時は非表示</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">ボーダーレス全画面</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">タスクバーまで覆うボーダーレス全画面ウィンドウ（一部のゲーム）でもエフェクトを非表示にします</sys:String>
     <sys:String x:Key="processSilence">指定プログラムでサイレント</sys:String>
     <sys:String x:Key="processSilenceHint">リストのプログラムが前面にある間は常に非表示（サイズ無関係）</sys:String>
     <sys:String x:Key="addButton">追加</sys:String>

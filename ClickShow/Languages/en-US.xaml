@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Master switch: when off, fullscreen hiding and the program list below are disabled</sys:String>
     <sys:String x:Key="fullscreenHide">Hide in fullscreen</sys:String>
     <sys:String x:Key="fullscreenHideHint">No effect when the foreground window fills the monitor</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Borderless fullscreen</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Also hide effects over borderless windows that cover the taskbar (some games)</sys:String>
     <sys:String x:Key="processSilence">Per-program silence</sys:String>
     <sys:String x:Key="processSilenceHint">Listed programs always hide the effect while in the foreground</sys:String>
     <sys:String x:Key="addButton">Add</sys:String>

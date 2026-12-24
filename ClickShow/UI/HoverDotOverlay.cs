@@ -35,6 +35,14 @@ namespace ClickShow
             _sizeDip = Math.Clamp(sizeDip, 4, 512);
         }
 
+        internal void Prepare()
+        {
+            if (!_disposed)
+            {
+                _window ??= new NativeLayeredWindow();
+            }
+        }
+
         public void MoveTo(int screenX, int screenY, Rectangle? clip = null, byte opacity = 255, double dpi = 0)
         {
             if (_disposed)

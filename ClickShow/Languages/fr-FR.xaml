@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Interrupteur principal : désactivé, les options ci-dessous sont inactives</sys:String>
     <sys:String x:Key="fullscreenHide">Masquer en plein écran</sys:String>
     <sys:String x:Key="fullscreenHideHint">Sans effet si la fenêtre au premier plan remplit l'écran</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Plein écran sans bordure</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Masque aussi les effets sur les fenêtres sans bordure qui recouvrent la barre des tâches (certains jeux)</sys:String>
     <sys:String x:Key="processSilence">Silence par programme</sys:String>
     <sys:String x:Key="processSilenceHint">Les programmes listés masquent l'effet au premier plan (plein écran non requis)</sys:String>
     <sys:String x:Key="addButton">Ajouter</sys:String>

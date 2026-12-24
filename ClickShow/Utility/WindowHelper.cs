@@ -10,6 +10,7 @@ namespace ClickShow
         private const int WS_EX_NOACTIVATE = 0x08000000;
         private const int GWL_EXSTYLE = (-20);
         private const uint GA_ROOT = 2;
+        private const uint GW_HWNDNEXT = 2;
 
         [DllImport("user32.dll")]
         private static extern int GetWindowLong(IntPtr hwnd, int index);
@@ -19,6 +20,18 @@ namespace ClickShow
 
         [DllImport("user32.dll")]
         private static extern IntPtr WindowFromPoint(POINT point);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
@@ -31,6 +44,51 @@ namespace ClickShow
         {
             public int X;
             public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        internal static bool IsOwnOverlayWindow(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero)
+            {
+                return false;
+            }
+            var className = new StringBuilder(96);
+            return GetClassName(hwnd, className, className.Capacity) > 0
+                && className.ToString().StartsWith(NativeLayeredWindow.WindowClassPrefix, StringComparison.Ordinal);
+        }
+
+        // WindowFromPoint returns visible WS_EX_TRANSPARENT layered windows even though
+        // mouse input passes through them. Persistent idle surfaces therefore have to be
+        // skipped explicitly when finding the real window under the pointer.
+        internal static IntPtr WindowAtPoint(int x, int y)
+        {
+            var point = new POINT { X = x, Y = y };
+            var hwnd = WindowFromPoint(point);
+            if (!IsOwnOverlayWindow(hwnd))
+            {
+                return hwnd;
+            }
+            var candidate = GetWindow(hwnd, GW_HWNDNEXT);
+            while (candidate != IntPtr.Zero)
+            {
+                if (!IsOwnOverlayWindow(candidate) && IsWindowVisible(candidate) && !IsIconic(candidate)
+                    && GetWindowRect(candidate, out var rect)
+                    && x >= rect.Left && x < rect.Right && y >= rect.Top && y < rect.Bottom)
+                {
+                    return candidate;
+                }
+                candidate = GetWindow(candidate, GW_HWNDNEXT);
+            }
+            return IntPtr.Zero;
         }
 
         /// <summary>
@@ -52,7 +110,7 @@ namespace ClickShow
         {
             try
             {
-                var hwnd = WindowFromPoint(new POINT { X = x, Y = y });
+                var hwnd = WindowAtPoint(x, y);
                 if (hwnd == IntPtr.Zero)
                 {
                     return false;
@@ -69,7 +127,7 @@ namespace ClickShow
 
         internal static IntPtr RootAtPoint(int x, int y)
         {
-            var target = WindowFromPoint(new POINT { X = x, Y = y });
+            var target = WindowAtPoint(x, y);
             return target == IntPtr.Zero ? IntPtr.Zero : GetAncestor(target, GA_ROOT);
         }
 

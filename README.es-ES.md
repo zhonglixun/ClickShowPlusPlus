@@ -9,7 +9,7 @@
 
 ## Los efectos en acción
 
-> Los GIF se capturaron de los efectos nativos de 3.0.0 a velocidad real y se ampliaron de forma uniforme para verlos mejor; el fondo y el puntero son ilustrativos. La estela de alta velocidad está desactivada por defecto y solo se activa en su propia demostración.
+> Los GIF se capturaron de los efectos nativos de 3.0.1 a velocidad real y se ampliaron de forma uniforme para verlos mejor; el fondo y el puntero son ilustrativos. La estela de alta velocidad está desactivada por defecto y solo se activa en su propia demostración.
 
 <table>
 <tr>
@@ -35,10 +35,10 @@ Los perfiles claro y oscuro cambian con el tema de Windows. Prueba cada efecto e
 
 Windows 10 a partir de la versión 1809 o Windows 11 · x64. **Si tienes dudas, elige el instalador.** Para usar la versión portátil, descomprime el archivo y ejecuta la aplicación. Ambas versiones comparten el archivo de configuración `%APPDATA%\ClickShow\setting.json`.
 
-| Versión estable 3.0.0 | Instalador | Portátil |
+| Versión estable 3.0.1 | Instalador | Portátil |
 | --- | --- | --- |
-| Completa · .NET incluido | [63,9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0.exe) | [63,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0.zip) |
-| Lite · requiere [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0-lite.exe) | [367 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0-lite.zip) |
+| Completa · .NET incluido | [63,9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
+| Lite · requiere [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
 
 <details>
 <summary>Compilar desde el código fuente</summary>

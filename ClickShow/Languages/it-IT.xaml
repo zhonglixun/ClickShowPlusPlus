@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Interruttore principale: spento, le opzioni sotto sono disattivate</sys:String>
     <sys:String x:Key="fullscreenHide">Nascondi a schermo intero</sys:String>
     <sys:String x:Key="fullscreenHideHint">Nessun effetto se la finestra in primo piano riempie lo schermo</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Schermo intero senza bordi</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Nascondi gli effetti anche sulle finestre senza bordi che coprono la barra delle applicazioni (alcuni giochi)</sys:String>
     <sys:String x:Key="processSilence">Silenzia per programma</sys:String>
     <sys:String x:Key="processSilenceHint">I programmi in elenco nascondono sempre l'effetto in primo piano</sys:String>
     <sys:String x:Key="addButton">Aggiungi</sys:String>

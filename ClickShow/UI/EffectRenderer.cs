@@ -32,7 +32,7 @@ namespace ClickShow
         private HoverDotOverlay _dot;
         private HoverDotOverlay _previewDot;
         private bool _scrolling, _paused, _stopped;
-        private bool _silence, _fullscreen;
+        private bool _silence, _fullscreen, _borderlessFullscreen;
         private HashSet<string> _silentApps = new(StringComparer.OrdinalIgnoreCase);
         private EffectStyle _style, _preview;
         private Rectangle _bounds;
@@ -55,7 +55,8 @@ namespace ClickShow
         {
             var style = EffectStyle.Capture(setting.ActiveAppearance, setting);
             int fps = setting.FrameRate;
-            bool silence = setting.SilenceEnabled, fullscreen = setting.FullscreenHide;
+            bool silence = setting.SilenceEnabled, fullscreen = setting.FullscreenHide,
+                borderless = setting.BorderlessFullscreenHide;
             var apps = new HashSet<string>(setting.SilentProcesses.Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
             Post(() =>
             {
@@ -69,11 +70,14 @@ namespace ClickShow
                 }
                 if (_style?.Trail != style.Trail) _trail?.Clear();
                 _style = style;
+                if (_rings.Count == 0) _rings.Add(new NativeClickIndicator());
+                if (style.Scroll) _wheel.Prewarm();
                 UpdateTrailTracking();
                 if (!_wheel.Clip.HasValue && _wheel.ScrollStyle != style.ScrollStyle) StopScroll();
                 _paused = paused;
                 _silence = silence;
                 _fullscreen = fullscreen;
+                _borderlessFullscreen = borderless;
                 _silentApps = apps;
                 _frameRate = fps;
                 _nextMonitorCheck = 0;
@@ -81,6 +85,7 @@ namespace ClickShow
                 {
                     _dot ??= new HoverDotOverlay();
                     _dot.SetAppearance(style.HoverColor, style.HoverSize, style.HoverGlow, style.HoverShape);
+                    _dot.Prepare();
                 }
                 else
                 {
@@ -123,6 +128,7 @@ namespace ClickShow
                 {
                     _previewDot ??= new HoverDotOverlay();
                     _previewDot.SetAppearance(style.HoverColor, style.HoverSize, style.HoverGlow, style.HoverShape);
+                    _previewDot.Prepare();
                 }
                 else
                 {
@@ -142,6 +148,7 @@ namespace ClickShow
                 _trail ??= new TrailOverlay();
                 _trail.SetMorphEnabled(_style?.Trail.Morph == true || _preview?.Trail.Morph == true,
                     (_style ?? _preview).Glow);
+                _trail.Prewarm();
             }
             if (!_trackTrail && _trail != null)
             {
@@ -252,7 +259,7 @@ namespace ClickShow
         }
 
         private bool IsSilent(IntPtr foreground) => _silence &&
-            SilenceChecker.ShouldSuppress(foreground, _fullscreen, _silentApps);
+            SilenceChecker.ShouldSuppress(foreground, _fullscreen, _borderlessFullscreen, _silentApps);
 
         private void Press(MouseButtons key, Point point, double time, IntPtr foreground)
         {
@@ -461,6 +468,9 @@ namespace ClickShow
                     if (!ring.IsIdle) continue;
                     if (now - ring.LastUse >= 5)
                     {
+                        // Keep one transparent surface warm so the next effect never
+                        // has to show a hidden layered window over a fullscreen game.
+                        if (_rings.Count == 1) continue;
                         ring.Dispose();
                         _rings.RemoveAt(i);
                     }

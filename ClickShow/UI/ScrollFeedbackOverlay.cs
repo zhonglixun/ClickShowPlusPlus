@@ -29,6 +29,8 @@ namespace ClickShow
                 Motion.AddImpulse(direction, delta, travel, now);
             }
 
+            internal void Prewarm() => _window ??= new NativeLayeredWindow();
+
             internal bool Paint(int x, int y, double dpi, double now, double gain,
                 ScrollFeedbackStyle style, bool glow, Rectangle? clip)
             {
@@ -80,6 +82,13 @@ namespace ClickShow
         internal bool Glow { get; set; }
         internal ScrollFeedbackStyle ScrollStyle { get; set; }
         internal Rectangle? Clip { get; set; }
+
+        internal void Prewarm()
+        {
+            _current.Prewarm();
+            _previous ??= new Layer();
+            _previous.Prewarm();
+        }
 
         internal static (double In, double Out) Turn(double elapsed) =>
             (ScrollShape.Smooth(0, .050, elapsed), 1 - ScrollShape.Smooth(0, .082, elapsed));
@@ -144,9 +153,6 @@ namespace ClickShow
             }
         }
 
-        [DllImport("user32.dll")]
-        private static extern IntPtr WindowFromPoint(Point point);
-
         private bool CanShowAt(int x, int y)
         {
             if (_nextPointCheck == 0 || !_workArea.Contains(x, y))
@@ -156,7 +162,7 @@ namespace ClickShow
                 _workArea = new Rectangle(left, top, width, height);
                 if (!_workArea.Contains(x, y)) return false;
             }
-            var target = WindowFromPoint(new Point(x, y));
+            var target = WindowHelper.WindowAtPoint(x, y);
             if ((_nextPointCheck == 0 || target != _target) && WindowHelper.IsTaskbarPoint(x, y))
                 return false;
             _target = target;

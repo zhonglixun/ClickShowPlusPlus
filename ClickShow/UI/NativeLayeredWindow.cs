@@ -35,8 +35,9 @@ namespace ClickShow
 
         private static readonly object ClassSync = new object();
         private static bool _classRegistered;
+        internal const string WindowClassPrefix = "ClickShowLayeredOverlay_";
         private static readonly string WindowClassName =
-            "ClickShowLayeredOverlay_" + Guid.NewGuid().ToString("N");
+            WindowClassPrefix + Guid.NewGuid().ToString("N");
         private static readonly WndProcDelegate WindowProcDelegate = StaticWindowProc;
 
         private readonly object _sync = new object();
@@ -53,6 +54,10 @@ namespace ClickShow
         private int _bufferHeight;
         private int _contentWidth;
         private int _contentHeight;
+        private int _lastX;
+        private int _lastY;
+        private int _lastWidth;
+        private int _lastHeight;
         private bool _isVisible;
         internal Rectangle? Clip { get; set; }
         private bool _disposed;
@@ -102,6 +107,18 @@ namespace ClickShow
                 0,
                 0,
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+
+            // Keep a transparent topmost surface alive for the lifetime of the overlay.
+            // Showing/hiding a layered window per effect makes DWM leave direct-flip
+            // presentation over borderless fullscreen games and produces black flashes.
+            EnsureDib(1, 1, createDrawingSurface: false);
+            _contentWidth = 1;
+            _contentHeight = 1;
+            if (!PresentCore(0, 0, 0))
+            {
+                Dispose();
+                throw new InvalidOperationException("Unable to initialize the layered overlay surface.");
+            }
         }
 
         public void Render(int pixelWidth, int pixelHeight, Action<Graphics> draw)
@@ -200,8 +217,19 @@ namespace ClickShow
                     return;
                 }
 
-                ShowWindow(_hwnd, SW_HIDE);
-                _isVisible = false;
+                if (!_isVisible)
+                {
+                    return;
+                }
+
+                // Clear through alpha instead of hiding the window. Hiding a topmost
+                // layered window switches a fullscreen game out of its presentation path,
+                // which is visible as a black flash on every effect.
+                if (!PresentLast(0))
+                {
+                    ShowWindow(_hwnd, SW_HIDE);
+                    _isVisible = false;
+                }
             }
         }
 
@@ -285,12 +313,36 @@ namespace ClickShow
                 return false;
             }
 
+            _lastX = destination.X;
+            _lastY = destination.Y;
+            _lastWidth = size.Width;
+            _lastHeight = size.Height;
             if (!_isVisible)
             {
                 ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
                 _isVisible = true;
             }
             return true;
+        }
+
+        private bool PresentLast(byte sourceConstantAlpha)
+        {
+            if (_dib == IntPtr.Zero || _lastWidth <= 0 || _lastHeight <= 0)
+            {
+                return false;
+            }
+            var destination = new NativePoint(_lastX, _lastY);
+            var size = new NativeSize(_lastWidth, _lastHeight);
+            var source = new NativePoint(0, 0);
+            var blend = new BlendFunction
+            {
+                BlendOp = AC_SRC_OVER,
+                SourceConstantAlpha = sourceConstantAlpha,
+                AlphaFormat = AC_SRC_ALPHA
+            };
+            return UpdateLayeredWindow(
+                _hwnd, _screenDc, ref destination, ref size, _memoryDc, ref source,
+                0, ref blend, ULW_ALPHA);
         }
 
         internal bool IsUnobscured(Point tip)

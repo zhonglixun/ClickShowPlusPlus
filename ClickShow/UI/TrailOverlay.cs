@@ -30,6 +30,11 @@ namespace ClickShow
         internal bool RestorePending { get; private set; }
         internal bool HasLanding => _landing.Active;
 
+        internal void Prewarm()
+        {
+            _window ??= new NativeLayeredWindow();
+        }
+
         public void SetMorphEnabled(bool enabled, bool glow = false)
         {
             if (enabled && _lease == null)

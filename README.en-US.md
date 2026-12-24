@@ -9,7 +9,7 @@
 
 ## See it in motion
 
-> The animations are captured from the native 3.0.0 effects at real speed and scaled up evenly for legibility; the backdrop and pointer are illustrative. High-speed trail is off by default and is enabled only for its own demo.
+> The animations are captured from the native 3.0.1 effects at real speed and scaled up evenly for legibility; the backdrop and pointer are illustrative. High-speed trail is off by default and is enabled only for its own demo.
 
 <table>
 <tr>
@@ -35,10 +35,10 @@ Light and dark profiles switch with Windows, and you can pin either one. Try eac
 
 Windows 10 1809+ or Windows 11 · x64. **Choose Setup if unsure.** Portable runs after extraction. Both share settings in `%APPDATA%\ClickShow\setting.json`.
 
-| Stable 3.0.0 | Setup | Portable |
+| Stable 3.0.1 | Setup | Portable |
 | --- | --- | --- |
-| Full · .NET included | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0.zip) |
-| Lite · requires [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0-lite.exe) | [367 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0-lite.zip) |
+| Full · .NET included | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
+| Lite · requires [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
 
 <details>
 <summary>Build from source</summary>

@@ -26,18 +26,17 @@ namespace ClickShow.Utility
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
 
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out RECT value, int size);
 
         [DllImport("user32.dll")]
-        private static extern IntPtr WindowFromPoint(POINT point);
+        private static extern int GetWindowLong(IntPtr hwnd, int index);
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct POINT
-        {
-            public int x;
-            public int y;
-        }
+        [DllImport("user32.dll")]
+        private static extern bool IsZoomed(IntPtr hwnd);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
 
         private static readonly int OwnProcessId = Process.GetCurrentProcess().Id;
 
@@ -60,6 +59,11 @@ namespace ClickShow.Utility
         }
 
         private const uint MONITOR_DEFAULTTONEAREST = 2;
+        private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+        private const int BorderlessTolerancePixels = 2;
+        private const int GWL_STYLE = -16;
+        private const int WS_CAPTION = 0x00C00000;
+        private const int WS_THICKFRAME = 0x00040000;
         private const int ForegroundCacheMilliseconds = 120;
         private static readonly object ForegroundCacheSync = new object();
         private static ForegroundSnapshot _foregroundCache;
@@ -74,6 +78,7 @@ namespace ClickShow.Utility
             public string ClassName;
             public bool IsDesktop;
             public bool IsFullscreen;
+            public bool IsBorderlessFullscreen;
         }
 
         /// <summary>前台窗口句柄（供“抓取前台程序”等功能复用）。</summary>
@@ -87,7 +92,7 @@ namespace ClickShow.Utility
         {
             try
             {
-                var hwnd = WindowFromPoint(new POINT { x = x, y = y });
+                var hwnd = WindowHelper.WindowAtPoint(x, y);
                 if (hwnd == IntPtr.Zero)
                 {
                     return null;
@@ -130,14 +135,39 @@ namespace ClickShow.Utility
             }
         }
 
-        internal static bool ShouldSuppress(IntPtr hwnd, bool fullscreen, HashSet<string> silentApps)
+        internal static bool ShouldSuppress(IntPtr hwnd, bool fullscreen, bool borderlessFullscreen,
+            HashSet<string> silentApps)
         {
             if (hwnd == IntPtr.Zero) return false;
             var snapshot = GetForegroundSnapshot(hwnd);
             return snapshot.ProcessId == OwnProcessId
                 || (snapshot.ProcessName != null &&
                     (silentApps.Contains(snapshot.ProcessName) || silentApps.Contains(snapshot.ExecutableName)))
-                || (fullscreen && snapshot.IsFullscreen && !snapshot.IsDesktop);
+                || (!snapshot.IsDesktop && ((fullscreen && snapshot.IsFullscreen)
+                    || (borderlessFullscreen && snapshot.IsBorderlessFullscreen)));
+        }
+
+        internal static bool CoversMonitor(
+            int left, int top, int right, int bottom,
+            int monitorLeft, int monitorTop, int monitorRight, int monitorBottom,
+            int tolerance = BorderlessTolerancePixels)
+        {
+            return right > left && bottom > top
+                && left <= monitorLeft + tolerance
+                && top <= monitorTop + tolerance
+                && right >= monitorRight - tolerance
+                && bottom >= monitorBottom - tolerance;
+        }
+
+        internal static bool IsBorderlessFullscreenCandidate(bool coversMonitor, bool zoomed, int style)
+        {
+            // With an auto-hidden taskbar, every ordinary maximized desktop window covers
+            // the full monitor too. A normal framed maximize still has caption and resize
+            // frame bits; popup-style borderless games do not.
+            bool framedMaximized = zoomed
+                && (style & WS_CAPTION) == WS_CAPTION
+                && (style & WS_THICKFRAME) == WS_THICKFRAME;
+            return coversMonitor && !framedMaximized;
         }
 
         private static ForegroundSnapshot GetForegroundSnapshot(IntPtr hwnd)
@@ -208,6 +238,23 @@ namespace ClickShow.Utility
                     && wr.Top == mi.rcMonitor.Top
                     && wr.Right == mi.rcMonitor.Right
                     && wr.Bottom == mi.rcMonitor.Bottom;
+
+                if (!snapshot.IsFullscreen)
+                {
+                    // Borderless games can include invisible DWM resize borders in
+                    // GetWindowRect. The extended frame is the area the user actually sees.
+                    RECT visible;
+                    if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS,
+                            out visible, Marshal.SizeOf<RECT>()) != 0)
+                    {
+                        visible = wr;
+                    }
+                    bool covers = CoversMonitor(
+                        visible.Left, visible.Top, visible.Right, visible.Bottom,
+                        mi.rcMonitor.Left, mi.rcMonitor.Top, mi.rcMonitor.Right, mi.rcMonitor.Bottom);
+                    snapshot.IsBorderlessFullscreen = IsBorderlessFullscreenCandidate(
+                        covers, IsZoomed(hwnd), GetWindowLong(hwnd, GWL_STYLE));
+                }
             }
             catch
             {

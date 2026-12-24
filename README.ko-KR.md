@@ -9,7 +9,7 @@
 
 ## 동작 미리 보기
 
-> 애니메이션은 3.0.0 네이티브 효과를 실제 속도로 캡처한 뒤 보기 쉽도록 균등하게 확대한 것입니다. 배경과 포인터는 연출용입니다. 고속 이동 궤적은 기본적으로 꺼져 있으며 궤적 데모에서만 켭니다.
+> 애니메이션은 3.0.1 네이티브 효과를 실제 속도로 캡처한 뒤 보기 쉽도록 균등하게 확대한 것입니다. 배경과 포인터는 연출용입니다. 고속 이동 궤적은 기본적으로 꺼져 있으며 궤적 데모에서만 켭니다.
 
 <table>
 <tr>
@@ -35,10 +35,10 @@ Windows 테마에 따라 라이트 프로필과 다크 프로필이 자동으로
 
 Windows 10 버전 1809 이상 또는 Windows 11(x64)에서 사용할 수 있습니다. **어떤 파일을 받을지 모르겠다면 설치형을 선택하세요.** 포터블 버전은 압축을 풀면 바로 실행할 수 있습니다. 두 버전 모두 `%APPDATA%\ClickShow\setting.json`에 저장된 설정을 공유합니다.
 
-| 공개 버전 3.0.0 | 설치형 | 포터블 |
+| 공개 버전 3.0.1 | 설치형 | 포터블 |
 | --- | --- | --- |
-| 전체 버전 · .NET 포함 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0.zip) |
-| Lite · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) 필요 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShow-Setup-3.0.0-lite.exe) | [367 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.0/ClickShowPlusPlus-Portable-3.0.0-lite.zip) |
+| 전체 버전 · .NET 포함 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
+| Lite · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) 필요 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
 
 <details>
 <summary>소스 코드로 빌드하기</summary>

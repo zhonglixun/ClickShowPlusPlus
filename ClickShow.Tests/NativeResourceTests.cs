@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using ClickShow;
@@ -69,6 +70,39 @@ namespace ClickShow.Tests
             });
         }
 
+        [Fact]
+        public void LayeredWindow_RemainsVisibleAndTransparentWhenHidden()
+        {
+            RunSta(() =>
+            {
+                using var window = new NativeLayeredWindow();
+                var hwnd = (IntPtr)typeof(NativeLayeredWindow)
+                    .GetField("_hwnd", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(window)!;
+                Assert.True(IsWindowVisible(hwnd));
+
+                window.Hide();
+
+                // Keeping the surface shown avoids DWM direct-flip transitions on every
+                // effect; idle content is made fully transparent instead of hiding the HWND.
+                Assert.True(IsWindowVisible(hwnd));
+            });
+        }
+
+        [Fact]
+        public void WindowAtPoint_SkipsPersistentOverlaySurfaces()
+        {
+            RunSta(() =>
+            {
+                using var window = new NativeLayeredWindow();
+                var hwnd = (IntPtr)typeof(NativeLayeredWindow)
+                    .GetField("_hwnd", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(window)!;
+                Assert.True(WindowHelper.IsOwnOverlayWindow(hwnd));
+                Assert.False(WindowHelper.IsOwnOverlayWindow(WindowHelper.WindowAtPoint(0, 0)));
+            });
+        }
+
         private static void RunSta(Action action)
         {
             Exception error = null;
@@ -94,6 +128,9 @@ namespace ClickShow.Tests
 
         [DllImport("user32.dll")]
         private static extern uint GetGuiResources(IntPtr process, uint flags);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hwnd);
 
         [DllImport("kernel32.dll")]
         private static extern IntPtr GetCurrentProcess();

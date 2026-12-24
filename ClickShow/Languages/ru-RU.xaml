@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Главный выключатель: выключено — все настройки ниже не действуют</sys:String>
     <sys:String x:Key="fullscreenHide">Скрывать в полноэкранном</sys:String>
     <sys:String x:Key="fullscreenHideHint">Без эффекта, если окно на переднем плане заполняет экран</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Полноэкранный без рамки</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Также скрывать эффекты в окнах без рамки, закрывающих панель задач (в некоторых играх)</sys:String>
     <sys:String x:Key="processSilence">Тишина по программам</sys:String>
     <sys:String x:Key="processSilenceHint">Программы из списка всегда скрывают эффект на переднем плане</sys:String>
     <sys:String x:Key="addButton">Добавить</sys:String>

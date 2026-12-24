@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Wenn der Hauptschalter aus ist, sind die Optionen unten inaktiv</sys:String>
     <sys:String x:Key="fullscreenHide">Vollbild ausblenden</sys:String>
     <sys:String x:Key="fullscreenHideHint">Kein Effekt, wenn das Vordergrundfenster den Bildschirm füllt</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Randloses Vollbild</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Blendet Effekte auch bei randlosen Fenstern über der Taskleiste aus (einige Spiele)</sys:String>
     <sys:String x:Key="processSilence">Stumm pro Programm</sys:String>
     <sys:String x:Key="processSilenceHint">Programme der Liste blenden den Effekt im Vordergrund immer aus</sys:String>
     <sys:String x:Key="addButton">Hinzufügen</sys:String>

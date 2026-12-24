@@ -433,7 +433,7 @@
                                                    Text="{Binding HoverDotSidebarLabel}" />
                                     </DockPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.0.0"
+                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.0.1"
                                            Foreground="{DynamicResource TextTertiary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -1978,6 +1978,32 @@
                                     <ContentControl
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,16,0">
+                                                <TextBlock
+                                                    Style="{StaticResource CardTitle}"
+                                                    Text="{DynamicResource borderlessFullscreenHide}" />
+                                                <TextBlock
+                                                    Margin="0,3,0,0"
+                                                    Style="{StaticResource SmallHint}"
+                                                    Text="{DynamicResource borderlessFullscreenHideHint}" />
+                                            </StackPanel>
+                                            <CheckBox
+                                                Grid.Column="1"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{DynamicResource borderlessFullscreenHide}"
+                                                IsChecked="{Binding Setting.BorderlessFullscreenHide, Mode=TwoWay}"
+                                                Style="{StaticResource SwitchCheckBox}" />
+                                        </Grid>
+                                    </ContentControl>
+
+                                    <ContentControl
+                                        IsEnabled="{Binding Setting.SilenceEnabled}"
+                                        Style="{StaticResource Card}">
                                         <StackPanel>
                                             <DockPanel LastChildFill="True">
                                                 <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="9,2"
@@ -2162,7 +2188,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 3.0.0" />
+                                                    Text="ClickShow++ 3.0.1" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -2512,7 +2538,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v3.0.0" />
+                                                Text="v3.0.1" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

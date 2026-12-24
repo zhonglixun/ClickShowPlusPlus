@@ -432,6 +432,7 @@ namespace ClickShow.Settings
         private string _language = "";
         private bool _silenceEnabled = true;
         private bool _fullscreenHide = true;
+        private bool _borderlessFullscreenHide = true;
         private bool _enableGlow = true;
 
         public bool EnableGlow
@@ -516,6 +517,13 @@ namespace ClickShow.Settings
         {
             get => _fullscreenHide;
             set { _fullscreenHide = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>无边框但覆盖整块显示器（包括任务栏）的窗口也隐藏特效。</summary>
+        public bool BorderlessFullscreenHide
+        {
+            get => _borderlessFullscreenHide;
+            set { _borderlessFullscreenHide = value; OnPropertyChanged(); }
         }
 
         /// <summary>渲染帧率；0 表示自动跟随当前显示器刷新率。</summary>

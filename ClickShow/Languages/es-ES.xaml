@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">Interruptor principal: al desactivarlo se anulan las opciones de abajo</sys:String>
     <sys:String x:Key="fullscreenHide">Ocultar en pantalla completa</sys:String>
     <sys:String x:Key="fullscreenHideHint">Sin efecto si la ventana en primer plano llena la pantalla</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">Pantalla completa sin bordes</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">Oculta también los efectos sobre ventanas sin bordes que cubren la barra de tareas (algunos juegos)</sys:String>
     <sys:String x:Key="processSilence">Silencio por programa</sys:String>
     <sys:String x:Key="processSilenceHint">Los programas de la lista ocultan el efecto mientras estén en primer plano</sys:String>
     <sys:String x:Key="addButton">Añadir</sys:String>

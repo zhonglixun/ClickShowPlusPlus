@@ -38,6 +38,8 @@
     <sys:String x:Key="silenceMasterHint">总开关：关闭后，下面的全屏隐藏与指定程序列表都不生效</sys:String>
     <sys:String x:Key="fullscreenHide">全屏自动隐藏</sys:String>
     <sys:String x:Key="fullscreenHideHint">前台窗口铺满显示器时不显示特效</sys:String>
+    <sys:String x:Key="borderlessFullscreenHide">无边框全屏隐藏</sys:String>
+    <sys:String x:Key="borderlessFullscreenHideHint">覆盖任务栏的无边框全屏窗口（部分游戏）也隐藏特效</sys:String>
     <sys:String x:Key="processSilence">指定程序静默</sys:String>
     <sys:String x:Key="processSilenceHint">列表中的程序在前台时始终隐藏特效（不限全屏）</sys:String>
     <sys:String x:Key="addButton">添加</sys:String>

@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Efeitos de mouse para Windows</h1>
+<p align="center"><strong>Feedback de mouse refinado para Windows: ondas para cinco botões, anéis de pressão, indicadores de rolagem, marcadores do ponteiro e um rastro opcional.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="Demonstração dos efeitos de mouse do ClickShow++ no Windows: ondas de clique, anéis de pressão, indicadores de rolagem e marcadores do ponteiro"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | **Português (Brasil)** | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

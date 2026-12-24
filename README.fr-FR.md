@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Effets de souris pour Windows</h1>
+<p align="center"><strong>Retour visuel raffiné pour la souris sous Windows : ondes par bouton, anneaux de maintien, repères de défilement, marqueurs du pointeur et traînée facultative.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="Démonstration des effets de souris Windows de ClickShow++ : ondes de clic, anneaux de maintien, repères de défilement et marqueurs du pointeur"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | **Français** | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

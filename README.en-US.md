@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Windows Mouse Effects & Visual Feedback</h1>
+<p align="center"><strong>Refined mouse feedback for Windows: five-button click ripples, hold rings, scroll cues, hover markers and an optional comet trail.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++ Windows mouse effects demo with click ripples, hold rings, scroll cues and hover markers"></p>
 
 [简体中文](README.md) | **English** | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Windows 鼠标视觉反馈</h1>
+<p align="center"><strong>精致的 Windows 鼠标反馈：五键点击波纹、长按光环、滚轮提示、鼠标浮标与可选彗星拖尾。</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++ Windows 鼠标波纹、长按环、滚轮提示与鼠标浮标动图演示"></p>
 
 **简体中文** | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

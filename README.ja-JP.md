@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Windows マウスエフェクト・視覚フィードバック</h1>
+<p align="center"><strong>クリックの波紋、長押しリング、スクロール表示、ポインターの目印、任意のコメットトレイルを備えた Windows 向けマウスフィードバック。</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++ の Windows マウスエフェクト（クリックの波紋、長押しリング、スクロール表示、ポインターマーカー）のデモ"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | **日本語** | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Windows 마우스 효과 및 시각적 피드백</h1>
+<p align="center"><strong>다섯 버튼 클릭 물결, 길게 누르기 고리, 스크롤 방향 표시, 포인터 마커와 선택형 혜성 꼬리를 갖춘 세련된 Windows 마우스 피드백.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++ Windows 마우스 효과 데모: 클릭 물결, 길게 누르기 고리, 스크롤 표시와 포인터 마커"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | **한국어** | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

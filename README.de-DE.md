@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Mauseffekte für Windows</h1>
+<p align="center"><strong>Ausgereiftes Mausfeedback für Windows: Wellen für fünf Tasten, Halte-Ringe, Scrollhinweise, Zeigermarkierungen und eine optionale Leuchtspur.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++ Demo der Windows-Mauseffekte: Klickwellen, Halte-Ringe, Scrollhinweise und Zeigermarkierungen"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | **Deutsch** | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

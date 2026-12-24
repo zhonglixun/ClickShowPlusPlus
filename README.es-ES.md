@@ -1,4 +1,6 @@
-<h1 align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++"></h1>
+<h1 align="center">ClickShow++ — Efectos de ratón para Windows</h1>
+<p align="center"><strong>Respuesta visual refinada para el ratón en Windows: ondas de cinco botones, anillos al mantener pulsado, indicadores de desplazamiento, marcadores del puntero y una estela opcional.</strong></p>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="Demostración de efectos de ratón en Windows de ClickShow++: ondas de clic, anillos de pulsación, indicadores de desplazamiento y marcadores del puntero"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | **Español** | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 

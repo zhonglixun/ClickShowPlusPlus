@@ -19,6 +19,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using ClickShow.MouseHook;
 using ClickShow.Settings;
 using ClickShow.Utility;
 using Microsoft.Win32;
@@ -101,6 +102,19 @@ namespace ClickShow
     /// </summary>
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
+        public sealed class SideButtonRuleView
+        {
+            public SideButtonRuleView(SideButtonRule rule, string display, string removeLabel)
+            {
+                Rule = rule;
+                Display = display;
+                RemoveLabel = removeLabel;
+            }
+
+            public SideButtonRule Rule { get; }
+            public string Display { get; }
+            public string RemoveLabel { get; }
+        }
 
         private readonly ClickShowRuntime _runtime;
         private ObservableCollection<FrameRateOption> _frameRateOptions;
@@ -118,11 +132,16 @@ namespace ClickShow
         private static readonly string OwnProcessExe = (Process.GetCurrentProcess().ProcessName + ".exe").ToLowerInvariant();
         private const int MaxNotifyIconTextLength = 127;
         private bool _checkingUpdate;
+        private int _sideButtonCaptureIndex;
 
         private AppearanceSetting _editing;
         private string _editingKey = "Light";
         private string _currentSectionKey = "Appearance";
         private ObservableCollection<ProcessEntry> _processList = new ObservableCollection<ProcessEntry>();
+        private ObservableCollection<ProcessEntry> _whitelistList = new ObservableCollection<ProcessEntry>();
+        private bool _captureWhitelist;
+        public ObservableCollection<SideButtonRuleView> SideButtonRuleItems { get; } =
+            new ObservableCollection<SideButtonRuleView>();
 
         public AppSetting Setting
         {
@@ -470,6 +489,12 @@ namespace ClickShow
             private set { _processList = value; OnPropertyChanged(nameof(ProcessList)); }
         }
 
+        public ObservableCollection<ProcessEntry> WhitelistList
+        {
+            get => _whitelistList;
+            private set { _whitelistList = value; OnPropertyChanged(nameof(WhitelistList)); }
+        }
+
         /// <summary>开机自启（注册表）。</summary>
         public bool AutoStart
         {
@@ -515,6 +540,8 @@ namespace ClickShow
             _runtime.AutoStartChanged += Runtime_AutoStartChanged;
             _runtime.UpdateAvailabilityChanged += Runtime_UpdateAvailabilityChanged;
             _runtime.RipplePauseChanged += Runtime_RipplePauseChanged;
+            _runtime.SideButtonCaptured += Runtime_SideButtonCaptured;
+            _runtime.UnknownSideButtonChordChanged += Runtime_UnknownSideButtonChordChanged;
         }
 
         private void DetachRuntimeEvents()
@@ -523,6 +550,8 @@ namespace ClickShow
             _runtime.AutoStartChanged -= Runtime_AutoStartChanged;
             _runtime.UpdateAvailabilityChanged -= Runtime_UpdateAvailabilityChanged;
             _runtime.RipplePauseChanged -= Runtime_RipplePauseChanged;
+            _runtime.SideButtonCaptured -= Runtime_SideButtonCaptured;
+            _runtime.UnknownSideButtonChordChanged -= Runtime_UnknownSideButtonChordChanged;
         }
 
         private void Runtime_SettingsChanged(object sender, EventArgs e)
@@ -801,6 +830,9 @@ namespace ClickShow
             ProcessList = new ObservableCollection<ProcessEntry>(
                 Setting.SilentProcesses.Select(name =>
                     new ProcessEntry(name, ProcessIconResolver.Resolve(name))));
+            WhitelistList = new ObservableCollection<ProcessEntry>(
+                Setting.SilentWhitelist.Select(name =>
+                    new ProcessEntry(name, ProcessIconResolver.Resolve(name))));
             _editingKey = TargetEditingKeyForMode();
             EditLightRadio.IsChecked = _editingKey == "Light";
             EditDarkRadio.IsChecked = _editingKey == "Dark";
@@ -824,6 +856,7 @@ namespace ClickShow
             RipplesSwitch.IsChecked = !_runtime.TrayPauseRipples;
             LanguageCombo.ItemsSource = Languages.NativeNames.Select(pair => pair.Value).ToList();
             LanguageCombo.SelectedIndex = Math.Max(0, Languages.NativeNames.FindIndex(pair => pair.Key == Setting.Language));
+            RefreshSideButtonUi();
             OnPropertyChanged(nameof(Setting));
         }
 
@@ -855,6 +888,7 @@ namespace ClickShow
             SetEasingSelection();
             SetPresetSelection();
             ApplyUpdateTexts();
+            RefreshSideButtonUi();
             SaveSettings();
         }
 
@@ -876,6 +910,10 @@ namespace ClickShow
             if (ProcessMessage != null)
             {
                 ProcessMessage.Visibility = Visibility.Collapsed;
+            }
+            if (WhitelistMessage != null)
+            {
+                WhitelistMessage.Visibility = Visibility.Collapsed;
             }
         }
 
@@ -1396,6 +1434,10 @@ namespace ClickShow
         /// <summary>从托盘或第二个实例唤出设置窗口。</summary>
         public void ShowSettingsWindow()
         {
+            if (_runtime.PendingUnknownChord != null && NavGeneral != null)
+            {
+                NavGeneral.IsChecked = true;
+            }
             if (WindowState == WindowState.Minimized)
             {
                 WindowState = WindowState.Normal;
@@ -1429,6 +1471,8 @@ namespace ClickShow
             DetachRuntimeEvents();
             _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
             _runtime.CaptureArmed = false;
+            _sideButtonCaptureIndex = 0;
+            _runtime.CancelSideButtonCapture();
             _captureOverlay?.Close();
         }
 
@@ -1505,6 +1549,282 @@ namespace ClickShow
         private void ToggleMaximize()
         {
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        }
+
+        #endregion
+
+        #region 侧键识别
+
+        private void SideButtonRecord_Click(object sender, RoutedEventArgs e)
+        {
+            if (Setting == null
+                || sender is not Button button
+                || button.Tag is not string tag
+                || !int.TryParse(tag, out var index))
+            {
+                return;
+            }
+            index = index == 2 ? 2 : 1;
+            if (_sideButtonCaptureIndex == index)
+            {
+                _sideButtonCaptureIndex = 0;
+                _runtime.CancelSideButtonCapture();
+                RefreshSideButtonUi();
+                return;
+            }
+            _sideButtonCaptureIndex = index;
+            _runtime.BeginSideButtonCapture(index);
+            RefreshSideButtonUi();
+        }
+
+        private void SideButtonClear_Click(object sender, RoutedEventArgs e)
+        {
+            if (Setting == null
+                || sender is not Button button
+                || button.Tag is not string tag
+                || !int.TryParse(tag, out var index))
+            {
+                return;
+            }
+            index = index == 2 ? 2 : 1;
+            if (_sideButtonCaptureIndex == index)
+            {
+                _sideButtonCaptureIndex = 0;
+                _runtime.CancelSideButtonCapture();
+            }
+            if (index == 1)
+            {
+                Setting.SideButton1Trigger = "";
+                if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
+                    Setting.SideButton2Trigger = "";
+            }
+            else
+            {
+                Setting.SideButton2Trigger = "";
+                if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
+                    Setting.SideButton1Trigger = "";
+            }
+            Setting.SideButtonSwapNative = false;
+            Setting.SideButtonSwapOrder = false;
+            _runtime.SaveSettings();
+            RefreshSideButtonUi();
+        }
+
+        private void SideButtonSwap_Click(object sender, RoutedEventArgs e)
+        {
+            if (Setting == null)
+            {
+                return;
+            }
+            var hasRecorded = !string.IsNullOrWhiteSpace(Setting.SideButton1Trigger)
+                || !string.IsNullOrWhiteSpace(Setting.SideButton2Trigger);
+            if (hasRecorded)
+            {
+                var first = Setting.SideButton1Trigger;
+                Setting.SideButton1Trigger = Setting.SideButton2Trigger;
+                Setting.SideButton2Trigger = first;
+                Setting.SideButtonSwapNative = false;
+                Setting.SideButtonSwapOrder = false;
+            }
+            else
+            {
+                Setting.SideButtonSwapOrder = !Setting.SideButtonSwapOrder;
+            }
+            _runtime.SaveSettings();
+            RefreshSideButtonUi();
+        }
+
+        private void Runtime_SideButtonCaptured(object sender, ClickShowRuntime.SideButtonCapturedEventArgs e)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (_closed || Setting == null)
+                {
+                    return;
+                }
+                _sideButtonCaptureIndex = 0;
+                Setting.SideButtonSwapOrder = false;
+                var native = string.Equals(e.Trigger, "X1", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(e.Trigger, "X2", StringComparison.OrdinalIgnoreCase);
+                if (native)
+                {
+                    var physical = string.Equals(e.Trigger, "X1", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+                    var token = physical == 1 ? "X1" : "X2";
+                    var swapped = e.Index == 1 ? physical == 2 : physical == 1;
+                    Setting.SideButtonSwapNative = swapped;
+                    if (swapped)
+                    {
+                        if (e.Index == 1)
+                        {
+                            if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
+                                Setting.SideButton2Trigger = "X1";
+                            Setting.SideButton1Trigger = "X2";
+                        }
+                        else
+                        {
+                            if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
+                                Setting.SideButton1Trigger = "X2";
+                            Setting.SideButton2Trigger = "X1";
+                        }
+                    }
+                    else if (e.Index == 1)
+                    {
+                        if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
+                            Setting.SideButton2Trigger = "";
+                        Setting.SideButton1Trigger = "X1";
+                    }
+                    else
+                    {
+                        if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
+                            Setting.SideButton1Trigger = "";
+                        Setting.SideButton2Trigger = "X2";
+                    }
+                }
+                else if (e.Index == 1)
+                {
+                    Setting.SideButton1Trigger = e.Trigger;
+                }
+                else if (e.Index == 2)
+                {
+                    Setting.SideButton2Trigger = e.Trigger;
+                }
+                _runtime.SaveSettings();
+                RefreshSideButtonUi();
+            });
+        }
+
+        private void RefreshSideButtonUi()
+        {
+            if (Setting == null
+                || SideButton1Status == null
+                || SideButton2Status == null)
+            {
+                return;
+            }
+            RefreshSideButtonRow(1, SideButton1Status, SideButton1Record, SideButton1Clear, Setting.SideButton1Trigger);
+            RefreshSideButtonRow(2, SideButton2Status, SideButton2Record, SideButton2Clear, Setting.SideButton2Trigger);
+            var swappedIcon = Setting.SideButtonSwapOrder
+                || Setting.SideButtonSwapNative
+                || string.Equals(Setting.SideButton1Trigger, "X2", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Setting.SideButton2Trigger, "X1", StringComparison.OrdinalIgnoreCase);
+            if (SideButtonUpperBadge != null) SideButtonUpperBadge.Text = swappedIcon ? "1" : "2";
+            if (SideButtonLowerBadge != null) SideButtonLowerBadge.Text = swappedIcon ? "2" : "1";
+            RefreshSideButtonRulesUi();
+            RefreshSideButtonUnknownUi();
+        }
+
+        private void RefreshSideButtonRow(
+            int index,
+            TextBlock status,
+            Button record,
+            Button clear,
+            string trigger)
+        {
+            var recording = _sideButtonCaptureIndex == index;
+            var recordText = L(recording ? "cancelButton" : "sideButtonRecord");
+            record.Content = recordText;
+            AutomationProperties.SetName(record, recordText);
+            clear.IsEnabled = !recording
+                && (!string.IsNullOrWhiteSpace(trigger)
+                    || Setting?.SideButtonSwapNative == true
+                    || Setting?.SideButtonSwapOrder == true);
+            AutomationProperties.SetName(clear, L("sideButtonClear"));
+            var autoSwapped = string.IsNullOrWhiteSpace(trigger)
+                && (Setting?.SideButtonSwapOrder == true || Setting?.SideButtonSwapNative == true);
+            status.Text = recording
+                ? L("sideButtonRecording")
+                : !string.IsNullOrWhiteSpace(trigger)
+                    ? L("sideButtonStatusRecorded") + " " + SideButtonTrigger.FormatDisplay(trigger)
+                    : L(autoSwapped ? "sideButtonStatusAutoSwapped" : "sideButtonStatusAuto");
+        }
+
+        private void RefreshSideButtonRulesUi()
+        {
+            SideButtonRuleItems.Clear();
+            var rules = Setting?.SideButtonRules;
+            if (rules != null)
+            {
+                foreach (var rule in rules)
+                {
+                    if (rule == null) continue;
+                    var side = rule.Side == 1 ? L("sideButtonX1") : L("sideButtonX2");
+                    var display = $"{rule.Process}  ·  {side}  ·  {SideButtonTrigger.FormatDisplay(rule.Trigger)}";
+                    SideButtonRuleItems.Add(new SideButtonRuleView(rule, display, L("sideButtonRuleRemove")));
+                }
+            }
+            if (SideButtonRulesEmpty != null)
+            {
+                SideButtonRulesEmpty.Visibility = SideButtonRuleItems.Count == 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+            if (SideButtonRulesList != null)
+            {
+                SideButtonRulesList.Visibility = SideButtonRuleItems.Count == 0
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+            }
+        }
+
+        private void RefreshSideButtonUnknownUi()
+        {
+            if (SideButtonUnknownPanel == null || SideButtonUnknownText == null || SideButtonUnknownHint == null)
+            {
+                return;
+            }
+            var pending = _runtime.PendingUnknownChord;
+            if (pending == null)
+            {
+                SideButtonUnknownPanel.Visibility = Visibility.Collapsed;
+                return;
+            }
+            SideButtonUnknownPanel.Visibility = Visibility.Visible;
+            SideButtonUnknownText.Text = string.Format(
+                L("sideButtonUnknownDetected"),
+                SideButtonTrigger.FormatDisplay(pending.Trigger),
+                pending.Process);
+            SideButtonUnknownHint.Text = L("sideButtonUnknownHint");
+        }
+
+        private void Runtime_UnknownSideButtonChordChanged(object sender, EventArgs e)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!_closed) RefreshSideButtonUi();
+            });
+        }
+
+        private void SideButtonUnknownBind_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button
+                || button.Tag is not string tag
+                || !int.TryParse(tag, out var side)
+                || side is not (1 or 2))
+            {
+                return;
+            }
+            _runtime.BindPendingUnknownChord(side);
+            RefreshSideButtonUi();
+        }
+
+        private void SideButtonUnknownIgnore_Click(object sender, RoutedEventArgs e)
+        {
+            _runtime.IgnorePendingUnknownChord();
+            RefreshSideButtonUi();
+        }
+
+        private void SideButtonRuleRemove_Click(object sender, RoutedEventArgs e)
+        {
+            if (Setting == null || sender is not Button button || button.Tag is not SideButtonRuleView view)
+            {
+                return;
+            }
+            var rules = Setting.SideButtonRules
+                .Where(rule => rule != null && !ReferenceEquals(rule, view.Rule))
+                .ToList();
+            Setting.SideButtonRules = rules;
+            _runtime.SaveSettings();
+            RefreshSideButtonUi();
         }
 
         #endregion

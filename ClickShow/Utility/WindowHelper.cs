@@ -39,6 +39,17 @@ namespace ClickShow
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int maxCount);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
+
+        private const uint GUI_INMOVESIZE = 0x00000002;
+
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT
         {
@@ -53,6 +64,38 @@ namespace ClickShow
             public int Top;
             public int Right;
             public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO
+        {
+            public int cbSize;
+            public uint flags;
+            public IntPtr hwndActive;
+            public IntPtr hwndFocus;
+            public IntPtr hwndCapture;
+            public IntPtr hwndMenuOwner;
+            public IntPtr hwndMoveSize;
+            public IntPtr hwndCaret;
+            public RECT rcCaret;
+        }
+
+        internal static bool IsForegroundMoveSizeActive()
+        {
+            try
+            {
+                var foreground = GetForegroundWindow();
+                if (foreground == IntPtr.Zero) return false;
+                var threadId = GetWindowThreadProcessId(foreground, out _);
+                if (threadId == 0) return false;
+                var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+                return GetGUIThreadInfo(threadId, ref info)
+                    && (info.flags & GUI_INMOVESIZE) != 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         internal static bool IsOwnOverlayWindow(IntPtr hwnd)

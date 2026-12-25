@@ -57,8 +57,8 @@ namespace ClickShow.Tests
             Assert.True(press.WantsHold(Point.Empty, .299));
             var still = new Press { Dpi = dpi, Style = style };
             Assert.True(still.WantsHold(Point.Empty, .301));
-            still.TextSelection = true;
-            Assert.False(still.WantsHold(Point.Empty, 2));
+            var textStill = new Press { Dpi = dpi, Style = style, TextSelection = true };
+            Assert.False(textStill.WantsHold(Point.Empty, 2));
         }
 
         [Fact]
@@ -72,6 +72,23 @@ namespace ClickShow.Tests
             Assert.True(style.TryColor(MouseButtons.Left, out _));
             Assert.Equal(original, style.Size);
             Assert.True(style.Glow);
+        }
+
+        [Fact]
+        public void HoldInertia_IsCapturedIndependentlyFromBreathing()
+        {
+            var source = new AppearanceSetting();
+            Assert.True(source.EnableHoldInertia);
+            Assert.True(source.EnableHoldBreathing);
+
+            var enabled = new EffectStyle(source);
+            Assert.True(enabled.Inertia);
+
+            source.EnableHoldInertia = false;
+            var disabled = new EffectStyle(source);
+            Assert.False(disabled.Inertia);
+            Assert.True(disabled.Breathing);
+            Assert.False(source.Clone().EnableHoldInertia);
         }
 
         [Fact]

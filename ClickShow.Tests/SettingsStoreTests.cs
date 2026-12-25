@@ -31,8 +31,10 @@ namespace ClickShow.Tests
                 Assert.Equal(source.Light.ScrollFeedbackColor, loaded.Light.ScrollFeedbackColor);
                 Assert.Equal(source.Light.ScrollTravelDistance, loaded.Light.ScrollTravelDistance);
                 Assert.Equal(source.Dark.EnableScrollFeedback, loaded.Dark.EnableScrollFeedback);
+                Assert.False(loaded.Light.EnableHoldInertia);
                 Assert.Equal(source.Light.MouseButtonSettings[MouseButtons.Left].Color,
                     loaded.Light.MouseButtonSettings[MouseButtons.Left].Color);
+                Assert.Equal(new[] { "obs64.exe" }, loaded.SilentWhitelist);
                 Assert.False(File.Exists(path + ".tmp"));
             }
             finally
@@ -158,6 +160,8 @@ namespace ClickShow.Tests
             Reject(s => s.SilentProcesses.Add("  "), "SilentProcesses[0]");
             Reject(s => s.SilentProcesses.Add(@"..\app.exe"), "SilentProcesses[0]");
             Reject(s => s.SilentProcesses.Add("a\0b.exe"), "SilentProcesses[0]");
+            Reject(s => s.SilentWhitelist.Add(@"..\app.exe"), "SilentWhitelist[0]");
+            Reject(s => s.SilentWhitelist.Add(" "), "SilentWhitelist[0]");
 
             static void Reject(Action<AppSetting> change, string field)
             {
@@ -250,6 +254,7 @@ namespace ClickShow.Tests
                 Assert.Equal(10, migrated.Light.HoverDotSize);
                 Assert.Equal("Custom", migrated.Dark.RipplePreset);
                 Assert.False(migrated.Light.EnableScrollFeedback);
+                Assert.Empty(migrated.SilentWhitelist);
                 Assert.Equal(5, migrated.Dark.MouseButtonSettings.Count);
                 Assert.False(migrated.Light.MouseButtonSettings[MouseButtons.Left].IsEnabled);
                 migrated.Light.MouseButtonSettings[MouseButtons.Left].Color = "#000000";
@@ -350,6 +355,7 @@ namespace ClickShow.Tests
                 FrameRate = 90
             };
             setting.Light.EnableScrollFeedback = true;
+            setting.Light.EnableHoldInertia = false;
             setting.Light.ScrollFeedbackColorMode = "Custom";
             setting.Light.ScrollFeedbackColor = "#FF2468AC";
             setting.Light.ScrollTravelDistance = 23;
@@ -358,6 +364,7 @@ namespace ClickShow.Tests
             setting.Dark.EnableScrollFeedback = false;
             setting.Dark.ScrollFeedbackColorMode = "Right";
             setting.Dark.ScrollTravelDistance = 17;
+            setting.SilentWhitelist.Add("obs64.exe");
             return setting;
         }
     }

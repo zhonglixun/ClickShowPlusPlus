@@ -37,10 +37,10 @@ Windows のテーマに合わせて、ライトとダークのプロファイル
 
 Windows 10 バージョン 1809 以降または Windows 11（x64）に対応しています。**迷ったらインストーラー版を選んでください。** ポータブル版は ZIP ファイルを展開するだけで使えます。どちらも `%APPDATA%\ClickShow\setting.json` の設定を共有します。
 
-| 公開版 3.0.1 | インストーラー版 | ポータブル版 |
+| 公開版 3.1.0 | インストーラー版 | ポータブル版 |
 | --- | --- | --- |
-| フル版 · .NET 同梱 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
-| Lite 版 · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) が必要 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
+| フル版 · .NET 同梱 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe) | [63.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip) |
+| Lite 版 · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) が必要 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe) | [403 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip) |
 
 <details>
 <summary>ソースからビルドする</summary>

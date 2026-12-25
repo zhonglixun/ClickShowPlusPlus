@@ -61,6 +61,7 @@ namespace ClickShow.MouseHook
 
         public event EventHandler Click;
         public event EventHandler DoubleClick;
+        public volatile bool TrackMouseMove = true;
 
         #endregion
 
@@ -125,7 +126,8 @@ namespace ClickShow.MouseHook
                 if ((int)wParam == NativeMethods.WM_MOUSEMOVE)
                 {
                     // MSLLHOOKSTRUCT begins with a physical screen POINT (two signed LONGs).
-                    MouseMove?.Invoke(Marshal.ReadInt32(lParam), Marshal.ReadInt32(lParam, sizeof(int)));
+                    if (TrackMouseMove)
+                        MouseMove?.Invoke(Marshal.ReadInt32(lParam), Marshal.ReadInt32(lParam, sizeof(int)));
                     return false;
                 }
                 var mouseHookStruct = Marshal.PtrToStructure<NativeMethods.MouseLLHookStruct>(lParam);

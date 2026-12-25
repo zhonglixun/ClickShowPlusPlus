@@ -26,6 +26,7 @@ namespace ClickShow
         private const int MA_NOACTIVATE = 3;
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;
+        private const uint SWP_NOZORDER = 0x0004;
         private const uint SWP_NOACTIVATE = 0x0010;
         private const uint SWP_NOOWNERZORDER = 0x0200;
         private const uint ULW_ALPHA = 0x00000002;
@@ -230,6 +231,31 @@ namespace ClickShow
                     ShowWindow(_hwnd, SW_HIDE);
                     _isVisible = false;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Reposition the existing layered surface without uploading new pixels.
+        /// During a native window move/size loop the ring follows every frame this
+        /// way, while its bitmap only refreshes at a throttled visual rate.
+        /// </summary>
+        public void MoveOnly(int screenX, int screenY)
+        {
+            lock (_sync)
+            {
+                if (_disposed || _hwnd == IntPtr.Zero || !_isVisible
+                    || _contentWidth <= 0 || _contentHeight <= 0)
+                {
+                    return;
+                }
+                if (!SetWindowPos(
+                        _hwnd, IntPtr.Zero, screenX, screenY, 0, 0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER))
+                {
+                    return;
+                }
+                _lastX = screenX;
+                _lastY = screenY;
             }
         }
 

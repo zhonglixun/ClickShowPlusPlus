@@ -17,6 +17,7 @@ namespace ClickShow.Utility
         // DominantArgb denotes a distinct hue. Keep the actual fill for white, black,
         // grey and low-saturation schemes as well, rather than inventing a hue.
         internal int? NeutralArgb { get; init; }
+        internal bool IsTextCursor { get; init; }
         internal int BodyArgb => DominantArgb ?? NeutralArgb ?? (IsLight ? -1 : unchecked((int)0xff000000));
     }
 
@@ -31,7 +32,7 @@ namespace ClickShow.Utility
         private static readonly TrailCursorInfo Suppressed = new(true, true, 0, 0, 0, null, false);
         private readonly Dictionary<IntPtr, TrailCursorInfo> _cache = new();
         private IntPtr _monitor, _arrow, _text, _cross, _wait, _starting;
-        private TrailCursorInfo _schemeArrow;
+        private TrailCursorInfo _schemeArrow, _textCursor;
         private double _refreshedAt = double.NegativeInfinity, _dpi = 1;
         private bool _disposed;
 
@@ -56,7 +57,7 @@ namespace ClickShow.Utility
                 ? cursor.Image : null;
         }
 
-        internal TrailCursorInfo Read(double nowSeconds, bool preview = false)
+        internal TrailCursorInfo Read(double nowSeconds, bool preview = false, bool allowTextCursor = false)
         {
             CurrentHandle = IntPtr.Zero;
             if (_disposed) return default;
@@ -86,18 +87,26 @@ namespace ClickShow.Utility
                     _cache.Clear();
                     _schemeArrow = _arrow == IntPtr.Zero ? default : Sample(_arrow, _dpi, _schemeArrow.Image);
                     if (_arrow != IntPtr.Zero) _cache[_arrow] = _schemeArrow;
+                    _textCursor = _text == IntPtr.Zero ? FallbackText(_dpi)
+                        : Sample(_text, _dpi, null, allowText: true);
+                    if (!_textCursor.Visible || _textCursor.Suppress || _textCursor.WidthPx <= 0)
+                        _textCursor = FallbackText(_dpi);
                 }
 
                 // 预览始终读取用户当前方案的系统箭头，不取预览区控件的临时指针。
                 var handle = preview ? _arrow : cursor.Handle;
                 if (handle == IntPtr.Zero) return Fallback(_dpi);
-                if (handle == _text || handle == _cross) return Suppressed;
-                if (_cache.TryGetValue(handle, out var cached)) return cached;
+                if (handle == _cross) return Suppressed;
+                if (handle == _text) return allowTextCursor ? _textCursor : Suppressed;
+                if (_cache.TryGetValue(handle, out var cached))
+                    return allowTextCursor || !cached.IsTextCursor ? cached : Suppressed;
 
-                var result = Sample(handle, _dpi, null);
+                // Keep the full geometry in the cache. A later non-selection
+                // frame can draw a ribbon over text without hiding it.
+                var result = Sample(handle, _dpi, null, allowText: true);
                 if (_cache.Count >= CacheLimit) _cache.Clear();
                 _cache[handle] = result;
-                return result;
+                return allowTextCursor || !result.IsTextCursor ? result : Suppressed;
             }
             catch (Exception ex) when (ex is ExternalException or ArgumentException
                 or DllNotFoundException or EntryPointNotFoundException or OverflowException)
@@ -114,6 +123,9 @@ namespace ClickShow.Utility
         private static TrailCursorInfo Fallback(double dpi) =>
             new(true, false, (float)(12 * dpi), 0, 0, null, true);
 
+        private static TrailCursorInfo FallbackText(double dpi) =>
+            new(true, false, (float)(12 * dpi), 0, 0, null, true) { IsTextCursor = true };
+
         internal static bool IsVisible(int flags, IntPtr handle) =>
             handle != IntPtr.Zero && (flags & (CursorShowing | CursorSuppressed)) == CursorShowing;
 
@@ -124,7 +136,8 @@ namespace ClickShow.Utility
             _arrow = _text = _cross = _monitor = IntPtr.Zero;
         }
 
-        private static TrailCursorInfo Sample(IntPtr handle, double dpi, CursorImage previousImage)
+        private static TrailCursorInfo Sample(IntPtr handle, double dpi, CursorImage previousImage,
+            bool allowText = false)
         {
             if (!GetIconInfo(handle, out var icon)) return Fallback(dpi);
             try
@@ -146,7 +159,7 @@ namespace ClickShow.Utility
                     if (!DrawPair(handle, width, height, pixels, out var probeLength)) return Fallback(dpi);
                     return Analyze(pixels.AsSpan(0, count), pixels.AsSpan(count, count),
                         width, height, icon.HotX, icon.HotY, dpi,
-                        pixels.AsSpan(2 * count, probeLength), previousImage);
+                        pixels.AsSpan(2 * count, probeLength), previousImage, allowText);
                 }
                 finally { ArrayPool<int>.Shared.Return(pixels); }
             }
@@ -229,7 +242,7 @@ namespace ClickShow.Utility
         // 输入为自上而下的两张 0x??RRGGBB 合成图。GDI 不保证写回的高字节是 Alpha。
         internal static TrailCursorInfo Analyze(ReadOnlySpan<int> black, ReadOnlySpan<int> white,
             int width, int height, int hotX, int hotY, double dpi = 1,
-            ReadOnlySpan<int> gray = default, CursorImage previousImage = null)
+            ReadOnlySpan<int> gray = default, CursorImage previousImage = null, bool allowText = false)
         {
             if (!ValidSize(width, height) || black.Length < width * height || white.Length < width * height)
                 return Fallback(dpi);
@@ -283,7 +296,7 @@ namespace ClickShow.Utility
 
                 var body = LargestBody(alpha, order, width, height);
                 if (body.IsEmpty) return Fallback(dpi);
-                var result = Describe(black, alpha, body, width, height, hotX, hotY, dpi);
+                var result = Describe(black, alpha, body, width, height, hotX, hotY, dpi, allowText);
                 if (!capture || body.Length < 3 || result.Suppress) return result;
 
                 // 周期复查时保留不变图像的引用。离开池前只复制最终可用的位图。
@@ -324,7 +337,8 @@ namespace ClickShow.Utility
         }
 
         private static TrailCursorInfo Describe(ReadOnlySpan<int> black, ReadOnlySpan<int> alpha,
-            ReadOnlySpan<int> body, int width, int height, int hotX, int hotY, double dpi)
+            ReadOnlySpan<int> body, int width, int height, int hotX, int hotY, double dpi,
+            bool allowText)
         {
             int left = width, right = 0, top = height, bottom = 0;
             int sumX = 0, sumY = 0, row = 0, column = 0;
@@ -348,7 +362,8 @@ namespace ClickShow.Utility
             bool line = Math.Min(w, h) <= 2 && Math.Max(w, h) >= 6;
             bool crossOrBeam = column >= .75 * h && body.Length < .5 * w * h
                 && (row >= .75 * w || h >= 1.5 * w);
-            if (centered && (line || crossOrBeam)) return Suppressed;
+            bool beamShape = centered && ((line && h > w) || (crossOrBeam && h >= 1.5 * w));
+            if (centered && (line || crossOrBeam) && !(allowText && beamShape)) return Suppressed;
             // 中心留空的准星会分成四个独立分量，单看最大分量只能看到一条臂。
             if (!centered && Math.Min(w, h) <= 3 && (row >= 3 || column >= 3)
                 && IsSplitCross(alpha, width, height, hotX, hotY)) return Suppressed;
@@ -402,7 +417,8 @@ namespace ClickShow.Utility
             return new TrailCursorInfo(true, false, w, anchor % width - hotX,
                 anchor / width - hotY, dominant < hueCount ? argb : null, light >= 128000L * total)
             {
-                NeutralArgb = dominant >= hueCount ? argb : null
+                NeutralArgb = dominant >= hueCount ? argb : null,
+                IsTextCursor = allowText && beamShape
             };
         }
 

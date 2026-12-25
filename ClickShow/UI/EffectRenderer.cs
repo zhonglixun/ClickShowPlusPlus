@@ -23,6 +23,7 @@ namespace ClickShow
         private readonly List<NativeClickIndicator> _rings = new();
         private readonly ScrollFeedbackOverlay _wheel = new();
         private readonly TrailSamples _samples = new();
+        private readonly TextSelectionGesture _textSelection = new();
         private readonly GlowInteraction _desktopLight = new(), _previewLight = new();
         private TrailOverlay _trail;
         private volatile bool _trackTrail;
@@ -33,13 +34,18 @@ namespace ClickShow
         private HoverDotOverlay _previewDot;
         private bool _scrolling, _paused, _stopped;
         private bool _silence, _fullscreen, _borderlessFullscreen;
+        private volatile bool _styleWantsMotion, _previewWantsMotion, _wantsMotionEvents;
+        private volatile bool _holdTracking;
+        private bool _windowMoveMode;
         private HashSet<string> _silentApps = new(StringComparer.OrdinalIgnoreCase);
+        private HashSet<string> _silentWhitelist = new(StringComparer.OrdinalIgnoreCase);
         private EffectStyle _style, _preview;
         private Rectangle _bounds;
         private IntPtr _previewWindow, _monitor;
         private int _frameRate, _moveQueued;
         private volatile bool _tracksMovement;
         private double _dpi = 1, _period = 1.0 / 60, _nextFrame, _scheduled, _nextMonitorCheck, _nextWatchdog;
+        private volatile Func<MouseButtons, bool> _isButtonDown = CursorHelper.IsMouseButtonDown;
 
         private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
         [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
@@ -51,13 +57,34 @@ namespace ClickShow
             _timer = new FrameClock(() => _owner.Post(_frame));
         }
 
+        public void SetButtonDownProvider(Func<MouseButtons, bool> provider)
+        {
+            _isButtonDown = provider ?? CursorHelper.IsMouseButtonDown;
+        }
+
+        public bool WantsMotionEvents => _wantsMotionEvents;
+
+        public event Action<bool> MotionTrackingChanged;
+
+        private void RefreshMotionTracking()
+        {
+            var wanted = _styleWantsMotion || _previewWantsMotion;
+            if (_wantsMotionEvents == wanted) return;
+            _wantsMotionEvents = wanted;
+            MotionTrackingChanged?.Invoke(wanted);
+        }
+
         public void Configure(AppSetting setting, bool paused)
         {
             var style = EffectStyle.Capture(setting.ActiveAppearance, setting);
+            _styleWantsMotion = style.Hover || style.Trail.Enabled;
+            RefreshMotionTracking();
             int fps = setting.FrameRate;
             bool silence = setting.SilenceEnabled, fullscreen = setting.FullscreenHide,
                 borderless = setting.BorderlessFullscreenHide;
             var apps = new HashSet<string>(setting.SilentProcesses.Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
+            var whitelist = new HashSet<string>(
+                setting.SilentWhitelist.Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
             Post(() =>
             {
                 if (_style != null && _style.Glow != style.Glow)
@@ -79,6 +106,7 @@ namespace ClickShow
                 _fullscreen = fullscreen;
                 _borderlessFullscreen = borderless;
                 _silentApps = apps;
+                _silentWhitelist = whitelist;
                 _frameRate = fps;
                 _nextMonitorCheck = 0;
                 if (style.Hover)
@@ -107,6 +135,8 @@ namespace ClickShow
 
         public void SetPreview(IntPtr window, Rectangle bounds, EffectStyle style)
         {
+            _previewWantsMotion = style?.Hover == true || style?.Trail.Enabled == true;
+            RefreshMotionTracking();
             Post(() =>
             {
                 if (window != _previewWindow || bounds != _bounds || style == null
@@ -162,7 +192,8 @@ namespace ClickShow
         {
             var trail = _trackTrail;
             if (trail) _samples.Add(new Point(x, y), Now);
-            if ((trail || _tracksMovement) && Interlocked.Exchange(ref _moveQueued, 1) == 0)
+            if ((trail || _tracksMovement) && !_holdTracking
+                && Interlocked.Exchange(ref _moveQueued, 1) == 0)
                 _owner.Post(_wake);
         }
 
@@ -170,9 +201,12 @@ namespace ClickShow
         {
             var time = Now;
             var foreground = SilenceChecker.GetForegroundWindowHandle();
+            // Snapshot the cursor at the physical press. Reading it on the
+            // renderer later would let a drag that crosses text cancel itself.
+            bool textCursor = down && CursorHelper.IsTextCursor();
             Post(() =>
             {
-                if (down) Press(key, point, time, foreground);
+                if (down) Press(key, point, time, foreground, textCursor);
                 else Release(key, point, time, foreground);
             });
         }
@@ -237,7 +271,7 @@ namespace ClickShow
                 }
             }
             return _trail.RenderFrame(samples, point, now, _dpi, options, preview ? _bounds : null,
-                holding, foreground);
+                holding, foreground, suppressTextSelection: !preview && _textSelection.Active);
         }
 
         private float TrailLight(bool preview) =>
@@ -259,12 +293,18 @@ namespace ClickShow
         }
 
         private bool IsSilent(IntPtr foreground) => _silence &&
-            SilenceChecker.ShouldSuppress(foreground, _fullscreen, _borderlessFullscreen, _silentApps);
+            SilenceChecker.ShouldSuppress(
+                foreground, _fullscreen, _borderlessFullscreen, _silentApps, _silentWhitelist);
 
-        private void Press(MouseButtons key, Point point, double time, IntPtr foreground)
+        internal static bool SuppressesHoldAtPress(bool preview, bool suppressText, bool textAtPress) =>
+            !preview && suppressText && textAtPress;
+
+        private void Press(MouseButtons key, Point point, double time, IntPtr foreground,
+            bool textAtPress)
         {
             Cancel(key);
             bool preview = AtPreview(point);
+            _textSelection.Press(key, textAtPress, preview);
             float incoming = TrailLight(preview);
             _trail?.ReturnPointer(time);
             if (!preview && (_paused || IsSilent(foreground))) return;
@@ -275,18 +315,20 @@ namespace ClickShow
             {
                 Origin = point, Started = time, Dpi = _dpi, Style = style,
                 Clip = preview ? _bounds : null, Color = color,
+                TextSelection = SuppressesHoldAtPress(preview, style.SuppressText, textAtPress),
                 Handoff = style.Glow || style.HoverGlow ? (preview ? _previewLight : _desktopLight)
                     .Contact(point, _dpi, time, incoming) : 0
             };
             _presses[key] = state;
             if (!style.Hold) StartRing(state, point, time, false);
-            else if (style.Glow && (preview || !style.SuppressText || !CursorHelper.IsTextCursor()))
+            else if (style.Glow && !state.TextSelection)
                 StartRing(state, point, time, false, pressed: true);
             Wake();
         }
 
         private void Release(MouseButtons key, Point point, double time, IntPtr foreground)
         {
+            if (key == MouseButtons.Left) _textSelection.Release(key);
             if (!_presses.Remove(key, out var state)) return;
             if (!state.Clip.HasValue && (_paused || IsSilent(foreground)))
             {
@@ -306,8 +348,7 @@ namespace ClickShow
             else
             {
                 state.WantsHold(point, time);
-                if (!state.Dragged || (!state.TextSelection &&
-                    (state.Clip.HasValue || !state.Style.SuppressText || !CursorHelper.IsTextCursor())))
+                if (!state.Dragged || !state.TextSelection)
                     StartRing(state, point, time, false);
             }
             Wake();
@@ -329,7 +370,9 @@ namespace ClickShow
 
         private void Cancel(MouseButtons button)
         {
-            if (_presses.Remove(button, out var state)) state.Ring?.Stop(Now);
+            if (!_presses.Remove(button, out var state)) return;
+            state.Ring?.Stop(Now);
+            if (button == MouseButtons.Left) _textSelection.Release(button);
         }
 
         private void StopRings(bool preview)
@@ -364,12 +407,16 @@ namespace ClickShow
 
         private void ProcessPresses(Point point, IntPtr foreground, double now)
         {
+            // Recover a lost MouseUp for the trail gesture even when the
+            // primary button has no ripple state of its own.
+            if (_textSelection.Active && !_isButtonDown(MouseButtons.Left))
+                _textSelection.Release(MouseButtons.Left);
             bool watchdog = now >= _nextWatchdog;
             if (watchdog) _nextWatchdog = now + .1;
             foreach (var key in Buttons)
             {
                 if (!_presses.TryGetValue(key, out var state)) continue;
-                if (watchdog && now - state.Started >= .1 && !CursorHelper.IsMouseButtonDown(key))
+                if (watchdog && now - state.Started >= .1 && !_isButtonDown(key))
                 {
                     if (state.Ring == null) Cancel(key);
                     else Release(key, point, now, foreground);
@@ -378,13 +425,6 @@ namespace ClickShow
                 if (!state.WantsHold(point, now))
                 {
                     state.Ring?.MoveHold(point, _dpi, state.Style.Size, now);
-                    continue;
-                }
-                if (!state.Clip.HasValue && state.Style.SuppressText && CursorHelper.IsTextCursor())
-                {
-                    state.TextSelection = true;
-                    state.Ring?.Stop(now);
-                    state.Ring = null;
                     continue;
                 }
                 if (state.Ring == null) StartRing(state, point, now, true);
@@ -452,6 +492,14 @@ namespace ClickShow
                     StopRings(true);
 
                 UpdateMonitor(point, now);
+                var moveSizeActive = _presses.Count != 0
+                    && WindowHelper.IsForegroundMoveSizeActive();
+                if (moveSizeActive != _windowMoveMode)
+                {
+                    _windowMoveMode = moveSizeActive;
+                    foreach (var ring in _rings)
+                        if (!ring.IsPreview) ring.SetWindowMoveMode(moveSizeActive);
+                }
                 ProcessPresses(point, foreground, now);
                 if (_scrolling) _scrolling = _wheel.RenderFrame(point.X, point.Y, now);
                 bool animate = RenderTrail(samples[..count], point, preview, silent, now, foreground) || _scrolling;
@@ -477,7 +525,8 @@ namespace ClickShow
                     else deadline = Math.Min(deadline, ring.LastUse + 5);
                 }
 
-                _tracksMovement = _presses.Count != 0 || _previewDot != null || (_dot != null && !silent);
+                _holdTracking = _presses.Count != 0;
+                _tracksMovement = _previewDot != null || (_dot != null && !silent);
                 if (_presses.Count != 0)
                 {
                     deadline = Math.Min(deadline, _nextWatchdog);
@@ -488,6 +537,7 @@ namespace ClickShow
                 if (_dot != null && _silence) deadline = Math.Min(deadline, now + .1);
                 var end = Now;
                 _nextFrame = NextDeadline(scheduled, _period, end);
+                if (_presses.Count != 0) deadline = Math.Min(deadline, _nextFrame);
                 if (animate)
                 {
                     Schedule(_nextFrame, true);
@@ -512,6 +562,9 @@ namespace ClickShow
 
         private void Clear()
         {
+            _holdTracking = false;
+            _windowMoveMode = false;
+            _textSelection.Reset();
             _samples.Discard();
             _trail?.Clear();
             StopRings(true);

@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ClickShow.Settings;
 using ClickShow.Utility;
 
@@ -73,6 +74,7 @@ namespace ClickShow
                 Dispatcher.InvokeAsync(() => ShowSettingsWindow(false));
             _runtime.ShowUpdateSettingsRequested += (_, _) =>
                 Dispatcher.InvokeAsync(() => ShowSettingsWindow(true));
+            _runtime.WhatsNewAvailable += Runtime_WhatsNewAvailable;
             _runtime.ExitRequested += (_, _) =>
             {
                 _settingsWindow?.Close();
@@ -108,6 +110,8 @@ namespace ClickShow
         private EventWaitHandle _showSettings;
         private ClickShowRuntime _runtime;
         private MainWindow _settingsWindow;
+        private ClickShowRuntime.WhatsNewEventArgs _pendingWhatsNew;
+        private UI.WhatsNewDialog _whatsNewDialog;
         private static string _accentCode = AccentPalette.DefaultKey;
         private static string _accentCustomColor = "#FF3B82F6";
         private static UiThemeMode _uiThemeMode = UiThemeMode.System;
@@ -143,6 +147,72 @@ namespace ClickShow
             if (showUpdate)
             {
                 _settingsWindow.ShowUpdateSettings();
+            }
+            if (_pendingWhatsNew != null)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowPendingWhatsNew));
+            }
+        }
+
+        private void Runtime_WhatsNewAvailable(object sender, ClickShowRuntime.WhatsNewEventArgs e)
+        {
+            Dispatcher.InvokeAsync(() =>
+            {
+                _pendingWhatsNew = e;
+                if (_settingsWindow?.IsVisible == true)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowPendingWhatsNew));
+                }
+            });
+        }
+
+        private void ShowPendingWhatsNew()
+        {
+            if (_pendingWhatsNew == null || _whatsNewDialog != null
+                || _settingsWindow?.IsVisible != true)
+            {
+                return;
+            }
+
+            var offer = _pendingWhatsNew;
+            var content = offer.Highlights?.Resolve(
+                _runtime.Setting?.Language ?? Languages.Resolve(null));
+            if (content?.HasItems != true)
+            {
+                return;
+            }
+
+            _pendingWhatsNew = null;
+            var dialog = new UI.WhatsNewDialog(offer.Version, offer.ReleasePage, content)
+            {
+                Owner = _settingsWindow
+            };
+            _whatsNewDialog = dialog;
+            var completed = false;
+            try
+            {
+                dialog.ShowDialog();
+                completed = true;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Failed to show what's new dialog.", ex);
+                _pendingWhatsNew = offer;
+            }
+            finally
+            {
+                if (ReferenceEquals(_whatsNewDialog, dialog))
+                {
+                    _whatsNewDialog = null;
+                }
+            }
+            if (completed)
+            {
+                _runtime.MarkWhatsNewShown(offer.Version);
+                if (_pendingWhatsNew != null && _settingsWindow?.IsVisible == true)
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowPendingWhatsNew));
+                }
             }
         }
 

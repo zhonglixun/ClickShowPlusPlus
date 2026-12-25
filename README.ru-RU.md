@@ -37,10 +37,10 @@
 
 Windows 10 (версия 1809 или новее) или Windows 11 · x64. **Если сомневаетесь, выберите установщик.** Портативную версию можно запустить сразу после распаковки архива. Обе версии используют общий файл настроек `%APPDATA%\ClickShow\setting.json`.
 
-| Стабильная версия 3.0.1 | Установщик | Портативная версия |
+| Стабильная версия 3.1.0 | Установщик | Портативная версия |
 | --- | --- | --- |
-| Полная версия · .NET в комплекте | [63,9 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63,4 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
-| Lite · требуется [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 КБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
+| Полная версия · .NET в комплекте | [63,9 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe) | [63,5 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip) |
+| Lite · требуется [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe) | [403 КБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip) |
 
 <details>
 <summary>Сборка из исходного кода</summary>

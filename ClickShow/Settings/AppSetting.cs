@@ -83,6 +83,7 @@ namespace ClickShow.Settings
         private int _trailFadeMs = 180;
         private bool _enableHoldFeedback = true;
         private bool _enableHoldBreathing = true;
+        private bool _enableHoldInertia = true;
         private bool _suppressHoldOnTextSelection = true;
         private bool _enableScrollFeedback = true;
         private ScrollFeedbackStyle _scrollStyle = ScrollFeedbackStyle.Push;
@@ -221,6 +222,18 @@ namespace ClickShow.Settings
         {
             get => _enableHoldBreathing;
             set { _enableHoldBreathing = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>长按提示环移动时是否产生方向拉伸的惯性效果。</summary>
+        public bool EnableHoldInertia
+        {
+            get => _enableHoldInertia;
+            set
+            {
+                if (_enableHoldInertia == value) return;
+                _enableHoldInertia = value;
+                OnPropertyChanged();
+            }
         }
 
         /// <summary>文字选择拖动时不显示按住提示环。</summary>
@@ -391,6 +404,7 @@ namespace ClickShow.Settings
                 TrailFadeMs = TrailFadeMs,
                 EnableHoldFeedback = EnableHoldFeedback,
                 EnableHoldBreathing = EnableHoldBreathing,
+                EnableHoldInertia = EnableHoldInertia,
                 SuppressHoldOnTextSelection = SuppressHoldOnTextSelection,
                 EnableScrollFeedback = EnableScrollFeedback,
                 ScrollStyle = ScrollStyle,
@@ -422,6 +436,18 @@ namespace ClickShow.Settings
         }
     }
 
+    public sealed class SideButtonRule
+    {
+        /// <summary>1 = XButton1, 2 = XButton2.</summary>
+        public int Side { get; set; }
+
+        /// <summary>应用进程名，例如 chrome.exe。</summary>
+        public string Process { get; set; } = "";
+
+        /// <summary>键盘和弦规格，例如 11+5A。</summary>
+        public string Trigger { get; set; } = "";
+    }
+
     /// <summary>
     /// 设置信息 v2：外观浅色/深色两套，行为设置全局一份。
     /// </summary>
@@ -448,7 +474,13 @@ namespace ClickShow.Settings
         private int _frameRate;
         private string _accentColor = AccentPalette.DefaultKey;
         private string _customAccentColor = "#FF3B82F6";
+        private string _sideButton1Trigger = "";
+        private string _sideButton2Trigger = "";
+        private bool _sideButtonSwapNative;
+        private bool _sideButtonSwapOrder;
+        private List<SideButtonRule> _sideButtonRules = new List<SideButtonRule>();
         private List<string> _silentProcesses = new List<string>();
+        private List<string> _silentWhitelist = new List<string>();
 
         /// <summary>当前配置方案</summary>
         public ProfileMode ProfileMode
@@ -533,6 +565,76 @@ namespace ClickShow.Settings
             set { _frameRate = value; OnPropertyChanged(); }
         }
 
+        /// <summary>
+        /// 侧键 X1 的触发器；空 = 自动识别（Alt+← / 浏览器返回等），
+        /// 键盘和弦表示重映射录制，X1/X2 表示原生侧键录制结果（用于区分物理顺序）。
+        /// </summary>
+        public string SideButton1Trigger
+        {
+            get => _sideButton1Trigger;
+            set
+            {
+                var next = (value ?? "").Trim();
+                if (_sideButton1Trigger == next) return;
+                _sideButton1Trigger = next;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>侧键 X2 的触发器；空 = 自动识别（Alt+→ / 浏览器前进等）。</summary>
+        public string SideButton2Trigger
+        {
+            get => _sideButton2Trigger;
+            set
+            {
+                var next = (value ?? "").Trim();
+                if (_sideButton2Trigger == next) return;
+                _sideButton2Trigger = next;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// 交换鼠标驱动直接上报的原生 XButton1/XButton2。部分鼠标的物理上下
+        /// 顺序与 Windows 编号相反，录制原生侧键时自动更新此开关。
+        /// </summary>
+        public bool SideButtonSwapNative
+        {
+            get => _sideButtonSwapNative;
+            set
+            {
+                if (_sideButtonSwapNative == value) return;
+                _sideButtonSwapNative = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// 交换自动识别的侧键顺序。多数鼠标物理布局为“上/前 = 前进 X2、下/后 = 后退 X1”；
+        /// 开启后自动映射与原生侧键都按相反顺序输出，适合驱动与原生模式顺序不一致的鼠标。
+        /// </summary>
+        public bool SideButtonSwapOrder
+        {
+            get => _sideButtonSwapOrder;
+            set
+            {
+                if (_sideButtonSwapOrder == value) return;
+                _sideButtonSwapOrder = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>按前台程序保存的侧键组合规则；优先于全局和自动映射。</summary>
+        public List<SideButtonRule> SideButtonRules
+        {
+            get => _sideButtonRules;
+            set
+            {
+                _sideButtonRules = value ?? new List<SideButtonRule>();
+                OnPropertyChanged();
+            }
+        }
+
         /// <summary>界面强调色预设键。</summary>
         public string AccentColor
         {
@@ -563,6 +665,13 @@ namespace ClickShow.Settings
         {
             get => _silentProcesses;
             set { _silentProcesses = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>静默例外（白名单）：即使全屏或位于静默列表中也保持特效。</summary>
+        public List<string> SilentWhitelist
+        {
+            get => _silentWhitelist;
+            set { _silentWhitelist = value ?? new List<string>(); OnPropertyChanged(); }
         }
 
         /// <summary>上次提醒的最新版本，避免重复提醒。</summary>

@@ -433,7 +433,7 @@
                                                    Text="{Binding HoverDotSidebarLabel}" />
                                     </DockPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.0.1"
+                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.1.0"
                                            Foreground="{DynamicResource TextTertiary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -467,7 +467,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <DockPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource navAppearance}"
+                                        <TextBlock x:Name="LayoutPageTitle" Style="{StaticResource PageTitle}" Text="{DynamicResource navAppearance}"
                                                    VerticalAlignment="Center" Margin="0,0,16,0" />
                                         <TextBlock x:Name="LayoutPreviewHint" Style="{StaticResource SmallHint}" Text="{DynamicResource layoutPreviewHint}" />
                                     </DockPanel>
@@ -954,6 +954,24 @@
                                                     VerticalAlignment="Center"
                                                     AutomationProperties.Name="{DynamicResource holdBreathing}"
                                                     IsChecked="{Binding EnableHoldBreathing, Mode=TwoWay}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+                                            <Grid
+                                                Margin="20,8,0,0"
+                                                IsEnabled="{Binding EnableHoldFeedback}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource SmallHint}"
+                                                    Text="{DynamicResource holdInertia}" />
+                                                <CheckBox
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource holdInertia}"
+                                                    IsChecked="{Binding EnableHoldInertia, Mode=TwoWay}"
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                             <Grid
@@ -2148,6 +2166,154 @@
                                             </Border>
                                         </StackPanel>
                                     </ContentControl>
+
+                                    <ContentControl
+                                        IsEnabled="{Binding Setting.SilenceEnabled}"
+                                        Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="True">
+                                                <Border DockPanel.Dock="Right" Margin="12,0,0,0" Padding="9,2"
+                                                        Style="{StaticResource Pill}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding WhitelistList.Count}" Style="{StaticResource SectionTitle}" />
+                                                </Border>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource processWhitelist}" />
+                                                    <TextBlock Margin="0,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource processWhitelistHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+
+                                            <WrapPanel Margin="0,14,0,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Grid
+                                                        Width="204"
+                                                        Height="34"
+                                                        Margin="0,0,8,8">
+                                                        <TextBox
+                                                            x:Name="AddWhitelistBox"
+                                                            AutomationProperties.Name="{DynamicResource processWhitelist}"
+                                                            KeyDown="AddWhitelistBox_KeyDown"
+                                                            Style="{StaticResource TextInput}"
+                                                            TextChanged="AddWhitelistBox_TextChanged" />
+                                                        <TextBlock
+                                                            Margin="12,0,8,0"
+                                                            VerticalAlignment="Center"
+                                                            Foreground="{DynamicResource TextTertiary}"
+                                                            IsHitTestVisible="False"
+                                                            TextTrimming="CharacterEllipsis"
+                                                            Text="{DynamicResource processEmptyInput}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Binding="{Binding Text, ElementName=AddWhitelistBox}" Value="" />
+                                                                                <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=AddWhitelistBox}" Value="False" />
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </MultiDataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Grid>
+                                                    <Button
+                                                        Margin="0,0,8,8"
+                                                        Click="AddWhitelist_Click"
+                                                        Content="{DynamicResource addButton}"
+                                                        Style="{StaticResource PrimaryButton}" />
+                                                </StackPanel>
+                                                <Button
+                                                    Margin="0,0,8,8"
+                                                    Click="BrowseWhitelist_Click"
+                                                    Content="{DynamicResource browseButton}"
+                                                    Style="{StaticResource GhostButton}" />
+                                                <Button
+                                                    x:Name="WhitelistCaptureButton"
+                                                    Margin="0,0,0,8"
+                                                    Click="CaptureWhitelist_Click"
+                                                    Content="{DynamicResource captureStart}"
+                                                    Style="{StaticResource GhostButton}" />
+                                            </WrapPanel>
+                                            <TextBlock
+                                                x:Name="WhitelistMessage"
+                                                Margin="0,1,0,0"
+                                                Foreground="{DynamicResource Danger}"
+                                                Style="{StaticResource SmallHint}"
+                                                Visibility="Collapsed" />
+                                            <TextBlock
+                                                x:Name="WhitelistCaptureHint"
+                                                Margin="0,9,0,0"
+                                                Foreground="{DynamicResource Danger}"
+                                                Style="{StaticResource SmallHint}"
+                                                Text="{DynamicResource captureHint}"
+                                                Visibility="Collapsed" />
+
+                                            <Border Margin="0,8,0,0" Style="{StaticResource SoftPanel}" Padding="4">
+                                                <Grid>
+                                                    <ItemsControl ItemsSource="{Binding WhitelistList}" HorizontalContentAlignment="Stretch">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Padding="10,6,6,6" CornerRadius="5" Margin="0,1">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="Transparent" />
+                                                                            <Style.Triggers>
+                                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                                    <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+                                                                                </Trigger>
+                                                                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                                                    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                                                </Trigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Image Width="24" Height="24" Margin="0,0,12,0"
+                                                                               RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding Icon}" />
+                                                                        <TextBlock Grid.Column="1" Margin="0,0,12,0" Style="{StaticResource FieldLabel}"
+                                                                                   TextTrimming="CharacterEllipsis" Text="{Binding Name}" ToolTip="{Binding Name}" />
+                                                                        <Button Grid.Column="2" Width="32" Height="32" MinHeight="32" Padding="0"
+                                                                                Tag="Whitelist"
+                                                                                Click="ChipRemove_Click" Style="{StaticResource GhostButton}"
+                                                                                AutomationProperties.Name="{DynamicResource layoutRemoveApp}"
+                                                                                AutomationProperties.HelpText="{Binding Name}"
+                                                                                ToolTip="{DynamicResource layoutRemoveApp}">
+                                                                            <Path Width="14" Height="16" Stretch="Uniform"
+                                                                                  Data="M3,6 H21 M9,6 V3 H15 V6 M5,6 L6,21 H18 L19,6 M10,10 V17 M14,10 V17"
+                                                                                  StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round"
+                                                                                  StrokeEndLineCap="Round" Stroke="{DynamicResource TextSecondary}" />
+                                                                        </Button>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock
+                                                        Margin="12,20" TextAlignment="Center"
+                                                        Text="{DynamicResource processWhitelistEmpty}">
+                                                        <TextBlock.Style>
+                                                            <Style
+                                                                BasedOn="{StaticResource SmallHint}"
+                                                                TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding WhitelistList.Count}" Value="0">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </ContentControl>
                                 </StackPanel>
                             </ScrollViewer>
 
@@ -2157,11 +2323,10 @@
                             <ScrollViewer
                                 x:Name="GeneralScroll"
                                 FocusVisualStyle="{x:Null}"
-                                HorizontalScrollBarVisibility="Auto"
+                                HorizontalScrollBarVisibility="Disabled"
                                 VerticalScrollBarVisibility="Auto">
                                 <StackPanel
                                     x:Name="GeneralContent"
-                                    MinWidth="640"
                                     MaxWidth="1040"
                                     Width="{Binding ViewportWidth, ElementName=GeneralScroll, Converter={StaticResource ContentWidth}}"
                                     Margin="32,24,32,16"
@@ -2188,7 +2353,7 @@
                                                 <TextBlock
                                                     x:Name="UpdateTitle"
                                                     Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 3.0.1" />
+                                                    Text="ClickShow++ 3.1.0" />
                                                 <TextBlock
                                                     x:Name="UpdateSub"
                                                     Margin="0,3,0,0"
@@ -2277,7 +2442,11 @@
                                             <Border
                                                 Height="1"
                                                 Background="{DynamicResource CardBorder}" />
-                                            <Grid Margin="0,13,0,0">
+                                            <Grid x:Name="LanguageRow" Margin="0,13,0,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -2302,6 +2471,10 @@
                                                     SelectionChanged="LanguageCombo_SelectionChanged" />
                                             </Grid>
                                             <Grid Margin="0,13,0,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -2310,7 +2483,7 @@
                                                     VerticalAlignment="Center"
                                                     Style="{StaticResource CardTitle}"
                                                     Text="{DynamicResource uiTheme}" />
-                                                <local:SegmentedBar Grid.Column="1" Margin="12,0,0,0" MaxWidth="438">
+                                                <local:SegmentedBar x:Name="UiThemeBar" Grid.Column="1" Margin="12,0,0,0" MaxWidth="438">
                                                     <UniformGrid Columns="3">
                                                         <RadioButton
                                                             x:Name="UiThemeSystem"
@@ -2344,6 +2517,10 @@
                                                 </local:SegmentedBar>
                                             </Grid>
                                             <Grid Margin="0,13,0,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -2352,10 +2529,11 @@
                                                     VerticalAlignment="Center"
                                                     Style="{StaticResource CardTitle}"
                                                     Text="{DynamicResource accentColor}" />
-                                                <StackPanel
+                                                <WrapPanel
+                                                    x:Name="AccentSwatches"
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Orientation="Horizontal">
+                                                    HorizontalAlignment="Right">
                                                     <RadioButton
                                                         x:Name="AccentTechBlue"
                                                         AutomationProperties.Name="{DynamicResource accentTechBlue}"
@@ -2438,7 +2616,7 @@
                                                         Style="{StaticResource AccentCustomSwatch}"
                                                         Tag="Custom"
                                                         ToolTip="{DynamicResource accentCustom}" />
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </Grid>
                                             <Border
                                                 Height="1"
@@ -2495,6 +2673,296 @@
                                     </ContentControl>
 
                                     <ContentControl Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <Grid x:Name="SideButtonHeader">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border
+                                                    Width="72"
+                                                    Height="64"
+                                                    Padding="3"
+                                                    VerticalAlignment="Top"
+                                                    Background="{DynamicResource SurfaceSubtle}"
+                                                    BorderBrush="{DynamicResource CardBorder}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                    <Canvas
+                                                        Width="64"
+                                                        Height="56"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                        <Path
+                                                            Data="M43,3 C50.5,3 55,9 55,18 L55,39 C55,47.5 50.5,53 43,53 C35.5,53 31,47.5 31,39 L31,18 C31,9 35.5,3 43,3 Z"
+                                                            Fill="Transparent"
+                                                            Stroke="{DynamicResource TextSecondary}"
+                                                            StrokeThickness="1.5" />
+                                                        <Path
+                                                            Data="M43,3 V21 M43,9 V16"
+                                                            Stroke="{DynamicResource TextSecondary}"
+                                                            StrokeEndLineCap="Round"
+                                                            StrokeStartLineCap="Round"
+                                                            StrokeThickness="1.5" />
+                                                        <Path
+                                                            Data="M18,25 H26 M18,38 H26"
+                                                            Stroke="{DynamicResource CardBorderStrong}"
+                                                            StrokeThickness="1.3" />
+                                                        <Border
+                                                            Canvas.Left="26"
+                                                            Canvas.Top="20"
+                                                            Width="7"
+                                                            Height="10"
+                                                            Background="{DynamicResource Accent}"
+                                                            CornerRadius="3.5" />
+                                                        <Border
+                                                            Canvas.Left="26"
+                                                            Canvas.Top="33"
+                                                            Width="7"
+                                                            Height="10"
+                                                            Background="{DynamicResource Accent}"
+                                                            CornerRadius="3.5" />
+                                                        <Border
+                                                            Canvas.Left="2"
+                                                            Canvas.Top="17"
+                                                            Width="16"
+                                                            Height="16"
+                                                            Background="{DynamicResource AccentSoft}"
+                                                            BorderBrush="{DynamicResource CardBorder}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="8">
+                                                            <TextBlock
+                                                                x:Name="SideButtonUpperBadge"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center"
+                                                                FontSize="10"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{DynamicResource Accent}"
+                                                                Text="2" />
+                                                        </Border>
+                                                        <Border
+                                                            Canvas.Left="2"
+                                                            Canvas.Top="30"
+                                                            Width="16"
+                                                            Height="16"
+                                                            Background="{DynamicResource AccentSoft}"
+                                                            BorderBrush="{DynamicResource CardBorder}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="8">
+                                                            <TextBlock
+                                                                x:Name="SideButtonLowerBadge"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center"
+                                                                FontSize="10"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{DynamicResource Accent}"
+                                                                Text="1" />
+                                                        </Border>
+                                                    </Canvas>
+                                                </Border>
+                                                <StackPanel
+                                                    Grid.Column="1"
+                                                    Margin="14,1,0,0"
+                                                    VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        Style="{StaticResource CardTitle}"
+                                                        Text="{DynamicResource sideButtonsTitle}" />
+                                                    <TextBlock
+                                                        Margin="0,4,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        Text="{DynamicResource sideButtonsHint}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <Button
+                                                    x:Name="SideButtonSwap"
+                                                    Grid.Column="2"
+                                                    Margin="14,1,0,0"
+                                                    VerticalAlignment="Top"
+                                                    Click="SideButtonSwap_Click"
+                                                    Content="{DynamicResource sideButtonSwap}"
+                                                    Style="{StaticResource GhostButton}" />
+                                            </Grid>
+                                            <Grid x:Name="SideButton1Row" Margin="0,14,0,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        FontFamily="{DynamicResource DisplayFont}"
+                                                        FontSize="14"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{DynamicResource TextPrimary}"
+                                                        Text="{DynamicResource sideButtonX1}" />
+                                                    <TextBlock
+                                                        x:Name="SideButton1Status"
+                                                        Margin="0,3,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <StackPanel
+                                                    x:Name="SideButton1Actions"
+                                                    Grid.Column="1"
+                                                    Margin="14,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Orientation="Horizontal">
+                                                    <Button
+                                                        x:Name="SideButton1Record"
+                                                        Tag="1"
+                                                        Click="SideButtonRecord_Click"
+                                                        Content="{DynamicResource sideButtonRecord}"
+                                                        Style="{StaticResource GhostButton}" />
+                                                    <Button
+                                                        x:Name="SideButton1Clear"
+                                                        Tag="1"
+                                                        Margin="8,0,0,0"
+                                                        Click="SideButtonClear_Click"
+                                                        Content="{DynamicResource sideButtonClear}"
+                                                        Style="{StaticResource GhostButton}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border
+                                                Height="1"
+                                                Margin="0,13,0,0"
+                                                Background="{DynamicResource CardBorder}" />
+                                            <Grid x:Name="SideButton2Row" Margin="0,13,0,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        FontFamily="{DynamicResource DisplayFont}"
+                                                        FontSize="14"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{DynamicResource TextPrimary}"
+                                                        Text="{DynamicResource sideButtonX2}" />
+                                                    <TextBlock
+                                                        x:Name="SideButton2Status"
+                                                        Margin="0,3,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <StackPanel
+                                                    x:Name="SideButton2Actions"
+                                                    Grid.Column="1"
+                                                    Margin="14,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Orientation="Horizontal">
+                                                    <Button
+                                                        x:Name="SideButton2Record"
+                                                        Tag="2"
+                                                        Click="SideButtonRecord_Click"
+                                                        Content="{DynamicResource sideButtonRecord}"
+                                                        Style="{StaticResource GhostButton}" />
+                                                    <Button
+                                                        x:Name="SideButton2Clear"
+                                                        Tag="2"
+                                                        Margin="8,0,0,0"
+                                                        Click="SideButtonClear_Click"
+                                                        Content="{DynamicResource sideButtonClear}"
+                                                        Style="{StaticResource GhostButton}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border
+                                                x:Name="SideButtonUnknownPanel"
+                                                Margin="0,13,0,0"
+                                                Padding="12"
+                                                Background="{DynamicResource AccentSoft}"
+                                                BorderBrush="{DynamicResource CardBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Visibility="Collapsed">
+                                                <StackPanel>
+                                                    <TextBlock
+                                                        x:Name="SideButtonUnknownText"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{DynamicResource TextPrimary}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        x:Name="SideButtonUnknownHint"
+                                                        Margin="0,3,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        TextWrapping="Wrap" />
+                                                    <WrapPanel Margin="0,10,0,0">
+                                                        <Button
+                                                            Margin="0,0,8,0"
+                                                            Click="SideButtonUnknownBind_Click"
+                                                            Content="{DynamicResource sideButtonBindX1}"
+                                                            Style="{StaticResource GhostButton}"
+                                                            Tag="1" />
+                                                        <Button
+                                                            Margin="0,0,8,0"
+                                                            Click="SideButtonUnknownBind_Click"
+                                                            Content="{DynamicResource sideButtonBindX2}"
+                                                            Style="{StaticResource GhostButton}"
+                                                            Tag="2" />
+                                                        <Button
+                                                            Click="SideButtonUnknownIgnore_Click"
+                                                            Content="{DynamicResource sideButtonIgnore}"
+                                                            Style="{StaticResource GhostButton}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border
+                                                Height="1"
+                                                Margin="0,13,0,0"
+                                                Background="{DynamicResource CardBorder}" />
+                                            <TextBlock
+                                                Margin="0,13,0,0"
+                                                Style="{StaticResource CardTitle}"
+                                                Text="{DynamicResource sideButtonRulesTitle}" />
+                                            <TextBlock
+                                                x:Name="SideButtonRulesEmpty"
+                                                Margin="0,4,0,0"
+                                                Style="{StaticResource SmallHint}"
+                                                Text="{DynamicResource sideButtonRulesEmpty}"
+                                                TextWrapping="Wrap" />
+                                            <ItemsControl
+                                                x:Name="SideButtonRulesList"
+                                                Margin="0,4,0,0"
+                                                ItemsSource="{Binding SideButtonRuleItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,4,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                VerticalAlignment="Center"
+                                                                Style="{StaticResource SmallHint}"
+                                                                Text="{Binding Display}"
+                                                                TextWrapping="Wrap" />
+                                                            <Button
+                                                                Grid.Column="1"
+                                                                Margin="10,0,0,0"
+                                                                Padding="10,4"
+                                                                Click="SideButtonRuleRemove_Click"
+                                                                Content="{Binding RemoveLabel}"
+                                                                Style="{StaticResource GhostButton}"
+                                                                Tag="{Binding}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
@@ -2538,7 +3006,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v3.0.1" />
+                                                Text="v3.1.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

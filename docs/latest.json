@@ -1,30 +1,262 @@
 {
-  "version": "3.0.1",
-  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.0.1",
+  "version": "3.1.0",
+  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.1.0",
   "assets": [
     {
-      "name": "ClickShow-Setup-3.0.1.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe",
-      "sha256": "8A8994982CA8723ADADFE49EAE33ABFC0588E74694894D030FEB2977360EB8C4",
-      "size": 67000523
+      "name": "ClickShow-Setup-3.1.0.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe",
+      "sha256": "7CCC901AE52AB324FA3BCF56EE53DEBB028A1321ABF0DAE681A3210847DC8932",
+      "size": 67033883
     },
     {
-      "name": "ClickShow-Setup-3.0.1-lite.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe",
-      "sha256": "190C112DB6854B5D550697DB0F51FD7E6BC38158ABE263AD746794DDA0C2548E",
-      "size": 2433364
+      "name": "ClickShow-Setup-3.1.0-lite.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe",
+      "sha256": "438949DE32E4B5E18CAF30F080023A8EF33511A3C4192B4826F9F2F7D9B0DCF4",
+      "size": 2461004
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.0.1.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip",
-      "sha256": "5A22F177C1D24B6AB0E49107A451771708EFBCE6BB83C3B89413B9EAD260B083",
-      "size": 66517775
+      "name": "ClickShowPlusPlus-Portable-3.1.0.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip",
+      "sha256": "7FC48FD8A878BCC47269E648AC2A4AB67178024738296806B61C667DA8E18C0A",
+      "size": 66551562
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.0.1-lite.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip",
-      "sha256": "2DA518465F9A8891517C07255A2ACCE115CE43E3C3284995F055EC263C950FAB",
-      "size": 377934
+      "name": "ClickShowPlusPlus-Portable-3.1.0-lite.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip",
+      "sha256": "7E3540FB10051FC0B91C75C2F5209DEC69F5CED0720774631638DBF2D7C58D13",
+      "size": 412965
     }
-  ]
+  ],
+  "whatsNew": {
+    "zh-CN": {
+      "title": "这次更新带来的实用变化",
+      "summary": "只列出值得关注的新功能与体验改进，完整说明可在发布页面查看。",
+      "highlights": [
+        {
+          "title": "侧键映射更灵活",
+          "description": "可录制实际使用的侧键或组合键、一键交换 X1 / X2，并按应用保存专用映射规则。"
+        },
+        {
+          "title": "新增静默例外（白名单）",
+          "description": "即使开启全屏或分应用静默，加入白名单的程序仍会保留鼠标特效。"
+        },
+        {
+          "title": "长按反馈更跟手",
+          "description": "新增「移动惯性」开关，并优化长按起始节奏；原有呼吸与松手扩散保持原样。",
+          "demo": "hold"
+        },
+        {
+          "title": "文字选择不再误取消特效",
+          "description": "长按或拖尾经过文字区域时不再被中断或出现重影；隐藏规则只针对从文字区域开始的选择手势。"
+        }
+      ]
+    },
+    "en-US": {
+      "title": "What's worth knowing in this update",
+      "summary": "Only the new features and improvements that matter to users are listed here. Full notes are on the release page.",
+      "highlights": [
+        {
+          "title": "More flexible side-button mapping",
+          "description": "Record the side button or chord you actually use, swap X1 / X2 in one click, and save per-app mapping rules."
+        },
+        {
+          "title": "New silence exceptions (whitelist)",
+          "description": "Programs on the whitelist keep mouse effects even when fullscreen silence or per-app silence is active."
+        },
+        {
+          "title": "More responsive hold feedback",
+          "description": "Added a Motion inertia switch and refined the opening motion of hold feedback; breathing and release spread are unchanged.",
+          "demo": "hold"
+        },
+        {
+          "title": "Text selection no longer drops effects",
+          "description": "Hold rings and trails are no longer interrupted or ghosted when crossing text; hiding now applies only to gestures that start in text."
+        }
+      ]
+    },
+    "ja-JP": {
+      "title": "今回の更新で知っておきたいこと",
+      "summary": "ユーザーに関係する新機能と改善だけをまとめています。詳しい内容はリリースページをご覧ください。",
+      "highlights": [
+        {
+          "title": "サイドボタンの割り当てがより柔軟に",
+          "description": "実際に使うサイドボタンや組み合わせを記録し、X1 / X2 をワンクリックで入れ替え、アプリ別のルールも保存できます。"
+        },
+        {
+          "title": "サイレントの例外（ホワイトリスト）を追加",
+          "description": "全画面時やアプリ別サイレントが有効でも、ホワイトリストに入れたプログラムはエフェクトを表示します。"
+        },
+        {
+          "title": "押し続けの反応をより自然に",
+          "description": "「移動の慣性」スイッチを追加し、押し続け開始時の動きを調整しました。呼吸と離した後の広がりは従来どおりです。",
+          "demo": "hold"
+        },
+        {
+          "title": "テキスト選択でエフェクトが途切れないように",
+          "description": "長押しや軌跡がテキスト領域を通過しても途切れたり二重表示になったりしません。非表示はテキスト上から始まった選択操作だけに適用されます。"
+        }
+      ]
+    },
+    "ko-KR": {
+      "title": "이번 업데이트에서 알아둘 만한 변화",
+      "summary": "사용자에게 의미 있는 새 기능과 개선만 정리했습니다. 전체 내용은 릴리스 페이지에서 확인할 수 있습니다.",
+      "highlights": [
+        {
+          "title": "더 유연해진 사이드 버튼 매핑",
+          "description": "실제로 사용하는 사이드 버튼이나 조합을 기록하고 X1 / X2를 한 번에 바꾸며, 앱별 매핑 규칙도 저장할 수 있습니다."
+        },
+        {
+          "title": "무음 예외(화이트리스트) 추가",
+          "description": "전체 화면 무음이나 앱별 무음이 켜져 있어도 화이트리스트에 추가한 프로그램은 마우스 효과를 유지합니다."
+        },
+        {
+          "title": "더 자연스러워진 길게 누르기 피드백",
+          "description": "이동 관성 스위치를 추가하고 길게 누르기 시작 동작을 다듬었습니다. 호흡과 손을 뗀 뒤의 확산은 그대로 유지됩니다.",
+          "demo": "hold"
+        },
+        {
+          "title": "텍스트 선택 중 효과가 끊기지 않도록 수정",
+          "description": "길게 누르기 링이나 잔상이 텍스트 영역을 지나도 끊기거나 이중으로 보이지 않습니다. 숨김은 텍스트에서 시작한 선택 동작에만 적용됩니다."
+        }
+      ]
+    },
+    "es-ES": {
+      "title": "Lo que conviene saber de esta actualización",
+      "summary": "Aquí solo se incluyen las funciones y mejoras relevantes para el usuario. Las notas completas están en la página de la versión.",
+      "highlights": [
+        {
+          "title": "Asignación de botones laterales más flexible",
+          "description": "Graba el botón lateral o la combinación que usas, intercambia X1 / X2 con un clic y guarda reglas de asignación por aplicación."
+        },
+        {
+          "title": "Nuevas excepciones de silencio (lista blanca)",
+          "description": "Los programas de la lista blanca conservan los efectos del ratón aunque estén activos el silencio en pantalla completa o el silencio por aplicación."
+        },
+        {
+          "title": "Respuesta al mantener más ágil",
+          "description": "Se añadió el interruptor «Inercia al mover» y se ajustó el inicio al mantener; la respiración y la expansión al soltar no cambian.",
+          "demo": "hold"
+        },
+        {
+          "title": "La selección de texto ya no interrumpe los efectos",
+          "description": "El anillo al mantener y la estela dejan de cortarse o duplicarse al pasar sobre texto; ocultar se aplica solo a gestos que empiezan en texto."
+        }
+      ]
+    },
+    "fr-FR": {
+      "title": "Ce qu’il faut retenir de cette mise à jour",
+      "summary": "Seules les nouveautés et améliorations utiles aux utilisateurs sont listées ici. Les notes complètes sont sur la page de version.",
+      "highlights": [
+        {
+          "title": "Attribution des boutons latéraux plus souple",
+          "description": "Enregistrez le bouton latéral ou la combinaison réellement utilisé, inversez X1 / X2 en un clic et enregistrez des règles par application."
+        },
+        {
+          "title": "Nouvelles exceptions de silence (liste blanche)",
+          "description": "Les programmes de la liste blanche conservent les effets de souris même lorsque le silence plein écran ou par application est actif."
+        },
+        {
+          "title": "Retour d’appui plus réactif",
+          "description": "Ajout du réglage « Inertie en mouvement » et ajustement du démarrage de l’appui ; respiration et diffusion au relâchement restent inchangées.",
+          "demo": "hold"
+        },
+        {
+          "title": "La sélection de texte ne coupe plus les effets",
+          "description": "L’anneau d’appui et la traînée ne s’interrompent plus et ne se dédoublent plus en traversant du texte ; le masquage ne concerne que les gestes commençant dans le texte."
+        }
+      ]
+    },
+    "de-DE": {
+      "title": "Was Sie an diesem Update kennen sollten",
+      "summary": "Hier stehen nur neue Funktionen und Verbesserungen, die für Nutzer wichtig sind. Die vollständigen Hinweise finden Sie auf der Versionsseite.",
+      "highlights": [
+        {
+          "title": "Flexiblere Seitentasten-Zuordnung",
+          "description": "Zeichnen Sie die tatsächlich genutzte Seitentaste oder Kombination auf, tauschen Sie X1 / X2 per Klick und speichern Sie Regeln pro Anwendung."
+        },
+        {
+          "title": "Neue Stille-Ausnahmen (Whitelist)",
+          "description": "Programme auf der Whitelist behalten die Maus-Effekte auch dann, wenn Vollbild- oder Anwendungs-Stille aktiv ist."
+        },
+        {
+          "title": "Reaktiveres Haltefeedback",
+          "description": "Neuer Schalter „Bewegungsträgheit“ und feinerer Start beim Halten; Atemanimation und Freigabe-Expansion bleiben unverändert.",
+          "demo": "hold"
+        },
+        {
+          "title": "Textauswahl unterbricht Effekte nicht mehr",
+          "description": "Halte-Ring und Mausspur werden beim Überqueren von Text nicht mehr abgebrochen oder doppelt dargestellt; Ausblenden gilt nur noch für Gesten, die im Text beginnen."
+        }
+      ]
+    },
+    "pt-BR": {
+      "title": "O que vale saber nesta atualização",
+      "summary": "Aqui estão apenas os novos recursos e melhorias relevantes para o usuário. As notas completas ficam na página da versão.",
+      "highlights": [
+        {
+          "title": "Mapeamento de botões laterais mais flexível",
+          "description": "Grave o botão lateral ou a combinação que você usa, troque X1 / X2 com um clique e salve regras de mapeamento por aplicativo."
+        },
+        {
+          "title": "Novas exceções de silêncio (lista branca)",
+          "description": "Os programas da lista branca mantêm os efeitos do mouse mesmo com o silêncio em tela cheia ou por aplicativo ativo."
+        },
+        {
+          "title": "Resposta de pressão mais ágil",
+          "description": "Adicionada a opção «Inércia ao mover» e refinado o início da pressão; a respiração e a expansão ao soltar continuam iguais.",
+          "demo": "hold"
+        },
+        {
+          "title": "Seleção de texto não interrompe mais os efeitos",
+          "description": "O anel de pressão e o rastro não param nem ficam duplicados ao passar sobre texto; ocultar agora vale só para gestos iniciados no texto."
+        }
+      ]
+    },
+    "ru-RU": {
+      "title": "Что важно знать об этом обновлении",
+      "summary": "Здесь перечислены только новые функции и улучшения, значимые для пользователей. Полные примечания — на странице выпуска.",
+      "highlights": [
+        {
+          "title": "Более гибкая настройка боковых кнопок",
+          "description": "Записывайте используемую боковую кнопку или сочетание, меняйте X1 / X2 одним нажатием и сохраняйте правила для отдельных приложений."
+        },
+        {
+          "title": "Исключения из тишины (белый список)",
+          "description": "Программы из белого списка сохраняют эффекты мыши, даже если включена тишина в полноэкранном режиме или для приложений."
+        },
+        {
+          "title": "Более отзывчивый отклик удержания",
+          "description": "Добавлен переключатель «Инерция движения» и улучшен старт удержания; дыхание и расширение после отпускания не изменились.",
+          "demo": "hold"
+        },
+        {
+          "title": "Выделение текста больше не прерывает эффекты",
+          "description": "Кольцо удержания и след больше не пропадают и не двоятся при прохождении по тексту; скрытие теперь действует только на жесты, начатые на тексте."
+        }
+      ]
+    },
+    "it-IT": {
+      "title": "Cosa sapere su questo aggiornamento",
+      "summary": "Qui sono elencate solo le novità e i miglioramenti rilevanti per gli utenti. Le note complete sono nella pagina della versione.",
+      "highlights": [
+        {
+          "title": "Mappatura dei tasti laterali più flessibile",
+          "description": "Registra il tasto laterale o la combinazione che usi davvero, inverti X1 / X2 con un clic e salva regole di mappatura per applicazione."
+        },
+        {
+          "title": "Nuove eccezioni di silenziamento (whitelist)",
+          "description": "I programmi nella whitelist mantengono gli effetti del mouse anche con il silenziamento a schermo intero o per applicazione attivo."
+        },
+        {
+          "title": "Feedback di pressione più reattivo",
+          "description": "Aggiunto l'interruttore «Inerzia in movimento» e rifinito l'avvio della pressione; respiro e espansione al rilascio restano invariati.",
+          "demo": "hold"
+        },
+        {
+          "title": "La selezione del testo non interrompe più gli effetti",
+          "description": "L'anello di pressione e la scia non si interrompono né si sdoppiano attraversando il testo; la scomparsa vale solo per i gesti iniziati sul testo."
+        }
+      ]
+    }
+  }
 }

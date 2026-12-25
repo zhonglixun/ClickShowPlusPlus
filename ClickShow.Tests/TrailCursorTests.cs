@@ -9,7 +9,7 @@ namespace ClickShow.Tests
     {
         // 用普通 ARGB 合成两种底色，故意不保留源 Alpha，模拟 DrawIconEx 的 RGB 结果。
         private static TrailCursorInfo Analyze(Func<int, int, Color> pixel,
-            int hotX = 0, int hotY = 0, double dpi = 1)
+            int hotX = 0, int hotY = 0, double dpi = 1, bool allowText = false)
         {
             const int width = 32, height = 24;
             var black = new int[width * height];
@@ -25,7 +25,8 @@ namespace ClickShow.Tests
                 black[i] = (r << 16) | (g << 8) | b;
                 white[i] = black[i] + (255 - color.A) * 0x010101;
             }
-            return TrailCursor.Analyze(black, white, width, height, hotX, hotY, dpi);
+            return TrailCursor.Analyze(black, white, width, height, hotX, hotY, dpi,
+                allowText: allowText);
         }
 
         [Fact]
@@ -265,6 +266,43 @@ namespace ClickShow.Tests
             Assert.True(result.Visible);
             Assert.True(result.Suppress);
             Assert.Null(result.Image);
+        }
+
+        [Fact]
+        public void TextBeamKeepsCometImageOutsideTextSelection()
+        {
+            static Color Beam(int x, int y)
+            {
+                bool stem = x == 10 && y is >= 2 and <= 18;
+                bool bars = y is 2 or 18 && x is >= 6 and <= 14;
+                return stem || bars ? Color.White : Color.Transparent;
+            }
+
+            var selecting = Analyze(Beam, 10, 10);
+            Assert.True(selecting.Suppress);
+            Assert.False(selecting.IsTextCursor);
+
+            var crossing = Analyze(Beam, 10, 10, allowText: true);
+            Assert.True(crossing.Visible);
+            Assert.False(crossing.Suppress);
+            Assert.True(crossing.IsTextCursor);
+            Assert.Equal(9f, crossing.WidthPx);
+            var image = Assert.IsType<CursorImage>(crossing.Image);
+            Assert.Equal((10, 10), (image.HotX, image.HotY));
+            Assert.NotEqual(0u, image.Pixels[10 * 32 + 10]);
+        }
+
+        [Fact]
+        public void CrosshairStaysSuppressedEvenWhenTextRibbonIsAllowed()
+        {
+            static Color Cross(int x, int y)
+            {
+                bool stem = x == 10 && y is >= 2 and <= 18;
+                bool bar = y == 10 && x is >= 2 and <= 18;
+                return stem || bar ? Color.White : Color.Transparent;
+            }
+
+            Assert.True(Analyze(Cross, 10, 10, allowText: true).Suppress);
         }
 
         [Fact]

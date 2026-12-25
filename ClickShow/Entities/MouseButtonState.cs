@@ -14,7 +14,9 @@ namespace ClickShow.Entities
         public float Handoff { get; init; }
         public Rectangle? Clip { get; init; }
         public NativeClickIndicator Ring { get; set; }
-        public bool TextSelection { get; set; }
+        // Snapshot the gesture origin once, on press. A drag that starts outside
+        // text is not a text selection just because it later crosses text.
+        public bool TextSelection { get; init; }
         public bool Dragged { get; private set; }
 
         public bool WantsHold(Point point, double now)

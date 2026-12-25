@@ -37,10 +37,10 @@ Windows 테마에 따라 라이트 프로필과 다크 프로필이 자동으로
 
 Windows 10 버전 1809 이상 또는 Windows 11(x64)에서 사용할 수 있습니다. **어떤 파일을 받을지 모르겠다면 설치형을 선택하세요.** 포터블 버전은 압축을 풀면 바로 실행할 수 있습니다. 두 버전 모두 `%APPDATA%\ClickShow\setting.json`에 저장된 설정을 공유합니다.
 
-| 공개 버전 3.0.1 | 설치형 | 포터블 |
+| 공개 버전 3.1.0 | 설치형 | 포터블 |
 | --- | --- | --- |
-| 전체 버전 · .NET 포함 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
-| Lite · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) 필요 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
+| 전체 버전 · .NET 포함 | [63.9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe) | [63.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip) |
+| Lite · [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) 필요 | [2.3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe) | [403 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip) |
 
 <details>
 <summary>소스 코드로 빌드하기</summary>

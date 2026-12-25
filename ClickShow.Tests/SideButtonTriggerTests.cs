@@ -1,0 +1,173 @@
+using System.Windows.Forms;
+using ClickShow.MouseHook;
+using ClickShow.Settings;
+using ClickShow.Utility;
+using Xunit;
+
+namespace ClickShow.Tests
+{
+    public sealed class SideButtonTriggerTests
+    {
+        [Fact]
+        public void AutoMapping_CoversCommonBackAndForwardRemaps()
+        {
+            Assert.Equal(MouseButtons.XButton1, SideButtonTrigger.MatchAuto(new[] { 0x12, 0x25 }));
+            Assert.Equal(MouseButtons.XButton2, SideButtonTrigger.MatchAuto(new[] { 0x12, 0x27 }));
+            Assert.Equal(MouseButtons.XButton1, SideButtonTrigger.MatchAuto(new[] { 0xA6 }));
+            Assert.Equal(MouseButtons.XButton2, SideButtonTrigger.MatchAuto(new[] { 0xA7 }));
+            Assert.Equal(MouseButtons.XButton1, SideButtonTrigger.MatchAuto(new[] { 0xA4, 0x25 }));
+            Assert.Null(SideButtonTrigger.MatchAuto(new[] { 0x25 }));
+            Assert.Null(SideButtonTrigger.MatchAuto(new[] { 0x11, 0x12, 0x25 }));
+        }
+
+        [Fact]
+        public void CustomRecording_OverridesOnlyItsOwnSideButton()
+        {
+            const string ctrlK = "11+4B";
+            Assert.Equal(MouseButtons.XButton1, SideButtonTrigger.Resolve(ctrlK, "", new[] { 0x11, 0x4B }));
+            Assert.Equal(MouseButtons.XButton2, SideButtonTrigger.Resolve("", ctrlK, new[] { 0x11, 0x4B }));
+            Assert.Null(SideButtonTrigger.Resolve(ctrlK, "", new[] { 0x12, 0x25 }));
+            Assert.Equal(MouseButtons.XButton2, SideButtonTrigger.Resolve(ctrlK, "", new[] { 0x12, 0x27 }));
+        }
+
+        [Fact]
+        public void Spec_RoundTripsAndFormatsForDisplay()
+        {
+            Assert.True(SideButtonTrigger.TryFromKeys(new[] { 0x4B, 0x11, 0x4B }, out var spec));
+            Assert.Equal("11+4B", spec);
+            Assert.True(SideButtonTrigger.TryFromKeys(new[] { 0xA2, 0x4B }, out var normalized));
+            Assert.Equal("11+4B", normalized);
+            Assert.True(SideButtonTrigger.TryParse(spec, out var keys));
+            Assert.Equal(new[] { 0x11, 0x4B }, keys);
+            Assert.Equal("Ctrl + K", SideButtonTrigger.FormatDisplay(spec));
+            Assert.Equal("Alt + ←", SideButtonTrigger.FormatDisplay("12+25"));
+            Assert.Equal("X1", SideButtonTrigger.FormatDisplay("x1"));
+            Assert.Equal("X2", SideButtonTrigger.FormatDisplay("X2"));
+            Assert.True(SideButtonTrigger.IsValidStored(""));
+            Assert.True(SideButtonTrigger.IsValidStored("X1"));
+            Assert.True(SideButtonTrigger.IsValidStored("X2"));
+            Assert.False(SideButtonTrigger.IsValidStored("X3"));
+            Assert.False(SideButtonTrigger.IsValidStored("not-a-key"));
+            Assert.False(SideButtonTrigger.TryFromKeys(new[] { 0x11, 0x12 }, out _));
+        }
+
+        [Fact]
+        public void ContextRules_TakePriorityForMatchingForegroundApp()
+        {
+            var rules = new[]
+            {
+                (Side: 2, Trigger: "12+25"),
+                (Side: 1, Trigger: "11+4B")
+            };
+            Assert.Equal(MouseButtons.XButton2, SideButtonTrigger.ResolveContext(rules, new[] { 0x12, 0x25 }));
+            Assert.Equal(MouseButtons.XButton1, SideButtonTrigger.ResolveContext(rules, new[] { 0x11, 0x4B }));
+            Assert.Null(SideButtonTrigger.ResolveContext(rules, new[] { 0x12, 0x27 }));
+        }
+
+        [Fact]
+        public void AutoOrderSwap_FlipsBackAndForwardWithoutChangingRecordedTriggers()
+        {
+            Assert.Equal(MouseButtons.XButton2,
+                SideButtonTrigger.Resolve("", "", new[] { 0x12, 0x25 }, swapAuto: true));
+            Assert.Equal(MouseButtons.XButton1,
+                SideButtonTrigger.Resolve("", "", new[] { 0x12, 0x27 }, swapAuto: true));
+            Assert.Equal(MouseButtons.XButton1,
+                SideButtonTrigger.Resolve("11+4B", "", new[] { 0x11, 0x4B }, swapAuto: true));
+        }
+
+        [Fact]
+        public void NativeSwap_MapsPhysicalSideButtonsToSelectedLogicalSides()
+        {
+            Assert.Equal(MouseButtons.XButton1,
+                RawSideButtonMonitor.MapNativeButton(MouseButtons.XButton1, false));
+            Assert.Equal(MouseButtons.XButton2,
+                RawSideButtonMonitor.MapNativeButton(MouseButtons.XButton2, false));
+            Assert.Equal(MouseButtons.XButton2,
+                RawSideButtonMonitor.MapNativeButton(MouseButtons.XButton1, true));
+            Assert.Equal(MouseButtons.XButton1,
+                RawSideButtonMonitor.MapNativeButton(MouseButtons.XButton2, true));
+            Assert.Equal(MouseButtons.Left,
+                RawSideButtonMonitor.MapNativeButton(MouseButtons.Left, true));
+        }
+
+        [Fact]
+        public void MouseKeyboardCollection_IsDistinguishedFromKeyboardWithTouchpad()
+        {
+            const string mouse =
+                @"\\?\HID#VID_3837&PID_100C&MI_00#7&6F0DE20&0&0000#{378DE44C-56EF-11D1-BC8C-00A0C91405DD}";
+            const string mouseKeyboard =
+                @"\\?\HID#VID_3837&PID_100C&MI_01&COL01#7&1A20FA5E&0&0000#{884B96C3-56EF-11D1-BC8C-00A0C91405DD}";
+            const string appleMouse =
+                @"\\?\HID#VID_05AC&PID_024F&MI_01&COL04#8&36C67BE3&0&0003#{378DE44C-56EF-11D1-BC8C-00A0C91405DD}";
+            const string appleKeyboard =
+                @"\\?\HID#VID_05AC&PID_024F&MI_00#8&1F02EF9E&0&0000#{884B96C3-56EF-11D1-BC8C-00A0C91405DD}";
+
+            Assert.True(RawSideButtonMonitor.IsMouseKeyboardCollection(mouseKeyboard, new[] { mouse }));
+            Assert.False(RawSideButtonMonitor.IsMouseKeyboardCollection(appleKeyboard, new[] { appleMouse }));
+        }
+
+        [Fact]
+        public void Settings_AcceptOnlyValidSideButtonTriggers()
+        {
+            var setting = new AppSetting();
+            Assert.Equal("", setting.SideButton1Trigger);
+            Assert.Equal("", setting.SideButton2Trigger);
+            SettingsStore.Validate(setting);
+
+            setting.SideButton1Trigger = "12+25";
+            SettingsStore.Validate(setting);
+
+            setting.SideButton2Trigger = "not-a-trigger";
+            Assert.Throws<System.IO.InvalidDataException>(() => SettingsStore.Validate(setting));
+        }
+
+        [Fact]
+        public void Settings_ValidateAndRoundTripSideButtonRulesAndNativeSwap()
+        {
+            var directory = TestPaths.TempDirectory(nameof(Settings_ValidateAndRoundTripSideButtonRulesAndNativeSwap));
+            try
+            {
+                var path = System.IO.Path.Combine(directory, "setting.json");
+                var setting = new AppSetting
+                {
+                    SideButtonSwapNative = true,
+                    SideButtonSwapOrder = true,
+                    SideButtonRules = new System.Collections.Generic.List<SideButtonRule>
+                    {
+                        new SideButtonRule { Side = 2, Process = "game.exe", Trigger = "11+4B" }
+                    }
+                };
+
+                SettingsStore.SaveToPath(setting, path);
+                var loaded = SettingsStore.LoadFromPath(path, null, out var notice);
+
+                Assert.Null(notice);
+                Assert.True(loaded.SideButtonSwapNative);
+                Assert.True(loaded.SideButtonSwapOrder);
+                Assert.Single(loaded.SideButtonRules);
+                Assert.Equal(2, loaded.SideButtonRules[0].Side);
+                Assert.Equal("game.exe", loaded.SideButtonRules[0].Process);
+                Assert.Equal("11+4B", loaded.SideButtonRules[0].Trigger);
+
+                setting.SideButton1Trigger = "X2";
+                SettingsStore.SaveToPath(setting, path);
+                loaded = SettingsStore.LoadFromPath(path, null, out notice);
+                Assert.Equal("X2", loaded.SideButton1Trigger);
+                Assert.True(loaded.SideButtonSwapNative);
+
+                setting.SideButtonRules[0].Side = 3;
+                Assert.Throws<System.IO.InvalidDataException>(() => SettingsStore.Validate(setting));
+                setting.SideButtonRules[0].Side = 1;
+                setting.SideButtonRules[0].Process = @"..\bad.exe";
+                Assert.Throws<System.IO.InvalidDataException>(() => SettingsStore.Validate(setting));
+                setting.SideButtonRules[0].Process = "game.exe";
+                setting.SideButtonRules[0].Trigger = "not-a-trigger";
+                Assert.Throws<System.IO.InvalidDataException>(() => SettingsStore.Validate(setting));
+            }
+            finally
+            {
+                System.IO.Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+}

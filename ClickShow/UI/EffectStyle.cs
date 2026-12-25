@@ -16,6 +16,7 @@ namespace ClickShow
         public double Duration { get; }
         public bool Hold { get; }
         public bool Breathing { get; }
+        public bool Inertia { get; }
         public bool SuppressText { get; }
         public float[] Easing { get; }
         public double Peak { get; }
@@ -61,6 +62,7 @@ namespace ClickShow
             Duration = source.RippleDurationMs / 1000.0;
             Hold = source.EnableHoldFeedback;
             Breathing = source.EnableHoldBreathing;
+            Inertia = source.EnableHoldInertia;
             SuppressText = source.SuppressHoldOnTextSelection;
             Easing = RippleEasingFactory.Sample(RippleEasingFactory.Create(source.RippleEasing));
             Peak = Easing.Max();

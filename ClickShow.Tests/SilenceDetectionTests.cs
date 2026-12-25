@@ -47,5 +47,23 @@ namespace ClickShow.Tests
             Assert.False(SilenceChecker.IsBorderlessFullscreenCandidate(
                 coversMonitor: false, zoomed: false, unchecked((int)0x96000000)));
         }
+
+        [Fact]
+        public void Whitelist_OverridesFullscreenAndProgramSilence()
+        {
+            var silent = new System.Collections.Generic.HashSet<string>(
+                new[] { "game.exe" }, System.StringComparer.OrdinalIgnoreCase);
+            var whitelist = new System.Collections.Generic.HashSet<string>(
+                new[] { "game.exe" }, System.StringComparer.OrdinalIgnoreCase);
+
+            Assert.True(SilenceChecker.ShouldSuppress(
+                false, "game", "game.exe", false, true, false, true, true, silent));
+            Assert.False(SilenceChecker.ShouldSuppress(
+                false, "game", "game.exe", false, true, false, true, true, silent, whitelist));
+            Assert.True(SilenceChecker.ShouldSuppress(
+                true, "game", "game.exe", false, true, false, true, true, silent, whitelist));
+            Assert.False(SilenceChecker.ShouldSuppress(
+                false, "browser", "browser.exe", false, false, false, true, true, silent, whitelist));
+        }
     }
 }

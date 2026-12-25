@@ -12,12 +12,15 @@ namespace ClickShow
 {
     public partial class MainWindow
     {
-        private bool AddProcess(string name)
+        private bool AddProcess(string name, bool whitelist = false)
         {
+            var processes = whitelist ? Setting.SilentWhitelist : Setting.SilentProcesses;
+            var view = whitelist ? WhitelistList : ProcessList;
+            var message = whitelist ? WhitelistMessage : ProcessMessage;
             name = (name ?? "").Trim().ToLowerInvariant();
             if (name.Length == 0)
             {
-                ShowProcessMessage(L("processEmptyInput"));
+                ShowProcessMessage(message, L("processEmptyInput"));
                 return false;
             }
             if (!name.EndsWith(".exe"))
@@ -27,42 +30,58 @@ namespace ClickShow
             if (name.Length > 255 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
                 || string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)))
             {
-                ShowProcessMessage(L("processInvalid"));
+                ShowProcessMessage(message, L("processInvalid"));
                 return false;
             }
-            if (Setting.SilentProcesses.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
+            if (processes.Exists(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)))
             {
-                ShowProcessMessage(L("processDuplicate"));
+                ShowProcessMessage(message, L("processDuplicate"));
                 return false;
             }
-            Setting.SilentProcesses.Add(name);
+            processes.Add(name);
             if (!_runtime.SaveSettings())
             {
-                Setting.SilentProcesses.Remove(name);
+                processes.Remove(name);
                 return false;
             }
             _runtime.ApplySettings();
-            ProcessList.Add(new ProcessEntry(name, ProcessIconResolver.Resolve(name)));
-            if (ProcessMessage != null)
+            view.Add(new ProcessEntry(name, ProcessIconResolver.Resolve(name)));
+            if (message != null)
             {
-                ProcessMessage.Visibility = Visibility.Collapsed;
+                message.Visibility = Visibility.Collapsed;
             }
             return true;
         }
 
         private void AddProcess_Click(object sender, RoutedEventArgs e)
         {
-            if (AddProcess(AddProcessBox.Text))
+            if (AddProcess(AddProcessBox.Text, false))
             {
                 AddProcessBox.Text = "";
             }
         }
 
+        private void AddWhitelist_Click(object sender, RoutedEventArgs e)
+        {
+            if (AddProcess(AddWhitelistBox.Text, true))
+            {
+                AddWhitelistBox.Text = "";
+            }
+        }
+
         private void AddProcessBox_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && AddProcess(AddProcessBox.Text))
+            if (e.Key == Key.Enter && AddProcess(AddProcessBox.Text, false))
             {
                 AddProcessBox.Text = "";
+            }
+        }
+
+        private void AddWhitelistBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && AddProcess(AddWhitelistBox.Text, true))
+            {
+                AddWhitelistBox.Text = "";
             }
         }
 
@@ -74,16 +93,34 @@ namespace ClickShow
             }
         }
 
-        private void ShowProcessMessage(string message)
+        private void AddWhitelistBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (ProcessMessage != null)
+            if (WhitelistMessage != null)
             {
-                ProcessMessage.Text = message;
-                ProcessMessage.Visibility = Visibility.Visible;
+                WhitelistMessage.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private static void ShowProcessMessage(TextBlock target, string message)
+        {
+            if (target != null)
+            {
+                target.Text = message;
+                target.Visibility = Visibility.Visible;
             }
         }
 
         private void BrowseProcess_Click(object sender, RoutedEventArgs e)
+        {
+            BrowseProcess(false);
+        }
+
+        private void BrowseWhitelist_Click(object sender, RoutedEventArgs e)
+        {
+            BrowseProcess(true);
+        }
+
+        private void BrowseProcess(bool whitelist)
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
@@ -93,11 +130,21 @@ namespace ClickShow
             {
                 var name = Path.GetFileName(dlg.FileName);
                 ProcessIconResolver.RememberPath(name, dlg.FileName);
-                AddProcess(name);
+                AddProcess(name, whitelist);
             }
         }
 
         private void CaptureForeground_Click(object sender, RoutedEventArgs e)
+        {
+            BeginCapture(false);
+        }
+
+        private void CaptureWhitelist_Click(object sender, RoutedEventArgs e)
+        {
+            BeginCapture(true);
+        }
+
+        private void BeginCapture(bool whitelist)
         {
             if (_runtime.CaptureArmed)
             {
@@ -105,18 +152,41 @@ namespace ClickShow
                 return;
             }
 
+            _captureWhitelist = whitelist;
             _runtime.CaptureArmed = true;
-            CaptureHint.Visibility = Visibility.Visible;
-            CaptureButton.SetResourceReference(ContentProperty, "captureCancel");
-            CaptureButton.SetResourceReference(Control.BackgroundProperty, "AccentSoft");
-            CaptureButton.SetResourceReference(Control.BorderBrushProperty, "Accent");
-            CaptureButton.SetResourceReference(Control.ForegroundProperty, "Accent");
-            CaptureButton.FontWeight = FontWeights.SemiBold;
+            var hint = whitelist ? WhitelistCaptureHint : CaptureHint;
+            var button = whitelist ? WhitelistCaptureButton : CaptureButton;
+            if (hint != null) hint.Visibility = Visibility.Visible;
+            SetCaptureButtonState(button, true);
 
             _captureOverlay = new CaptureOverlay();
             _captureOverlay.Captured += OnCaptureOverlayCaptured;
             _captureOverlay.Cancelled += DisarmCapture;
             _captureOverlay.Show();
+        }
+
+        private static void SetCaptureButtonState(Button button, bool capturing)
+        {
+            if (button == null)
+            {
+                return;
+            }
+            if (capturing)
+            {
+                button.SetResourceReference(ContentProperty, "captureCancel");
+                button.SetResourceReference(Control.BackgroundProperty, "AccentSoft");
+                button.SetResourceReference(Control.BorderBrushProperty, "Accent");
+                button.SetResourceReference(Control.ForegroundProperty, "Accent");
+                button.FontWeight = FontWeights.SemiBold;
+            }
+            else
+            {
+                button.SetResourceReference(ContentProperty, "captureStart");
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                button.ClearValue(Control.ForegroundProperty);
+                button.ClearValue(Control.FontWeightProperty);
+            }
         }
 
         private void DisarmCapture()
@@ -127,16 +197,16 @@ namespace ClickShow
                 _captureOverlay.Close();
                 _captureOverlay = null;
             }
-            CaptureHint.Visibility = Visibility.Collapsed;
-            CaptureButton.SetResourceReference(ContentProperty, "captureStart");
-            CaptureButton.ClearValue(Control.BackgroundProperty);
-            CaptureButton.ClearValue(Control.BorderBrushProperty);
-            CaptureButton.ClearValue(Control.ForegroundProperty);
-            CaptureButton.ClearValue(Control.FontWeightProperty);
+            if (CaptureHint != null) CaptureHint.Visibility = Visibility.Collapsed;
+            if (WhitelistCaptureHint != null) WhitelistCaptureHint.Visibility = Visibility.Collapsed;
+            SetCaptureButtonState(CaptureButton, false);
+            SetCaptureButtonState(WhitelistCaptureButton, false);
+            _captureWhitelist = false;
         }
 
         private void OnCaptureOverlayCaptured(System.Windows.Point screenPoint)
         {
+            var whitelist = _captureWhitelist;
             if (_captureOverlay != null)
             {
                 _captureOverlay.Close();
@@ -149,7 +219,7 @@ namespace ClickShow
                 _runtime.ShowBalloon(L("captureNone"), BalloonIcon.Info);
                 return;
             }
-            AddProcess(exe);
+            AddProcess(exe, whitelist);
         }
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -165,16 +235,20 @@ namespace ClickShow
         {
             if ((sender as FrameworkElement)?.DataContext is ProcessEntry entry)
             {
-                var index = Setting.SilentProcesses.IndexOf(entry.Name);
+                var whitelist = sender is FrameworkElement element
+                    && string.Equals(element.Tag as string, "Whitelist", StringComparison.OrdinalIgnoreCase);
+                var processes = whitelist ? Setting.SilentWhitelist : Setting.SilentProcesses;
+                var view = whitelist ? WhitelistList : ProcessList;
+                var index = processes.IndexOf(entry.Name);
                 if (index < 0) return;
-                Setting.SilentProcesses.RemoveAt(index);
+                processes.RemoveAt(index);
                 if (!_runtime.SaveSettings())
                 {
-                    Setting.SilentProcesses.Insert(index, entry.Name);
+                    processes.Insert(index, entry.Name);
                     return;
                 }
                 _runtime.ApplySettings();
-                ProcessList.Remove(entry);
+                view.Remove(entry);
             }
         }
 

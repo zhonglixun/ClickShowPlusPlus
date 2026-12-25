@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -33,10 +35,49 @@ namespace ClickShow
             public string Text { get; init; }
         }
 
+        public sealed class WhatsNewEventArgs : EventArgs
+        {
+            public WhatsNewEventArgs(Version version, string releasePage, UpdateHighlights highlights)
+            {
+                Version = version;
+                ReleasePage = releasePage;
+                Highlights = highlights;
+            }
+
+            public Version Version { get; }
+            public string ReleasePage { get; }
+            public UpdateHighlights Highlights { get; }
+        }
+
+        public sealed class SideButtonCapturedEventArgs : EventArgs
+        {
+            public SideButtonCapturedEventArgs(int index, string trigger)
+            {
+                Index = index;
+                Trigger = trigger;
+            }
+
+            public int Index { get; }
+            public string Trigger { get; }
+        }
+
+        public sealed class UnknownSideButtonChord
+        {
+            public UnknownSideButtonChord(string trigger, string process)
+            {
+                Trigger = trigger;
+                Process = process;
+            }
+
+            public string Trigger { get; }
+            public string Process { get; }
+        }
+
 
         private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
         private EffectRenderer _effects;
         private MessageThread _input;
+        private MouseHook.RawSideButtonMonitor _rawSideButtons;
         private volatile bool _menuOpen, _captureArmed;
         private bool _dirty;
         private readonly DispatcherTimer _saveDelay = new(DispatcherPriority.Background)
@@ -60,7 +101,12 @@ namespace ClickShow
         private MenuItem _updateMenuItem;
         private Separator _updateMenuSeparator;
         private bool _trayPauseRipples;
-        private bool _balloonOpensUpdateSettings;
+        private Action _balloonClickAction;
+        private readonly int[] _sideButtonDownSource = new int[2];
+        private readonly object _sideButtonGate = new object();
+        private UnknownSideButtonChord _pendingUnknownChord;
+        private readonly HashSet<string> _ignoredUnknownChords = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _notifiedUnknownChords = new(StringComparer.OrdinalIgnoreCase);
         private const int MaxNotifyIconTextLength = 127;
         private const string UpdateManifestUrl =
             "https://raw.githubusercontent.com/zhonglixun/ClickShowPlusPlus/main/docs/latest.json";
@@ -71,6 +117,8 @@ namespace ClickShow
         private readonly SemaphoreSlim _updateCheckGate = new SemaphoreSlim(1, 1);
         private CancellationTokenSource _updateDownloadCancellation;
         private UpdatePackageInfo _update;
+        private UpdateNoticeState _updateNotice;
+        private bool _updateNoticeRegistered;
         private readonly RegistryKey _runKey = Registry.CurrentUser.OpenSubKey(
             "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
             true);
@@ -108,6 +156,20 @@ namespace ClickShow
         }
 
         public bool HookStarted => _mouseHook?.IsStarted == true;
+
+        public event EventHandler<SideButtonCapturedEventArgs> SideButtonCaptured;
+        public event EventHandler UnknownSideButtonChordChanged;
+
+        public UnknownSideButtonChord PendingUnknownChord
+        {
+            get
+            {
+                lock (_sideButtonGate)
+                {
+                    return _pendingUnknownChord;
+                }
+            }
+        }
 
         public TaskbarIcon TaskbarIcon => _taskbarIcon;
 
@@ -148,6 +210,8 @@ namespace ClickShow
 
         public event EventHandler UpdateAvailabilityChanged;
 
+        public event EventHandler<WhatsNewEventArgs> WhatsNewAvailable;
+
 
         public AppSetting LoadSetting(out string notice)
         {
@@ -174,6 +238,12 @@ namespace ClickShow
             UnhookSettingEvents(_setting);
             _setting = next;
             HookSettingEvents(next);
+            lock (_sideButtonGate)
+            {
+                _pendingUnknownChord = null;
+                _ignoredUnknownChords.Clear();
+                _notifiedUnknownChords.Clear();
+            }
             SettingReplaced?.Invoke(this, next);
         }
 
@@ -205,8 +275,17 @@ namespace ClickShow
             {
                 LoadSetting(out startupNotice);
             }
+            RegisterRunningVersion();
             LoadAutoStartStatus();
             _effects = new EffectRenderer();
+            _effects.MotionTrackingChanged += wants =>
+            {
+                if (_disposed) return;
+                _input?.Post(() =>
+                {
+                    if (_mouseHook != null) _mouseHook.TrackMouseMove = wants;
+                });
+            };
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.DisplaySettingsChanging += OnDisplayChanging;
@@ -220,7 +299,21 @@ namespace ClickShow
             _input = new MessageThread("ClickShow input");
             _input.Invoke(() =>
             {
+                _rawSideButtons = new MouseHook.RawSideButtonMonitor();
+                _rawSideButtons.ButtonEvent += RawSideButtonMonitor_ButtonEvent;
+                _rawSideButtons.Captured += RawSideButtonMonitor_Captured;
+                _rawSideButtons.UnknownChord += RawSideButtonMonitor_UnknownChord;
+                _rawSideButtons.Configure(
+                    _setting?.SideButton1Trigger,
+                    _setting?.SideButton2Trigger,
+                    ContextRulesSnapshot(),
+                    _setting?.SideButtonSwapNative == true,
+                    _setting?.SideButtonSwapOrder == true);
+                _effects?.SetButtonDownProvider(button =>
+                    (_rawSideButtons?.IsDown(button) ?? false) || CursorHelper.IsMouseButtonDown(button));
+
                 _mouseHook = new MouseHook.MouseHook();
+                _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
                 _mouseHook.MouseDown += MouseHookOnMouseDown;
                 _mouseHook.MouseMove += MouseHookOnMouseMove;
                 _mouseHook.MouseUp += MouseHookOnMouseUp;
@@ -249,6 +342,20 @@ namespace ClickShow
             try
             {
                 _effects?.Configure(_setting, TrayPauseRipples);
+                if (_input != null && !_disposed)
+                {
+                    var trigger1 = _setting.SideButton1Trigger;
+                    var trigger2 = _setting.SideButton2Trigger;
+                    var rules = ContextRulesSnapshot();
+                    var swapNative = _setting.SideButtonSwapNative;
+                    var swapOrder = _setting.SideButtonSwapOrder;
+                    _input.Invoke(() =>
+                    {
+                        _rawSideButtons?.Configure(trigger1, trigger2, rules, swapNative, swapOrder);
+                        if (_mouseHook != null)
+                            _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
+                    });
+                }
                 RefreshTrayTooltip();
                 SettingsChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -257,6 +364,20 @@ namespace ClickShow
                 AppLog.Error("Failed to apply effect settings.", ex);
                 ShowBalloon(ex.Message, BalloonIcon.Error);
             }
+        }
+
+        private List<(int Side, string Process, string Trigger)> ContextRulesSnapshot()
+        {
+            var result = new List<(int Side, string Process, string Trigger)>();
+            if (_setting?.SideButtonRules == null)
+            {
+                return result;
+            }
+            foreach (var rule in _setting.SideButtonRules)
+            {
+                if (rule != null) result.Add((rule.Side, rule.Process ?? "", rule.Trigger ?? ""));
+            }
+            return result;
         }
 
         // Shell transitions can interrupt the input stream without a final mouse event.
@@ -285,7 +406,12 @@ namespace ClickShow
             _saveDelay.Stop();
             if (_input != null)
             {
-                _input.Invoke(() => _mouseHook?.Stop());
+                _input.Invoke(() =>
+                {
+                    _rawSideButtons?.Dispose();
+                    _rawSideButtons = null;
+                    _mouseHook?.Stop();
+                });
                 _input.Dispose();
                 _mouseHook = null;
             }
@@ -297,12 +423,13 @@ namespace ClickShow
             UnhookSettingEvents(_setting);
         }
 
-        public void ShowBalloon(string message, BalloonIcon icon = BalloonIcon.Info)
+        public void ShowBalloon(string message, BalloonIcon icon = BalloonIcon.Info, Action onClick = null)
         {
             if (_taskbarIcon == null || string.IsNullOrWhiteSpace(message))
             {
                 return;
             }
+            _balloonClickAction = onClick;
             _taskbarIcon.ShowBalloonTip("ClickShow", message, icon);
         }
 
@@ -406,13 +533,10 @@ namespace ClickShow
                     () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty));
             _taskbarIcon.TrayBalloonTipClicked += (_, _) =>
             {
-                if (!_balloonOpensUpdateSettings)
-                {
-                    return;
-                }
-                _balloonOpensUpdateSettings = false;
-                System.Windows.Application.Current.Dispatcher.InvokeAsync(
-                    () => ShowUpdateSettingsRequested?.Invoke(this, EventArgs.Empty));
+                var action = _balloonClickAction;
+                _balloonClickAction = null;
+                if (action == null) return;
+                System.Windows.Application.Current.Dispatcher.InvokeAsync(action);
             };
             RefreshTrayTooltip();
             _ = CheckUpdateAvailabilityLaterAsync();
@@ -478,6 +602,64 @@ namespace ClickShow
             return System.Windows.Application.Current?.TryFindResource(key) as string ?? key;
         }
 
+        private static Version CurrentVersion() =>
+            System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+
+        private void RegisterRunningVersion()
+        {
+            if (_updateNoticeRegistered)
+            {
+                return;
+            }
+
+            _updateNotice = UpdateNoticeStore.Load();
+            UpdateNoticePolicy.RegisterRun(_updateNotice, CurrentVersion());
+            _updateNoticeRegistered = true;
+            SaveUpdateNoticeState();
+        }
+
+        private void SaveUpdateNoticeState()
+        {
+            try
+            {
+                UpdateNoticeStore.Save(_updateNotice);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Failed to save update notice state.", ex);
+            }
+        }
+
+        private void OfferWhatsNew(UpdatePackageInfo package, Version current)
+        {
+            if (_disposed || package?.WhatsNew?.HasAny != true
+                || !UpdateNoticePolicy.IsSameVersion(package.Version, current))
+            {
+                return;
+            }
+
+            RegisterRunningVersion();
+            if (!UpdateNoticePolicy.ShouldShow(_updateNotice, current, package.WhatsNew.HasAny))
+            {
+                return;
+            }
+
+            WhatsNewAvailable?.Invoke(
+                this,
+                new WhatsNewEventArgs(current, package.ReleasePage, package.WhatsNew));
+        }
+
+        public void MarkWhatsNewShown(Version version)
+        {
+            if (version == null)
+            {
+                return;
+            }
+            RegisterRunningVersion();
+            UpdateNoticePolicy.MarkShown(_updateNotice, version);
+            SaveUpdateNoticeState();
+        }
+
         private async Task CheckUpdateAvailabilityLaterAsync()
         {
             try
@@ -509,7 +691,7 @@ namespace ClickShow
                 var json = await response.Content.ReadAsStringAsync(timeout.Token);
                 var isLite = UpdateManifest.IsLiteBuild();
                 var package = UpdateManifest.Parse(json, isLite);
-                var current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+                var current = CurrentVersion();
                 AppLog.Info(
                     $"Update check completed: current={current}, latest={package.Version}, "
                     + $"lite={isLite}, asset={package.AssetName ?? "none"}.");
@@ -523,9 +705,12 @@ namespace ClickShow
                 {
                     Setting.LastNotifiedVersion = package.Tag;
                     SaveSettings();
-                    _balloonOpensUpdateSettings = true;
-                    ShowBalloon(string.Format(L("updateFound"), package.Tag) + " · " + L("trayOpenSettings"));
+                    ShowBalloon(
+                        string.Format(L("updateFound"), package.Tag) + " · " + L("trayOpenSettings"),
+                        BalloonIcon.Info,
+                        () => ShowUpdateSettingsRequested?.Invoke(this, EventArgs.Empty));
                 }
+                OfferWhatsNew(package, current);
                 UpdateAvailabilityChanged?.Invoke(this, EventArgs.Empty);
             }
             finally
@@ -771,6 +956,17 @@ namespace ClickShow
                 });
                 return;
             }
+            if (e.Button is MouseButtons.XButton1 or MouseButtons.XButton2)
+            {
+                if (_rawSideButtons?.IsCapturing == true)
+                {
+                    _rawSideButtons.CaptureNative(e.Button);
+                    return;
+                }
+                var mapped = _rawSideButtons?.MapNativeButton(e.Button) ?? e.Button;
+                ApplySideButtonEvent(mapped, e.Location, true, 3);
+                return;
+            }
             if (!CaptureArmed) _effects.Button(e.Button, e.Location, true);
         }
 
@@ -781,7 +977,147 @@ namespace ClickShow
 
         private void MouseHookOnMouseUp(object sender, MouseEventArgs e)
         {
+            if (e.Button is MouseButtons.XButton1 or MouseButtons.XButton2)
+            {
+                var mapped = _rawSideButtons?.MapNativeButton(e.Button) ?? e.Button;
+                ApplySideButtonEvent(mapped, e.Location, false, 3);
+                return;
+            }
             if (!_menuOpen && !CaptureArmed) _effects.Button(e.Button, e.Location, false);
+        }
+
+        private void ApplySideButtonEvent(MouseButtons button, Point point, bool down, int source)
+        {
+            if (button is not (MouseButtons.XButton1 or MouseButtons.XButton2))
+            {
+                return;
+            }
+            var index = button == MouseButtons.XButton1 ? 0 : 1;
+            if (down)
+            {
+                if (_menuOpen)
+                {
+                    _ui.InvokeAsync(() =>
+                    {
+                        if (_menuOpen && !IsPointInsideTrayMenu(point)) _trayMenu.IsOpen = false;
+                    });
+                    return;
+                }
+                if (CaptureArmed || _sideButtonDownSource[index] != 0)
+                {
+                    return;
+                }
+                _sideButtonDownSource[index] = source;
+                _effects?.Button(button, point, true);
+            }
+            else
+            {
+                if (_sideButtonDownSource[index] != source)
+                {
+                    return;
+                }
+                _sideButtonDownSource[index] = 0;
+                _effects?.Button(button, point, false);
+            }
+        }
+
+        public void BeginSideButtonCapture(int index)
+        {
+            if (_disposed) return;
+            _input?.Invoke(() => _rawSideButtons?.BeginCapture(index));
+        }
+
+        public void CancelSideButtonCapture()
+        {
+            if (_disposed) return;
+            _input?.Invoke(() => _rawSideButtons?.CancelCapture());
+        }
+
+        private void RawSideButtonMonitor_ButtonEvent(MouseButtons button, bool down, int x, int y)
+        {
+            ApplySideButtonEvent(button, new Point(x, y), down, 1);
+        }
+
+        private void RawSideButtonMonitor_Captured(int index, string trigger)
+        {
+            SideButtonCaptured?.Invoke(this, new SideButtonCapturedEventArgs(index, trigger));
+        }
+
+        private void RawSideButtonMonitor_UnknownChord(string spec, string process)
+        {
+            if (string.IsNullOrEmpty(spec) || string.IsNullOrEmpty(process))
+            {
+                return;
+            }
+            var key = process + "|" + spec;
+            lock (_sideButtonGate)
+            {
+                if (_ignoredUnknownChords.Contains(key))
+                {
+                    return;
+                }
+                _pendingUnknownChord = new UnknownSideButtonChord(spec, process);
+            }
+            _ui.InvokeAsync(() =>
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+                UnknownSideButtonChordChanged?.Invoke(this, EventArgs.Empty);
+                if (_notifiedUnknownChords.Add(key))
+                {
+                    var display = MouseHook.SideButtonTrigger.FormatDisplay(spec);
+                    var message = string.Format(L("sideButtonUnknownBalloon"), display, process);
+                    ShowBalloon(message, BalloonIcon.Info,
+                        () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty));
+                }
+            });
+        }
+
+        public void BindPendingUnknownChord(int side)
+        {
+            UnknownSideButtonChord pending;
+            lock (_sideButtonGate)
+            {
+                pending = _pendingUnknownChord;
+            }
+            if (pending == null || _setting == null || side is not (1 or 2))
+            {
+                return;
+            }
+            var rules = (_setting.SideButtonRules ?? new List<SideButtonRule>())
+                .Where(rule => rule != null
+                    && !((rule.Side == side
+                            || string.Equals(rule.Trigger, pending.Trigger, StringComparison.OrdinalIgnoreCase))
+                        && string.Equals(rule.Process, pending.Process, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            rules.Add(new SideButtonRule
+            {
+                Side = side,
+                Process = pending.Process,
+                Trigger = pending.Trigger
+            });
+            _setting.SideButtonRules = rules;
+            lock (_sideButtonGate)
+            {
+                _pendingUnknownChord = null;
+            }
+            UnknownSideButtonChordChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void IgnorePendingUnknownChord()
+        {
+            lock (_sideButtonGate)
+            {
+                if (_pendingUnknownChord != null)
+                {
+                    _ignoredUnknownChords.Add(
+                        _pendingUnknownChord.Process + "|" + _pendingUnknownChord.Trigger);
+                }
+                _pendingUnknownChord = null;
+            }
+            UnknownSideButtonChordChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void MouseHookOnMouseWheel(object sender, MouseEventArgs e) => Scroll(e, true);

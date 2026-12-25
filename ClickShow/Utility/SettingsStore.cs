@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using ClickShow.MouseHook;
 using ClickShow.Settings;
 
 namespace ClickShow.Utility
@@ -143,6 +144,18 @@ namespace ClickShow.Utility
             Require(AccentPalette.IsKnown(setting.AccentColor), nameof(setting.AccentColor));
             ValidateColor(setting.CustomAccentColor, nameof(setting.CustomAccentColor));
             Require(setting.FrameRate is 0 or (>= 30 and <= 120), nameof(setting.FrameRate));
+            Require(SideButtonTrigger.IsValidStored(setting.SideButton1Trigger), nameof(setting.SideButton1Trigger));
+            Require(SideButtonTrigger.IsValidStored(setting.SideButton2Trigger), nameof(setting.SideButton2Trigger));
+            Require(setting.SideButtonRules != null && setting.SideButtonRules.Count <= 64,
+                nameof(setting.SideButtonRules));
+            foreach (var rule in setting.SideButtonRules)
+            {
+                Require(rule != null && rule.Side is 1 or 2, nameof(setting.SideButtonRules));
+                Require(rule.Process is { Length: > 0 and <= 255 }
+                    && rule.Process.IndexOfAny(InvalidFileNameChars) < 0,
+                    nameof(setting.SideButtonRules));
+                Require(SideButtonTrigger.TryParse(rule.Trigger, out _), nameof(setting.SideButtonRules));
+            }
             // 未保存过窗口大小时为 0。允许多屏和高分屏，不把当前屏幕大小当成配置上限。
             Require(setting.WindowWidth is >= 0 and <= 65535, nameof(setting.WindowWidth));
             Require(setting.WindowHeight is >= 0 and <= 65535, nameof(setting.WindowHeight));
@@ -157,6 +170,16 @@ namespace ClickShow.Utility
                     && !name.EndsWith('.')
                     && !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)),
                     $"SilentProcesses[{i}]");
+            }
+            Require(setting.SilentWhitelist != null, nameof(setting.SilentWhitelist));
+            for (var i = 0; i < setting.SilentWhitelist.Count; i++)
+            {
+                var name = setting.SilentWhitelist[i];
+                Require(name is { Length: > 0 and <= 255 }
+                    && name.IndexOfAny(InvalidFileNameChars) < 0
+                    && !name.EndsWith('.')
+                    && !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)),
+                    $"SilentWhitelist[{i}]");
             }
 
             ValidateAppearance(setting.Light, nameof(setting.Light));

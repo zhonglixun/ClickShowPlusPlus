@@ -136,15 +136,44 @@ namespace ClickShow.Utility
         }
 
         internal static bool ShouldSuppress(IntPtr hwnd, bool fullscreen, bool borderlessFullscreen,
-            HashSet<string> silentApps)
+            HashSet<string> silentApps, HashSet<string> whitelist = null)
         {
             if (hwnd == IntPtr.Zero) return false;
             var snapshot = GetForegroundSnapshot(hwnd);
-            return snapshot.ProcessId == OwnProcessId
-                || (snapshot.ProcessName != null &&
-                    (silentApps.Contains(snapshot.ProcessName) || silentApps.Contains(snapshot.ExecutableName)))
-                || (!snapshot.IsDesktop && ((fullscreen && snapshot.IsFullscreen)
-                    || (borderlessFullscreen && snapshot.IsBorderlessFullscreen)));
+            return ShouldSuppress(
+                snapshot.ProcessId == OwnProcessId,
+                snapshot.ProcessName,
+                snapshot.ExecutableName,
+                snapshot.IsDesktop,
+                snapshot.IsFullscreen,
+                snapshot.IsBorderlessFullscreen,
+                fullscreen,
+                borderlessFullscreen,
+                silentApps,
+                whitelist);
+        }
+
+        internal static bool ShouldSuppress(
+            bool ownProcess,
+            string processName,
+            string executableName,
+            bool isDesktop,
+            bool isFullscreen,
+            bool isBorderlessFullscreen,
+            bool fullscreen,
+            bool borderlessFullscreen,
+            HashSet<string> silentApps,
+            HashSet<string> whitelist = null)
+        {
+            if (ownProcess) return true;
+            var whitelisted = whitelist != null
+                && (processName != null && whitelist.Contains(processName)
+                    || executableName != null && whitelist.Contains(executableName));
+            if (whitelisted) return false;
+            return (processName != null && silentApps != null
+                    && (silentApps.Contains(processName) || silentApps.Contains(executableName)))
+                || (!isDesktop && ((fullscreen && isFullscreen)
+                    || (borderlessFullscreen && isBorderlessFullscreen)));
         }
 
         internal static bool CoversMonitor(

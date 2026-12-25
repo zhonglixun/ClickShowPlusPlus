@@ -11,6 +11,10 @@ namespace ClickShow
         internal const double ClickStrokeDip = 3.0;
         internal const double HoldStartScale = 0.55;
         internal const double HoldStrokeDip = 3.4;
+        internal const double HoldSettleSeconds = 0.15;
+        private const float InertiaAttackTau = .016f;
+        private const float InertiaReleaseTau = .045f;
+        private const float InertiaAngleTau = .016f;
         // The outer halo makes the same nominal diameter read wider in Glow.
         // Keep the hold ring unchanged and trim only the click's final footprint.
         internal const double GlowClickEndScale = 0.85;
@@ -19,6 +23,7 @@ namespace ClickShow
         private const double BreathingScaleHigh = 1.025;
         private const double BreathingOpacityLow = 0.68;
         private const double BreathingOpacityHigh = 0.88;
+        private const double MoveModeRenderInterval = 1.0 / 60.0;
         internal readonly record struct Pose(double Scale, double Alpha, double Stroke);
         private readonly NativeLayeredWindow _window = new();
         private readonly Pen _pen = new(Color.Transparent);
@@ -28,7 +33,9 @@ namespace ClickShow
         private Pose _from;
         private enum Phase { Press, Hold, Expand }
         private Phase _phase;
-        private bool _breathing, _settling;
+        private bool _breathing, _inertia, _settling;
+        private bool _windowMoveMode;
+        private double _lastMoveRender = double.NegativeInfinity;
         private GlowContour _glow;
         private double _lastMotion, _contactStart;
         private float _angle, _stretch, _handoff;
@@ -45,8 +52,8 @@ namespace ClickShow
         public bool IsPreview => _clip.HasValue;
         public bool IsIdle { get; private set; } = true;
         public double LastUse { get; private set; }
-        public bool NeedsFrame => !IsIdle && (_phase == Phase.Expand || _settling ||
-            (_phase == Phase.Hold && (_breathing || _stretch > 0 || _handoff != 0)));
+        public bool NeedsFrame => !IsIdle && (_phase == Phase.Expand || _settling
+            || (_phase == Phase.Hold && (_breathing || _stretch > 0 || _handoff != 0)));
         public bool IsPress => _phase == Phase.Press;
 
         public void Begin(Point center, double dpi, EffectStyle style, int argb,
@@ -66,6 +73,9 @@ namespace ClickShow
             _handoff = style.Glow && float.IsFinite(handoff) ? handoff : 0;
             _settling = pressed;
             _breathing = style.Breathing;
+            _inertia = style.Inertia;
+            _windowMoveMode = false;
+            _lastMoveRender = double.NegativeInfinity;
             _endScale = ClickEndScale(_glow != null);
             _start = now;
             _duration = style.Duration * (secondary ? 0.75 : 1);
@@ -103,9 +113,10 @@ namespace ClickShow
         {
             var elapsed = Math.Max(0, now - _start);
             if (IsPress) return PressPose(elapsed);
-            var target = HoldPose(elapsed, _breathing);
+            var breathElapsed = _settling ? 0 : Math.Max(0, elapsed - HoldSettleSeconds);
+            var target = HoldPose(breathElapsed, _breathing);
             if (!_settling) return target;
-            var f = 1 - Math.Pow(1 - Math.Min(1, elapsed / .13), 3);
+            var f = EvaluateHoldSettle(elapsed);
             return new Pose(_from.Scale + (target.Scale - _from.Scale) * f,
                 _from.Alpha + (target.Alpha - _from.Alpha) * f,
                 _from.Stroke + (target.Stroke - _from.Stroke) * f);
@@ -115,7 +126,10 @@ namespace ClickShow
         {
             if (_glow == null) return default;
             float breath = _phase == Phase.Hold && _breathing
-                ? (float)EvaluateBreathingWave(now - _start) : 0;
+                ? (float)(_settling
+                    ? 0
+                    : EvaluateBreathingWave(Math.Max(0, now - _start - HoldSettleSeconds)))
+                : 0;
             return GlowContour.Light.Contact(_angle, _stretch, breath, _handoff, (float)(now - _contactStart));
         }
 
@@ -126,12 +140,20 @@ namespace ClickShow
             _phase = Phase.Hold;
             _start = now;
             _settling = true;
+            if (_windowMoveMode) _lastMoveRender = double.NegativeInfinity;
+        }
+
+        public void SetWindowMoveMode(bool active)
+        {
+            if (_windowMoveMode == active) return;
+            _windowMoveMode = active;
+            _lastMoveRender = double.NegativeInfinity;
         }
 
         public void MoveHold(Point point, double dpi, double sizeDip, double now)
         {
             if (_phase == Phase.Expand || IsIdle) return;
-            if (_glow != null && _phase == Phase.Hold)
+            if (_glow != null && _phase == Phase.Hold && _inertia)
             {
                 float dt = (float)Math.Clamp(now - _lastMotion, .001, .1);
                 _lastMotion = now;
@@ -142,20 +164,33 @@ namespace ClickShow
                 {
                     float heading = MathF.Atan2(dy, dx);
                     float turn = MathF.IEEERemainder(heading - _angle, MathF.Tau);
-                    _angle = _stretch == 0 ? heading : GlowMaterial.Approach(_angle, _angle + turn, dt, .024f);
+                    _angle = _stretch == 0
+                        ? heading
+                        : GlowMaterial.Approach(_angle, _angle + turn, dt, InertiaAngleTau);
                 }
-                _stretch = GlowMaterial.Approach(_stretch, target, dt, target > _stretch ? .024f : .078f);
+                _stretch = GlowMaterial.Approach(
+                    _stretch, target, dt, target > _stretch ? InertiaAttackTau : InertiaReleaseTau);
                 if (_stretch < .001f) _stretch = 0;
+            }
+            else if (!_inertia)
+            {
+                _stretch = 0;
             }
             if (Math.Abs(_dpi - dpi) > .001 || _size != EvaluatePixelSize(sizeDip, dpi))
             {
                 SetGeometry(point, sizeDip, dpi);
-                if (!NeedsFrame) Render(CurrentHold(now), ContactLight(now));
+                if (_windowMoveMode)
+                    _window.MoveOnly(point.X - _buffer / 2, point.Y - _buffer / 2);
+                else if (!NeedsFrame) Render(CurrentHold(now), ContactLight(now));
             }
             else if (_center != point)
             {
                 _center = point;
-                if (!NeedsFrame)
+                if (_windowMoveMode)
+                {
+                    _window.MoveOnly(point.X - _buffer / 2, point.Y - _buffer / 2);
+                }
+                else if (!NeedsFrame)
                 {
                     if (IsPreview && _glow == null) Render(CurrentHold(now), default);
                     else _window.Present(point.X - _buffer / 2, point.Y - _buffer / 2, _alpha);
@@ -172,15 +207,18 @@ namespace ClickShow
             _phase = Phase.Expand;
             _settling = false;
             Render(_from, _releaseLight);
+            _lastMoveRender = now;
         }
 
         public void Tick(double now)
         {
             if (!NeedsFrame) return;
+            if (_windowMoveMode && now - _lastMoveRender < MoveModeRenderInterval) return;
+            _lastMoveRender = now;
             double elapsed = Math.Max(0, now - _start);
             if (_phase != Phase.Expand)
             {
-                if (elapsed >= .13) _settling = false;
+                if (elapsed >= HoldSettleSeconds) _settling = false;
                 if (now - _contactStart >= .13) _handoff = 0;
                 Render(CurrentHold(now), ContactLight(now));
             }
@@ -216,10 +254,23 @@ namespace ClickShow
                 EvaluateBreathingStrokeDip(HoldStrokeDip, elapsed));
         }
 
+        internal static double EvaluateHoldSettle(double elapsedSeconds)
+        {
+            var t = Math.Clamp(elapsedSeconds / HoldSettleSeconds, 0, 1);
+            // Soft Hermite response: starts with moderate velocity (not a hard
+            // ease-out snap), carries a very small organic overshoot, and lands
+            // with zero slope so the original breathing phase can take over.
+            var smooth = t * t * (3 - 2 * t);
+            var tail = t * (1 - t) * (1 - t);
+            return smooth + 1.5 * tail + 2.6 * t * tail;
+        }
+
         public void Stop(double now)
         {
             if (IsIdle) return;
             IsIdle = true;
+            _windowMoveMode = false;
+            _lastMoveRender = double.NegativeInfinity;
             LastUse = now;
             _window.Hide();
         }

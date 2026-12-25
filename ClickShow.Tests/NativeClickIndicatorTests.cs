@@ -36,6 +36,23 @@ namespace ClickShow.Tests
         }
 
         [Fact]
+        public void HoldSettle_UsesResponsiveSoftSpringAndLandsOnTarget()
+        {
+            Assert.InRange(NativeClickIndicator.HoldSettleSeconds, 0.14, 0.16);
+            Assert.Equal(0.0, NativeClickIndicator.EvaluateHoldSettle(0), 6);
+            Assert.InRange(
+                NativeClickIndicator.EvaluateHoldSettle(NativeClickIndicator.HoldSettleSeconds * 0.25),
+                0.45, 0.47);
+            Assert.InRange(
+                NativeClickIndicator.EvaluateHoldSettle(NativeClickIndicator.HoldSettleSeconds * 0.5),
+                0.84, 0.86);
+            Assert.True(
+                NativeClickIndicator.EvaluateHoldSettle(NativeClickIndicator.HoldSettleSeconds * 0.82) > 1.0);
+            Assert.Equal(1.0, NativeClickIndicator.EvaluateHoldSettle(NativeClickIndicator.HoldSettleSeconds), 6);
+            Assert.Equal(1.0, NativeClickIndicator.EvaluateHoldSettle(1), 6);
+        }
+
+        [Fact]
         public void GlowClickCalibration_LeavesClassicAndHoldFootprintUnchanged()
         {
             Assert.Equal(1.0, NativeClickIndicator.ClickEndScale(glow: false), 6);

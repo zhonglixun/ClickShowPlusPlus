@@ -37,10 +37,10 @@ Das helle und das dunkle Profil wechseln mit dem Windows-Design. In den Einstell
 
 Windows 10 ab Version 1809 oder Windows 11 · x64. **Im Zweifel wähle das Setup.** Die portable Version kannst du nach dem Entpacken direkt starten. Beide Varianten verwenden dieselbe Konfigurationsdatei `%APPDATA%\ClickShow\setting.json`.
 
-| Stabile Version 3.0.1 | Setup | Portabel |
+| Stabile Version 3.1.0 | Setup | Portabel |
 | --- | --- | --- |
-| Vollversion · .NET enthalten | [63,9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1.exe) | [63,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1.zip) |
-| Lite · benötigt [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShow-Setup-3.0.1-lite.exe) | [369 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.0.1/ClickShowPlusPlus-Portable-3.0.1-lite.zip) |
+| Vollversion · .NET enthalten | [63,9 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe) | [63,5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip) |
+| Lite · benötigt [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,3 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe) | [403 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip) |
 
 <details>
 <summary>Aus dem Quellcode kompilieren</summary>

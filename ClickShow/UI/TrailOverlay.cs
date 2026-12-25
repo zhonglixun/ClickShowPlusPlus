@@ -115,10 +115,15 @@ namespace ClickShow
 
         public bool RenderFrame(ReadOnlySpan<TrailSample> samples, Point point, double now,
             double dpi, TrailOptions options, Rectangle? preview, bool holding = false,
-            IntPtr foreground = default)
+            IntPtr foreground = default, bool suppressTextSelection = false)
         {
             if (RestorePending) Hide();
             if (RestorePending) return false;
+            if (suppressTextSelection)
+            {
+                if (_visible || _motion.Active || _cometActive || HasLanding) Clear();
+                return false;
+            }
             if (samples.IsEmpty && !_motion.Active && !_visible) return false;
             if (!options.Enabled)
             {
@@ -202,7 +207,9 @@ namespace ClickShow
                 return _motion.Active;
             }
 
-            var cursor = _cursor.Read(now, preview.HasValue);
+            // A real text-selection drag is suppressed above. Outside that
+            // gesture, crossing an I-beam must leave the ribbon intact.
+            var cursor = _cursor.Read(now, preview.HasValue, allowTextCursor: true);
             if (!cursor.Visible || cursor.Suppress)
             {
                 Clear();

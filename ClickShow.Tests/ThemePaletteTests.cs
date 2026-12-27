@@ -32,7 +32,8 @@ namespace ClickShow.Tests
         [InlineData(19045, true, false, false, "")]
         [InlineData(22000, true, false, true, "1029:1")]
         [InlineData(22000, false, false, false, "1029:0")]
-        [InlineData(22621, true, false, true, "38:3")]
+        [InlineData(22621, true, false, true, "38:2")]
+        [InlineData(26100, true, false, true, "38:2")]
         [InlineData(26100, false, false, false, "38:1")]
         [InlineData(26100, true, true, false, "38:1")]
         public void BackdropRespectsWindowsVersionAndPreferences(int build, bool transparency,
@@ -48,20 +49,19 @@ namespace ClickShow.Tests
             Assert.Equal(expectedCall, string.Join(",", calls));
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void RejectedAcrylicFallsBackToMicaThenToSolid(bool micaAvailable)
+        [Fact]
+        public void RejectedMicaKeepsAnOpaqueSurfaceWithoutTryingAcrylic()
         {
             var calls = new List<int>();
             var active = DwmHelper.SetBackdrop(22621, true, false, (attribute, value) =>
             {
                 Assert.Equal(38, attribute);
                 calls.Add(value);
-                return value == 2 && micaAvailable;
+                return false;
             });
-            Assert.Equal(new[] { 3, 2 }, calls);
-            Assert.Equal(micaAvailable, active);
+            Assert.Equal(new[] { 2 }, calls);
+            Assert.False(active);
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(active, true, false, "ShellSurface"));
         }
 
         [Theory]
@@ -114,6 +114,19 @@ namespace ClickShow.Tests
         }
 
         [Theory]
+        [InlineData(true, "#3B82F6")]
+        [InlineData(false, "#60A5FA")]
+        public void TechBlueControlsMatchTheOriginalPreset(bool light, string expected)
+        {
+            var theme = Theme(light ? "Light" : "Dark");
+            Color Surface(string key) => (Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color"));
+            var preset = AccentPalette.Find("TechBlue");
+            var accent = light ? preset.Light : preset.Dark;
+            var palette = AccentPalette.ForInterface(accent, Surface("Bg"), Surface("ControlFace"), light);
+            Assert.Equal((Color)ColorConverter.ConvertFromString(expected), palette.Control);
+        }
+
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void TextHasContrastOnSelectedAndNeutralSurfaces(bool light)
@@ -125,6 +138,8 @@ namespace ClickShow.Tests
             foreach (var accent in samples)
             {
                 var palette = AccentPalette.ForInterface(accent, Surface("Bg"), Surface("ControlFace"), light);
+                CheckContrast(palette.Control, Surface("Bg"), 3);
+                CheckContrast(palette.Control, Surface("ControlFace"), 3);
                 CheckContrast(palette.Foreground, palette.Control);
                 CheckContrast(palette.Foreground, palette.Hover);
                 CheckContrast(palette.Ink, palette.Soft);
@@ -133,12 +148,12 @@ namespace ClickShow.Tests
             }
         }
 
-        private static void CheckContrast(Color ink, Color surface)
+        private static void CheckContrast(Color ink, Color surface, double minimum = 4.5)
         {
             var a = AccentPalette.Luminance(ink);
             var b = AccentPalette.Luminance(surface);
             var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-            Assert.True(ratio >= 4.5, $"{ink} on {surface} has contrast {ratio:0.00}");
+            Assert.True(ratio >= minimum, $"{ink} on {surface} has contrast {ratio:0.00}");
         }
     }
 }

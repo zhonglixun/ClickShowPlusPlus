@@ -15,8 +15,7 @@ namespace ClickShow.Utility
         private const int DWMWA_MICA_EFFECT = 1029;
         private const int DWMWCP_ROUND = 2;
         private const int DWMSBT_NONE = 1;
-        private const int DWMSBT_MAINWINDOW = 2;      // Mica
-        private const int DWMSBT_TRANSIENTWINDOW = 3; // Desktop Acrylic
+        private const int DWMSBT_MAINWINDOW = 2; // Mica
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
@@ -115,8 +114,8 @@ namespace ClickShow.Utility
                 return false;
             }
 
-            return set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW)
-                || set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW);
+            // Desktop Acrylic would reveal other windows instead of just the wallpaper.
+            return set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW);
         }
     }
 }

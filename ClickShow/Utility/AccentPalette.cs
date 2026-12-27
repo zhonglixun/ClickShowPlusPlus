@@ -50,29 +50,29 @@ namespace ClickShow.Utility
                 || All.Any(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
         }
 
-        // Only UI ink and control faces are toned. The swatch and native effects
-        // must continue to use the exact colour picked by the user.
+        // A switch or slider needs 3:1 against its surface, not 4.5:1 against white text.
         internal static (Color Control, Color Ink, Color Wash, Color Hover, Color Soft, Color Foreground)
             ForInterface(Color accent, Color background, Color face, bool light)
         {
-            var foreground = light ? Colors.White : Colors.Black;
-            var control = ReadableOn(accent, foreground, light);
-            var hover = Blend(control, light ? Colors.Black : Colors.White, 0.10);
+            var control = ReadableOn(accent, light ? background : face, light, 3);
+            var whiteText = 1.05 >= 4.5 * (Luminance(control) + 0.05);
+            var foreground = whiteText ? Colors.White : Colors.Black;
+            var hover = ReadableOn(Blend(control, light ? Colors.Black : Colors.White, 0.10), foreground, whiteText);
             var soft = Blend(control, background, light ? 0.90 : 0.85);
             var ink = ReadableOn(ReadableOn(control, soft, light), face, light);
             var wash = Color.FromArgb((byte)(light ? 24 : 36), control.R, control.G, control.B);
             return (control, ink, wash, hover, soft, foreground);
         }
 
-        private static Color ReadableOn(Color accent, Color surface, bool light)
+        private static Color ReadableOn(Color accent, Color surface, bool light, double ratio = 4.5)
         {
             double background = Luminance(surface);
             bool Readable(Color color)
             {
                 double foreground = Luminance(color);
                 return light
-                    ? background + 0.05 >= 4.5 * (foreground + 0.05)
-                    : foreground + 0.05 >= 4.5 * (background + 0.05);
+                    ? background + 0.05 >= ratio * (foreground + 0.05)
+                    : foreground + 0.05 >= ratio * (background + 0.05);
             }
 
             if (Readable(accent)) return accent;

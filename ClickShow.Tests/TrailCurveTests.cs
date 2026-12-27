@@ -21,6 +21,37 @@ namespace ClickShow.Tests
             Assert.Equal(fps > 120, FrameClock.UseNativeClock(EffectRenderer.FramePeriod(limit, refresh)));
         }
 
+        [Theory]
+        [InlineData(60)]
+        [InlineData(120)]
+        [InlineData(180)]
+        [InlineData(240)]
+        public void PhaseCorrectionConvergesWithoutSkippingOrDoublingAFrame(int refresh)
+        {
+            double period = 1d / refresh;
+            var pacing = new TrailFramePacer(10, period);
+            double now = 10 + period * .1;
+            for (int i = 0; i < 8; i++)
+            {
+                double due = pacing.Align(now + period, now, period);
+                Assert.InRange((due - now) / period, .89999, 1.10001);
+                now = due;
+            }
+            double lead = Math.Min(.002, period / 3);
+            Assert.InRange(Math.Abs(Math.IEEERemainder(now + lead - 10, period)), 0, 1e-8);
+        }
+
+        [Fact]
+        public void MissingStaleOrDifferentMonitorPhaseCannotDelayTheFrame()
+        {
+            const double period = 1d / 180, due = 10 + period;
+            Assert.Equal(due, default(TrailFramePacer).Align(due, 10, period));
+            Assert.Equal(due, new TrailFramePacer(9, period).Align(due, 10, period));
+            Assert.Equal(due, new TrailFramePacer(11, period).Align(due, 10, period));
+            Assert.Equal(due, new TrailFramePacer(10, 1d / 144).Align(due, 10, period));
+            Assert.Equal(due, new TrailFramePacer(10, period).Align(due, due - .0003, period));
+        }
+
         [Fact]
         public void OppositeHeadingDoesNotFlipTheUnfoldingArrow()
         {

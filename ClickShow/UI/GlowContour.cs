@@ -54,15 +54,34 @@ namespace ClickShow
 
         public GlowContour(int argb) => SetColor(argb);
 
-        public void SetColor(int argb)
+        /// <summary>
+        /// The five real ramp stops used by the Glow material, in tail-to-tip order.
+        /// UI swatches use these same stops so a colour chip reflects the material
+        /// instead of pretending the configured hue remains a flat fill.
+        /// </summary>
+        internal static Color[] MaterialStops(int argb)
         {
             var color = Color.FromArgb(argb);
+            return new[]
+            {
+                Rotate(color, 24, .10f),
+                color,
+                Rotate(color, -12, .08f),
+                Rotate(color, -16, .18f),
+                Rotate(color, -10, .12f)
+            };
+        }
+
+        public void SetColor(int argb)
+        {
+            var stops = MaterialStops(argb);
+            var tail = stops[0];
+            var color = stops[1];
+            var cool = stops[2];
+            var rim = stops[3];
+            var tip = stops[4];
             // Keep the original five gradient stops. Part of the white at the fourth stop
             // now comes from the moving reflection so it can respond to breath and handoff.
-            var tail = Rotate(color, 24, .10f);
-            var cool = Rotate(color, -12, .08f);
-            var rim = Rotate(color, -16, .18f);
-            var tip = Rotate(color, -10, .12f);
             FillRamp(0, 82, tail, color);
             FillRamp(82, 184, color, cool);
             FillRamp(184, 238, cool, rim);

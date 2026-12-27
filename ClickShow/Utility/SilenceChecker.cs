@@ -87,6 +87,32 @@ namespace ClickShow.Utility
             return GetForegroundWindow();
         }
 
+        /// <summary>
+        /// 前台是否为独占全屏或无边框全屏窗口（忽略本程序与桌面）。
+        /// 桌面通知用它避免在游戏、演示或全屏视频上弹出卡片。
+        /// </summary>
+        public static bool IsForegroundFullscreen()
+        {
+            try
+            {
+                var hwnd = GetForegroundWindow();
+                if (hwnd == IntPtr.Zero)
+                {
+                    return false;
+                }
+                var snapshot = GetForegroundSnapshot(hwnd);
+                if (snapshot.IsDesktop || snapshot.ProcessId == OwnProcessId)
+                {
+                    return false;
+                }
+                return snapshot.IsFullscreen || snapshot.IsBorderlessFullscreen;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         /// <summary>屏幕坐标下窗口所属进程的 exe 名（小写，含 .exe），失败返回 null。</summary>
         public static string GetProcessExeAtPoint(int x, int y)
         {

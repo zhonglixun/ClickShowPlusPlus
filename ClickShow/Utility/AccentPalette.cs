@@ -49,5 +49,59 @@ namespace ClickShow.Utility
             return string.Equals(key, CustomKey, StringComparison.OrdinalIgnoreCase)
                 || All.Any(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
         }
+
+        // Only UI ink and control faces are toned. The swatch and native effects
+        // must continue to use the exact colour picked by the user.
+        internal static (Color Control, Color Ink, Color Wash, Color Hover, Color Soft, Color Foreground)
+            ForInterface(Color accent, Color background, Color face, bool light)
+        {
+            var foreground = light ? Colors.White : Colors.Black;
+            var control = ReadableOn(accent, foreground, light);
+            var hover = Blend(control, light ? Colors.Black : Colors.White, 0.10);
+            var soft = Blend(control, background, light ? 0.90 : 0.85);
+            var ink = ReadableOn(ReadableOn(control, soft, light), face, light);
+            var wash = Color.FromArgb((byte)(light ? 24 : 36), control.R, control.G, control.B);
+            return (control, ink, wash, hover, soft, foreground);
+        }
+
+        private static Color ReadableOn(Color accent, Color surface, bool light)
+        {
+            double background = Luminance(surface);
+            bool Readable(Color color)
+            {
+                double foreground = Luminance(color);
+                return light
+                    ? background + 0.05 >= 4.5 * (foreground + 0.05)
+                    : foreground + 0.05 >= 4.5 * (background + 0.05);
+            }
+
+            if (Readable(accent)) return accent;
+            var edge = light ? Colors.Black : Colors.White;
+            double low = 0, high = 1;
+            for (int i = 0; i < 10; i++)
+            {
+                double mid = (low + high) / 2;
+                if (Readable(Blend(accent, edge, mid))) high = mid;
+                else low = mid;
+            }
+            return Blend(accent, edge, high);
+        }
+
+        internal static double Luminance(Color color)
+        {
+            static double Linear(byte channel)
+            {
+                double value = channel / 255d;
+                return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        }
+
+        private static Color Blend(Color a, Color b, double amountOfB)
+        {
+            byte Mix(byte x, byte y) => (byte)Math.Round(x * (1 - amountOfB) + y * amountOfB);
+            return Color.FromRgb(Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B));
+        }
     }
 }

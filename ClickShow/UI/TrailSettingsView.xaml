@@ -50,8 +50,11 @@
                           AutomationProperties.Name="{DynamicResource trailTitle}"
                           IsChecked="{Binding EnableTrail, Mode=TwoWay}" />
                 <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource trailTitle}" />
-                    <TextBlock Margin="0,3,0,0" Style="{StaticResource SmallHint}"
+                    <DockPanel>
+                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Trail}" />
+                        <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource trailTitle}" />
+                    </DockPanel>
+                    <TextBlock Margin="29,3,0,0" Style="{StaticResource SmallHint}"
                                Text="{DynamicResource trailPreviewHint}" />
                 </StackPanel>
             </DockPanel>
@@ -115,9 +118,12 @@
                            Style="{StaticResource SmallHint}" Text="{DynamicResource trailSpeedHint}" />
 
                 <TextBlock Grid.Row="3" Margin="0,8,12,0" Style="{StaticResource FieldLabel}"
-                           Text="{DynamicResource trailLength}" TextWrapping="Wrap" />
+                           Text="{DynamicResource trailLength}" TextWrapping="Wrap"
+                           ToolTip="{DynamicResource trailLengthHint}" />
                 <local:DefaultSlider Grid.Row="3" Grid.Column="1" Margin="0,8,12,0"
                                      AutomationProperties.Name="{DynamicResource trailLength}"
+                                     AutomationProperties.HelpText="{DynamicResource trailLengthHint}"
+                                     ToolTip="{DynamicResource trailLengthHint}"
                                      Minimum="30" Maximum="240" DefaultValue="{x:Static settings:AppearanceSetting.DefaultTrailLength}"
                                      TickFrequency="5" SmallChange="5" LargeChange="20"
                                      IsSnapToTickEnabled="True"
@@ -138,6 +144,14 @@
                     <Run Text="{Binding TrailFadeMs, Mode=OneWay}" /> <Run Text="{DynamicResource trailFadeMsUnit}" />
                 </TextBlock>
             </Grid>
+            <Button
+                x:Name="TrailResetLink"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Right"
+                Click="Reset_Click"
+                Content="{DynamicResource restoreCardDefaults}"
+                Style="{StaticResource SubtleLinkButton}"
+                Visibility="Collapsed" />
         </StackPanel>
     </ContentControl>
 </UserControl>

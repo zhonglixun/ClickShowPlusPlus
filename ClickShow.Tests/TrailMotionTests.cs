@@ -29,7 +29,82 @@ namespace ClickShow.Tests
             Assert.True(alpha > .5);
             Assert.Equal(276 * dpi, _path[0].X, 3);
             Assert.Equal(1f, _path[count - 1].Fraction, 4);
-            Assert.InRange((_path[0].X - _path[count - 1].X) / dpi, 85, 110);
+            // 110 is a reference length, not a ceiling. At 2000 DIP/s it
+            // stretches towards 135 DIP; the approach still takes time.
+            Assert.InRange((_path[0].X - _path[count - 1].X) / dpi, 120, 136);
+        }
+
+        [Theory]
+        [InlineData(1000, 142)]
+        [InlineData(1250, 160)]
+        [InlineData(1500, 175)]
+        [InlineData(2000, 197)]
+        [InlineData(3000, 224)]
+        [InlineData(6000, 224)]
+        public void LengthRespondsToSpeedWithBoundedHeadroom(int speed, int expected)
+        {
+            var motion = new TrailMotion();
+            for (int ms = 0; ms <= 300; ms += 4)
+                motion.Push(new Point(speed * ms / 1000, 0), ms / 1000d, 1, 1000, .18);
+            int count = motion.Sample(_path, .30, 1, 160, .18, out _);
+            Assert.True(count > 2);
+            Assert.InRange(_path[0].X - _path[count - 1].X, expected - 1f, expected + 1f);
+        }
+
+        [Theory]
+        [InlineData(30)]
+        [InlineData(60)]
+        [InlineData(125)]
+        [InlineData(500)]
+        public void ConsecutiveFastPacketsDoNotCountAsRepeatedRestarts(int pollingHz)
+        {
+            var motion = new TrailMotion();
+            for (int i = 0; i <= pollingHz; i++)
+                motion.Push(new Point(1500 * i / pollingHz, 0), i / (double)pollingHz, 1, 1000, .08);
+            int n = motion.Sample(_path, 1, 1, 160, .08, out var alpha);
+            Assert.True(n > 2);
+            Assert.InRange(_path[0].X - _path[n - 1].X, 174f, 175f);
+            Assert.Equal(1f, alpha);
+        }
+
+        [Fact]
+        public void RapidReturnKeepsMovingEvenWithZeroNetDisplacement()
+        {
+            var motion = new TrailMotion();
+            for (int ms = 0; ms <= 64; ms += 2)
+            {
+                motion.Push(new Point(-2 * Math.Abs(ms - 40), 0), ms / 1000d, 1, 1000, .18);
+                if (ms >= 40) Assert.Equal(ms / 1000d, motion.LastFast, 6);
+            }
+        }
+
+        [Fact]
+        public void HighPollingRateTremorCannotStartOrSustainATrail()
+        {
+            var cold = new TrailMotion();
+            var active = FastMotion();
+            for (int i = 1; i <= 350; i++)
+            {
+                var point = new Point(i % 2 == 0 ? 102 : 98, 0);
+                double now = .05 + i * .001;
+                cold.Push(point, now, 1, 300, .18);
+                active.Push(point, now, 1, 1000, .18);
+                Assert.False(cold.Active);
+            }
+            Assert.False(active.Active);
+            Assert.Equal(0, active.Sample(_path, .4, 1, 160, .18, out _));
+        }
+
+        [Fact]
+        public void ResumingAnAlmostFadedStrokeDoesNotFlashAtFullBrightness()
+        {
+            var motion = FastMotion();
+            motion.Sample(_path, .18, 1, 160, .18, out var faded);
+            motion.Push(new Point(110, 0), .181, 1, 1000, .18);
+            motion.Push(new Point(122, 0), .187, 1, 1000, .18);
+            Assert.True(motion.Sample(_path, .187, 1, 160, .18, out var fresh) >= 2);
+            Assert.InRange(fresh, faded, faded + .2f);
+            Assert.Equal(0, motion.Sample(_path, .368, 1, 160, .18, out _));
         }
 
         [Fact]

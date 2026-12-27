@@ -3,6 +3,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Windows.Forms;
 using ClickShow.Settings;
 using ClickShow.Utility;
@@ -26,6 +27,81 @@ namespace ClickShow.Tests
             Assert.True(legacy.Remove("EnableGlow"));
             Assert.False(SettingsJson.Parse(legacy.ToJsonString()).EnableGlow);
             Assert.False(SettingsJson.Parse("{\"IndicatorSize\":150}").EnableGlow);
+        }
+
+        [Fact]
+        public void StandalonePreviewOwnsARendererWithoutStartingTrayOrMouseHook()
+        {
+            using var runtime = new ClickShowRuntime();
+            runtime.ReplaceSetting(new AppSetting());
+            Assert.Null(runtime.Effects);
+            runtime.StartPreviewOnly();
+            var renderer = runtime.Effects;
+            Assert.NotNull(renderer);
+            Assert.False(runtime.HookStarted);
+            Assert.Null(runtime.TaskbarIcon);
+            Assert.Throws<InvalidOperationException>(() => runtime.StartPreviewOnly());
+            Assert.Same(renderer, runtime.Effects);
+            runtime.Dispose();
+            Assert.Null(runtime.Effects);
+            Assert.Throws<ObjectDisposedException>(() => runtime.StartPreviewOnly());
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public void LocalMotionResumesAfterLeavingAndReopeningThePreview(bool hover, bool trail)
+        {
+            using var changed = new AutoResetEvent(false);
+            using var effects = new EffectRenderer(previewOnly: true);
+            var appearance = new AppearanceSetting
+            {
+                EnableHoverDot = hover,
+                EnableTrail = trail,
+                EnableTrailMorph = false,
+                EnableScrollFeedback = true
+            };
+            effects.Configure(new AppSetting { Light = appearance, Dark = appearance }, false);
+            effects.MotionTrackingChanged += _ => changed.Set();
+            // Exercise the real frame thread, never move the system pointer or
+            // attach a global hook. The target rectangle is outside the desktop.
+            var bounds = new Rectangle(-30000, -30000, 400, 130);
+            var style = new EffectStyle(appearance, glow: true);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                effects.SetPreview(new IntPtr(1), bounds, style);
+                Assert.True(changed.WaitOne(3000));
+                Assert.True(effects.WantsMotionEvents);
+                effects.Move(bounds.X + 30, bounds.Y + 60);
+                effects.Move(bounds.X + 94, bounds.Y + 60);
+                effects.Scroll(true, bounds.Location, 30);
+                effects.LeavePreview();
+                Assert.True(effects.WantsMotionEvents);
+                effects.SetPreview(IntPtr.Zero, default, null);
+                Assert.True(changed.WaitOne(3000));
+                Assert.False(effects.WantsMotionEvents);
+            }
+        }
+
+        [Theory]
+        [InlineData(true, 120, ScrollDirection.Up)]
+        [InlineData(true, -30, ScrollDirection.Down)]
+        [InlineData(false, 15, ScrollDirection.Right)]
+        [InlineData(false, -240, ScrollDirection.Left)]
+        public void LocalWheelKeepsSignedScreenCoordinatesAndFineDeltas(
+            bool vertical, int rawDelta, ScrollDirection direction)
+        {
+            var bounds = new Rectangle(-1600, -550, 900, 160);
+            var wParam = new IntPtr((rawDelta << 16) | 0x0008);
+            var lParam = new IntPtr((-470 << 16) | (-1234 & 0xffff));
+            Assert.True(MainWindow.TryPreviewWheel(wParam, lParam, bounds, out var point, out var delta));
+            Assert.Equal(new Point(-1234, -470), point);
+            Assert.Equal(rawDelta, delta);
+            Assert.Equal(direction, EffectRenderer.WheelDirection(vertical, delta));
+            Assert.False(MainWindow.TryPreviewWheel(IntPtr.Zero, lParam, bounds, out _, out _));
+            Assert.False(MainWindow.TryPreviewWheel(wParam, IntPtr.Zero, bounds, out _, out _));
+            Assert.False(MainWindow.TryPreviewWheel(wParam, lParam, Rectangle.Empty, out _, out _));
         }
 
         [Fact]

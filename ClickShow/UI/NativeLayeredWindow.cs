@@ -10,7 +10,7 @@ namespace ClickShow
     /// Unlike a transparent WPF window, presenting this surface does not run
     /// through WPF's composition path and is suitable for cursor-rate overlays.
     /// </summary>
-    internal sealed class NativeLayeredWindow : IDisposable
+    internal sealed partial class NativeLayeredWindow : IDisposable
     {
         private const int WS_POPUP = unchecked((int)0x80000000);
         private const int WS_EX_TOPMOST = 0x00000008;
@@ -60,6 +60,8 @@ namespace ClickShow
         private int _lastWidth;
         private int _lastHeight;
         private bool _isVisible;
+        private DragCanvas _dragCanvas;
+        private bool _dragUnavailable;
         internal Rectangle? Clip { get; set; }
         private bool _disposed;
 
@@ -159,11 +161,11 @@ namespace ClickShow
             Present(screenX, screenY, 255);
         }
 
-        public void Present(int screenX, int screenY, byte sourceConstantAlpha)
+        public void Present(int screenX, int screenY, byte sourceConstantAlpha, bool dragging = false)
         {
             lock (_sync)
             {
-                PresentCore(screenX, screenY, sourceConstantAlpha);
+                PresentCore(screenX, screenY, sourceConstantAlpha, dragging);
             }
         }
 
@@ -173,7 +175,8 @@ namespace ClickShow
             int pixelHeight,
             int screenX,
             int screenY,
-            byte sourceConstantAlpha = 255)
+            byte sourceConstantAlpha = 255,
+            bool dragging = false)
         {
             if (premultipliedBgra == null)
             {
@@ -205,7 +208,7 @@ namespace ClickShow
                 else
                     for (int row = 0; row < pixelHeight; row++)
                         Marshal.Copy(premultipliedBgra, row * stride, _bits + row * _bufferWidth * 4, stride);
-                return PresentCore(screenX, screenY, sourceConstantAlpha);
+                return PresentCore(screenX, screenY, sourceConstantAlpha, dragging);
             }
         }
 
@@ -213,6 +216,7 @@ namespace ClickShow
         {
             lock (_sync)
             {
+                EndDrag();
                 if (_disposed)
                 {
                     return;
@@ -234,29 +238,11 @@ namespace ClickShow
             }
         }
 
-        /// <summary>
-        /// Reposition the existing layered surface without uploading new pixels.
-        /// During a native window move/size loop the ring follows every frame this
-        /// way, while its bitmap only refreshes at a throttled visual rate.
-        /// </summary>
-        public void MoveOnly(int screenX, int screenY)
+        private void EndDrag()
         {
-            lock (_sync)
-            {
-                if (_disposed || _hwnd == IntPtr.Zero || !_isVisible
-                    || _contentWidth <= 0 || _contentHeight <= 0)
-                {
-                    return;
-                }
-                if (!SetWindowPos(
-                        _hwnd, IntPtr.Zero, screenX, screenY, 0, 0,
-                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER))
-                {
-                    return;
-                }
-                _lastX = screenX;
-                _lastY = screenY;
-            }
+            _dragCanvas?.Dispose();
+            _dragCanvas = null;
+            _dragUnavailable = false;
         }
 
         public void Dispose()
@@ -294,7 +280,7 @@ namespace ClickShow
             }
         }
 
-        private bool PresentCore(int screenX, int screenY, byte sourceConstantAlpha)
+        private bool PresentCore(int screenX, int screenY, byte sourceConstantAlpha, bool dragging = false)
         {
             if (_dib == IntPtr.Zero
                 || _contentWidth <= 0
@@ -325,7 +311,22 @@ namespace ClickShow
                 AlphaFormat = AC_SRC_ALPHA
             };
 
-            if (!UpdateLayeredWindow(
+            bool onCanvas = false;
+            if (!dragging || Clip.HasValue) EndDrag();
+            else if (!_dragUnavailable && _isVisible)
+            {
+                _dragCanvas ??= new DragCanvas(_memoryDc, _contentWidth, _contentHeight);
+                onCanvas = _dragCanvas.TryPresent(_hwnd, _bits, _bufferWidth,
+                    new Rectangle(screenX, screenY, _contentWidth, _contentHeight), blend);
+                if (!onCanvas)
+                {
+                    // Fall back to a normal single upload for the rest of this
+                    // gesture. Never let an unavailable surface hide the ring.
+                    EndDrag();
+                    _dragUnavailable = true;
+                }
+            }
+            if (!onCanvas && !UpdateLayeredWindow(
                     _hwnd,
                     _screenDc,
                     ref destination,
@@ -457,6 +458,7 @@ namespace ClickShow
 
         private void ReleaseBuffer()
         {
+            EndDrag();
             _graphics?.Dispose();
             _graphics = null;
             _bitmap?.Dispose();

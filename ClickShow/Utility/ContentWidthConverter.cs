@@ -12,7 +12,7 @@ namespace ClickShow.Utility
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var viewport = value is double width ? width : 0;
-            return Math.Min(1040, Math.Max(0, viewport - 64));
+            return Math.Min(1040, Math.Max(0, viewport - 48));
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

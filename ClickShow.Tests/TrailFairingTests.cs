@@ -9,34 +9,20 @@ namespace ClickShow.Tests
     {
         private static Vector2 V(TrailVertex p) => new(p.X, p.Y);
 
-        private static double Length(ReadOnlySpan<TrailVertex> path)
+        private static double CheckCurve(ReadOnlySpan<TrailVertex> path, Point tip)
         {
-            double total = 0;
-            for (int i = 1; i < path.Length; i++)
-                total += Vector2.Distance(V(path[i]), V(path[i - 1]));
-            return total;
-        }
-
-        // A strictly increasing projection rules out even a short folded-back
-        // section. Test the rendered vertices rather than the control angles.
-        private static void CheckCurve(ReadOnlySpan<TrailVertex> path, double length)
-        {
-            Assert.Equal(49, path.Length);
-            Assert.Equal(0, path[0].Fraction);
+            Assert.InRange(path.Length, 2, TrailFairing.Segments + 1);
+            Assert.Equal(new TrailVertex(tip.X, tip.Y, 0), path[0]);
             Assert.Equal(1, path[^1].Fraction);
-            Assert.InRange(Math.Abs(Length(path) - length), 0, .016);
-            double angle = 0, min = double.PositiveInfinity, max = double.NegativeInfinity;
+            double length = 0;
             for (int i = 1; i < path.Length; i++)
             {
-                var d = V(path[i]) - V(path[i - 1]);
+                float step = Vector2.Distance(V(path[i]), V(path[i - 1]));
+                Assert.True(float.IsFinite(step) && step > 0);
                 Assert.True(path[i].Fraction > path[i - 1].Fraction);
-                Assert.InRange(Math.Abs(d.Length() - length / 48), 0, .001);
-                double turn = Math.IEEERemainder(Math.Atan2(d.Y, d.X) - angle, Math.Tau);
-                angle += turn;
-                min = Math.Min(min, angle);
-                max = Math.Max(max, angle);
+                length += step;
             }
-            Assert.InRange(max - min, 0, 2.52);
+            return length;
         }
 
         [Theory]
@@ -46,7 +32,7 @@ namespace ClickShow.Tests
         [InlineData(120, 2, 240)]
         [InlineData(180, 1, 160)]
         [InlineData(240, 2, 160)]
-        public void LivePathCorrectsTurnsWithoutChangingTheHotspotOrLength(int fps, double dpi, int length)
+        public void LivePathKeepsTheHotspotAndUsesTheSamePathForRotation(int fps, double dpi, int length)
         {
             var motion = new TrailMotion();
             var output = new TrailVertex[192];
@@ -64,9 +50,9 @@ namespace ClickShow.Tests
                 var tip = new Point(motion.Latest.X + 2, motion.Latest.Y - 3);
                 int count = motion.Sample(output, now, dpi, length, .18, out _, tip);
                 if (count == 0) continue;
-                Assert.Equal(new TrailVertex(tip.X, tip.Y, 0), output[0]);
-                Assert.Equal(output[0], motion.HeadingPath[0]);
-                CheckCurve(output.AsSpan(0, count), Length(motion.HeadingPath));
+                var path = output.AsSpan(0, count);
+                Assert.True(motion.HeadingPath.SequenceEqual(path));
+                Assert.InRange(CheckCurve(path, tip), 1, length * dpi * TrailMotion.MaxStretch + .02);
                 frames++;
             }
             Assert.True(frames > fps / 2);
@@ -74,66 +60,80 @@ namespace ClickShow.Tests
             Assert.True(motion.HeadingPath.IsEmpty);
         }
 
-        [Fact]
-        public void HairpinIsRoundedAndDoesNotFormALoop()
+        [Theory]
+        [InlineData(60, 0, 0)]
+        [InlineData(120, 0, 0)]
+        [InlineData(144, 0, 0)]
+        [InlineData(180, 0, 0)]
+        [InlineData(180, 40, -1)]
+        [InlineData(180, 40, 0)]
+        [InlineData(180, 40, 1)]
+        [InlineData(240, 80, 1)]
+        public void ReversalShortensInsteadOfInventingASidewaysArc(int hz, int brakeMs, int offset)
         {
-            var hairpin = new TrailVertex[] { new(0, 0, 0), new(80, 0, .5f), new(0, 0, 1) };
-            var output = new TrailVertex[49];
-            var fairing = new TrailFairing();
-            int n = fairing.Apply(hairpin, output, 0);
-            CheckCurve(output.AsSpan(0, n), 160);
-            Assert.True(Math.Abs(output[24].Y) > 10);
-        }
-
-        [Fact]
-        public void HeadingAcrossTheAngleBoundaryTakesTheShortWay()
-        {
-            var fairing = new TrailFairing();
-            var output = new TrailVertex[49];
-            var path = new TrailVertex[] { new(0, 0, 0), new(-160, 1, 1) };
-            for (int i = 0; i < 40; i++)
+            var motion = new TrailMotion();
+            var path = new TrailVertex[TrailFairing.Segments + 1];
+            int ms = 0;
+            double shortest = double.MaxValue, previous = 0;
+            // 500 Hz, 2000 DIP/s; reverse at 200 ms, with optional linear braking
+            // and a single pixel of vertical deviation on either side of the apex.
+            for (int frame = 1; frame <= hz * .38; frame++)
             {
-                path[1] = path[1] with { Y = i % 2 == 0 ? 1 : -1 };
-                fairing.Apply(path, output, i / 240d);
-                Assert.True(output[^1].X < -159);
-                Assert.InRange(Math.Abs(output[^1].Y), 0, 1.01);
+                while (ms * hz <= frame * 1000)
+                {
+                    double t = Math.Abs(ms - 200), half = brakeMs / 2d;
+                    double x = t >= half ? -2 * t + half : -t * t / half;
+                    motion.Push(new Point((int)Math.Round(x), t <= 8 ? offset : 0), ms / 1000d, 1, 1000, .18);
+                    ms += 2;
+                }
+                double now = frame / (double)hz;
+                int n = motion.Sample(path, now, 1, 160, .18, out _);
+                if (now < .18) continue;
+                double length = CheckCurve(path.AsSpan(0, n), motion.Latest);
+                for (int i = 0; i < n; i++)
+                    Assert.InRange(path[i].Y, (float)Math.Min(0, offset), (float)Math.Max(0, offset));
+                if (previous > 0) Assert.True(Math.Abs(previous - length) < 6500d / hz);
+                previous = length;
+                shortest = Math.Min(shortest, length);
             }
+            Assert.InRange(shortest, 40, 140);
+            Assert.InRange(previous, 185, 198);
         }
 
         [Fact]
-        public void ReversalRateScalesWithTimeAndResetForgetsThePriorDirection()
+        public void ANewTipDoesNotDragAnEstablishedBendAlongWithIt()
         {
-            var fairing = new TrailFairing();
-            var output = new TrailVertex[49];
-            var path = new TrailVertex[] { new(0, 0, 0), new(160, 0, 1) };
-            fairing.Apply(path, output, 0);
-            path[1] = new(-160, 0, 1);
-            fairing.Apply(path, output, 1d / 240);
-            double fast = Math.Abs(Math.Atan2(output[1].Y, output[1].X));
-            Assert.InRange(fast, .49, .51);
-
-            fairing.Reset();
-            path[1] = new(160, 0, 1);
-            fairing.Apply(path, output, 0);
-            path[1] = new(-160, 0, 1);
-            fairing.Apply(path, output, 1d / 120);
-            Assert.InRange(Math.Abs(Math.Atan2(output[1].Y, output[1].X)), .98, 1.01);
-
-            Assert.Equal(0, fairing.Apply(default, output, .01));
-            fairing.Apply(path, output, .02);
-            Assert.True(output[^1].X < -159);
-            path[1] = new(160, 0, 1);
-            fairing.Apply(path, output, .25);
-            Assert.True(output[^1].X > 159);
+            var motion = new TrailMotion();
+            for (int i = 0; i <= 160; i++)
+                motion.Push(new Point(Math.Min(i * 2, 260), Math.Max(0, i * 2 - 260)), i * .001, 1, 1000, .18);
+            var a = new TrailVertex[96];
+            var b = new TrailVertex[96];
+            int n = motion.Sample(a, .16, 1, 160, .18, out _);
+            var tip = new Point(260, 77);
+            int m = motion.Sample(b, .168, 1, 160, .18, out _, tip);
+            CheckCurve(b.AsSpan(0, m), tip);
+            // The right angle, more than one kernel away from either end, is
+            // sampled on the same grid even when the OS tip is 17 px ahead.
+            int shared = 0;
+            for (int i = 1; i < n - 1; i++)
+            {
+                if (a[i].X < 240 || a[i].Y > 20) continue;
+                float nearest = float.MaxValue;
+                for (int j = 0; j < m; j++) nearest = Math.Min(nearest, Vector2.Distance(V(a[i]), V(b[j])));
+                Assert.InRange(nearest, 0, .01f);
+                shared++;
+            }
+            Assert.True(shared >= 7);
         }
 
         [Fact]
         public void HotPathDoesNotAllocateAndSmallBuffersAreBounded()
         {
             var motion = new TrailMotion();
-            var output = new TrailVertex[49];
+            var output = new TrailVertex[TrailFairing.Segments + 1];
             for (int i = 0; i <= 80; i++)
                 motion.Push(new Point(i * 8, i % 3), i * .004, 1, 1000, .18);
+            Assert.Equal(0, motion.Sample(output.AsSpan(0, 1), .32, 1, 160, .18, out _));
             Assert.Equal(3, motion.Sample(output.AsSpan(0, 3), .32, 1, 160, .18, out _));
             Assert.Equal(1, output[2].Fraction);
             int total = 0;
@@ -141,7 +141,7 @@ namespace ClickShow.Tests
             for (int i = 1; i <= 18; i++)
                 total += motion.Sample(output, .32 + i * .004, 1, 160, .18, out _);
             long allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
-            Assert.Equal(18 * 49, total);
+            Assert.InRange(total, 18 * 2, 18 * output.Length);
             Assert.Equal(0, allocated);
         }
     }

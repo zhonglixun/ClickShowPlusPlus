@@ -1,260 +1,250 @@
 {
-  "version": "3.1.0",
-  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.1.0",
+  "version": "3.2.0",
+  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.2.0",
   "assets": [
     {
-      "name": "ClickShow-Setup-3.1.0.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0.exe",
-      "sha256": "7CCC901AE52AB324FA3BCF56EE53DEBB028A1321ABF0DAE681A3210847DC8932",
-      "size": 67033883
+      "name": "ClickShow-Setup-3.2.0.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0.exe",
+      "sha256": "ABABEFFEC6B51C4B9DE2469E359C4E2481D5DB816427CD6988477206AB1F3B19",
+      "size": 67093465
     },
     {
-      "name": "ClickShow-Setup-3.1.0-lite.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShow-Setup-3.1.0-lite.exe",
-      "sha256": "438949DE32E4B5E18CAF30F080023A8EF33511A3C4192B4826F9F2F7D9B0DCF4",
-      "size": 2461004
+      "name": "ClickShow-Setup-3.2.0-lite.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0-lite.exe",
+      "sha256": "259B64555F4BB65969543E296B453B3020BB118CFB878233E2298D75E8F53E0B",
+      "size": 2503629
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.1.0.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0.zip",
-      "sha256": "7FC48FD8A878BCC47269E648AC2A4AB67178024738296806B61C667DA8E18C0A",
-      "size": 66551562
+      "name": "ClickShowPlusPlus-Portable-3.2.0.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0.zip",
+      "sha256": "6022C9669367495BB6FE1583BA2B9C89FCE44C1EF898A19D38E2206D536C0FCA",
+      "size": 66610739
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.1.0-lite.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.1.0/ClickShowPlusPlus-Portable-3.1.0-lite.zip",
-      "sha256": "7E3540FB10051FC0B91C75C2F5209DEC69F5CED0720774631638DBF2D7C58D13",
-      "size": 412965
+      "name": "ClickShowPlusPlus-Portable-3.2.0-lite.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0-lite.zip",
+      "sha256": "0A0912DF1D78993F053C71E461E3B86D3858D891A5D8DBF8368C03ADE13DD464",
+      "size": 472951
     }
   ],
   "whatsNew": {
     "zh-CN": {
-      "title": "这次更新带来的实用变化",
-      "summary": "只列出值得关注的新功能与体验改进，完整说明可在发布页面查看。",
+      "title": "设置更好找，动效更好调",
+      "summary": "升级后沿用现有配置，不会自动打开新手引导。",
       "highlights": [
         {
-          "title": "侧键映射更灵活",
-          "description": "可录制实际使用的侧键或组合键、一键交换 X1 / X2，并按应用保存专用映射规则。"
+          "title": "用 Ctrl+F 搜索设置",
+          "description": "输入「帧率」或「滚轮」，按回车就能跳到对应设置。该项会短暂高亮。"
         },
         {
-          "title": "新增静默例外（白名单）",
-          "description": "即使开启全屏或分应用静默，加入白名单的程序仍会保留鼠标特效。"
+          "title": "按卡片恢复默认",
+          "description": "可以单独恢复滚轮反馈，不影响拖尾。导入配置或整体重置后，还能在窗口底部点「撤销」。"
         },
         {
-          "title": "长按反馈更跟手",
-          "description": "新增「移动惯性」开关，并优化长按起始节奏；原有呼吸与松手扩散保持原样。",
-          "demo": "hold"
+          "title": "用引导重新挑选动效",
+          "description": "在「通用」里点「重新运行新手引导」，先预览再决定。取消时保留原设置。"
         },
         {
-          "title": "文字选择不再误取消特效",
-          "description": "长按或拖尾经过文字区域时不再被中断或出现重影；隐藏规则只针对从文字区域开始的选择手势。"
+          "title": "拖动窗口时更跟手",
+          "description": "修复了快速拖动标题栏时提示环明显滞后的问题。「移动惯性」仍按原设置生效。"
         }
       ]
     },
     "en-US": {
-      "title": "What's worth knowing in this update",
-      "summary": "Only the new features and improvements that matter to users are listed here. Full notes are on the release page.",
+      "title": "Find and adjust settings faster",
+      "summary": "Your settings carry over. The setup guide is optional.",
       "highlights": [
         {
-          "title": "More flexible side-button mapping",
-          "description": "Record the side button or chord you actually use, swap X1 / X2 in one click, and save per-app mapping rules."
+          "title": "Find settings with Ctrl+F",
+          "description": "Type “frame rate” or “scroll” and press Enter to jump to the highlighted setting."
         },
         {
-          "title": "New silence exceptions (whitelist)",
-          "description": "Programs on the whitelist keep mouse effects even when fullscreen silence or per-app silence is active."
+          "title": "Reset one card at a time",
+          "description": "Reset scroll feedback without changing the pointer trail. After an import or a full reset, Undo appears at the bottom."
         },
         {
-          "title": "More responsive hold feedback",
-          "description": "Added a Motion inertia switch and refined the opening motion of hold feedback; breathing and release spread are unchanged.",
-          "demo": "hold"
+          "title": "Try a different style",
+          "description": "In General, select “Run setup guide again” to preview effects. Cancel to keep your current settings."
         },
         {
-          "title": "Text selection no longer drops effects",
-          "description": "Hold rings and trails are no longer interrupted or ghosted when crossing text; hiding now applies only to gestures that start in text."
+          "title": "Less lag when dragging windows",
+          "description": "The ring follows the pointer more closely as you drag a title bar. Your “Motion inertia” setting still applies."
         }
       ]
     },
     "ja-JP": {
-      "title": "今回の更新で知っておきたいこと",
-      "summary": "ユーザーに関係する新機能と改善だけをまとめています。詳しい内容はリリースページをご覧ください。",
+      "title": "エフェクトの調整がもっと手軽に",
+      "summary": "更新後も今の設定を引き継ぎます。ガイドは自動では開きません。",
       "highlights": [
         {
-          "title": "サイドボタンの割り当てがより柔軟に",
-          "description": "実際に使うサイドボタンや組み合わせを記録し、X1 / X2 をワンクリックで入れ替え、アプリ別のルールも保存できます。"
+          "title": "Ctrl+F で設定を検索",
+          "description": "「フレームレート」などと入力して Enter キーを押すと、該当箇所に移動し、項目が強調表示されます。"
         },
         {
-          "title": "サイレントの例外（ホワイトリスト）を追加",
-          "description": "全画面時やアプリ別サイレントが有効でも、ホワイトリストに入れたプログラムはエフェクトを表示します。"
+          "title": "カードごとに既定値に戻す",
+          "description": "「スクロール表示」などを個別にリセットできます。設定のインポートや一括リセットは、画面下部の「元に戻す」で取り消せます。"
         },
         {
-          "title": "押し続けの反応をより自然に",
-          "description": "「移動の慣性」スイッチを追加し、押し続け開始時の動きを調整しました。呼吸と離した後の広がりは従来どおりです。",
-          "demo": "hold"
+          "title": "ガイドでエフェクトを試す",
+          "description": "「全般」から「セットアップガイドをもう一度」を選んでプレビューできます。キャンセルすれば設定は変わりません。"
         },
         {
-          "title": "テキスト選択でエフェクトが途切れないように",
-          "description": "長押しや軌跡がテキスト領域を通過しても途切れたり二重表示になったりしません。非表示はテキスト上から始まった選択操作だけに適用されます。"
+          "title": "ドラッグ中のリングの遅れを軽減",
+          "description": "ウィンドウを動かすとき、リングがポインターに素早く追従します。「移動の慣性」の設定はそのままです。"
         }
       ]
     },
     "ko-KR": {
-      "title": "이번 업데이트에서 알아둘 만한 변화",
-      "summary": "사용자에게 의미 있는 새 기능과 개선만 정리했습니다. 전체 내용은 릴리스 페이지에서 확인할 수 있습니다.",
+      "title": "마우스 효과를 더 간편하게 조정하세요",
+      "summary": "업데이트 후에도 기존 설정이 유지됩니다.",
       "highlights": [
         {
-          "title": "더 유연해진 사이드 버튼 매핑",
-          "description": "실제로 사용하는 사이드 버튼이나 조합을 기록하고 X1 / X2를 한 번에 바꾸며, 앱별 매핑 규칙도 저장할 수 있습니다."
+          "title": "Ctrl+F로 설정 검색",
+          "description": "‘프레임 속도’ 등을 입력하고 Enter 키를 누르세요. 해당 설정으로 바로 이동하고 항목이 강조 표시됩니다."
         },
         {
-          "title": "무음 예외(화이트리스트) 추가",
-          "description": "전체 화면 무음이나 앱별 무음이 켜져 있어도 화이트리스트에 추가한 프로그램은 마우스 효과를 유지합니다."
+          "title": "카드별로 기본값 복원",
+          "description": "스크롤 피드백만 따로 초기화할 수 있습니다. 설정을 가져오거나 전체를 초기화하면 창 하단에 ‘실행 취소’가 표시됩니다."
         },
         {
-          "title": "더 자연스러워진 길게 누르기 피드백",
-          "description": "이동 관성 스위치를 추가하고 길게 누르기 시작 동작을 다듬었습니다. 호흡과 손을 뗀 뒤의 확산은 그대로 유지됩니다.",
-          "demo": "hold"
+          "title": "설정 가이드에서 효과 미리 보기",
+          "description": "‘일반’에서 ‘설정 가이드 다시 실행’을 선택하세요. 미리 본 뒤 취소하면 기존 설정이 유지됩니다."
         },
         {
-          "title": "텍스트 선택 중 효과가 끊기지 않도록 수정",
-          "description": "길게 누르기 링이나 잔상이 텍스트 영역을 지나도 끊기거나 이중으로 보이지 않습니다. 숨김은 텍스트에서 시작한 선택 동작에만 적용됩니다."
+          "title": "포인터를 더 빠르게 따라오는 링",
+          "description": "창을 끌 때 링이 포인터보다 늦게 움직이는 현상을 줄였습니다. ‘이동 관성’ 설정은 그대로 적용됩니다."
         }
       ]
     },
     "es-ES": {
-      "title": "Lo que conviene saber de esta actualización",
-      "summary": "Aquí solo se incluyen las funciones y mejoras relevantes para el usuario. Las notas completas están en la página de la versión.",
+      "title": "Tus ajustes, más a mano",
+      "summary": "La actualización conserva tus ajustes sin abrir la guía.",
       "highlights": [
         {
-          "title": "Asignación de botones laterales más flexible",
-          "description": "Graba el botón lateral o la combinación que usas, intercambia X1 / X2 con un clic y guarda reglas de asignación por aplicación."
+          "title": "Busca ajustes con Ctrl+F",
+          "description": "Escribe «desplazamiento» y pulsa Intro para ir al ajuste correspondiente. Lo verás resaltado."
         },
         {
-          "title": "Nuevas excepciones de silencio (lista blanca)",
-          "description": "Los programas de la lista blanca conservan los efectos del ratón aunque estén activos el silencio en pantalla completa o el silencio por aplicación."
+          "title": "Restablece una sola tarjeta",
+          "description": "Puedes restablecer la estela por separado. Si importas ajustes o los restableces todos, verás «Deshacer» en la barra inferior."
         },
         {
-          "title": "Respuesta al mantener más ágil",
-          "description": "Se añadió el interruptor «Inercia al mover» y se ajustó el inicio al mantener; la respiración y la expansión al soltar no cambian.",
-          "demo": "hold"
+          "title": "Prueba los efectos con la guía",
+          "description": "En «General», elige «Volver a ejecutar la guía» para probar otros estilos. Si cancelas, tus ajustes no cambian."
         },
         {
-          "title": "La selección de texto ya no interrumpe los efectos",
-          "description": "El anillo al mantener y la estela dejan de cortarse o duplicarse al pasar sobre texto; ocultar se aplica solo a gestos que empiezan en texto."
+          "title": "El anillo sigue mejor al puntero",
+          "description": "Al arrastrar una ventana, el anillo responde con menos retraso. Se respeta el ajuste «Inercia al mover»."
         }
       ]
     },
     "fr-FR": {
-      "title": "Ce qu’il faut retenir de cette mise à jour",
-      "summary": "Seules les nouveautés et améliorations utiles aux utilisateurs sont listées ici. Les notes complètes sont sur la page de version.",
+      "title": "Ajustez vos effets plus facilement",
+      "summary": "La mise à jour conserve vos paramètres sans ouvrir le guide.",
       "highlights": [
         {
-          "title": "Attribution des boutons latéraux plus souple",
-          "description": "Enregistrez le bouton latéral ou la combinaison réellement utilisé, inversez X1 / X2 en un clic et enregistrez des règles par application."
+          "title": "Rechercher un paramètre avec Ctrl+F",
+          "description": "Saisissez « défilement » et appuyez sur Entrée pour accéder directement au paramètre en surbrillance."
         },
         {
-          "title": "Nouvelles exceptions de silence (liste blanche)",
-          "description": "Les programmes de la liste blanche conservent les effets de souris même lorsque le silence plein écran ou par application est actif."
+          "title": "Réinitialiser une seule carte",
+          "description": "Réinitialisez la traînée séparément. Après un import ou une réinitialisation complète, « Annuler » apparaît en bas de la fenêtre."
         },
         {
-          "title": "Retour d’appui plus réactif",
-          "description": "Ajout du réglage « Inertie en mouvement » et ajustement du démarrage de l’appui ; respiration et diffusion au relâchement restent inchangées.",
-          "demo": "hold"
+          "title": "Essayer les effets avec le guide",
+          "description": "Dans « Général », choisissez « Relancer le guide de configuration ». Si vous annulez, vos paramètres restent inchangés."
         },
         {
-          "title": "La sélection de texte ne coupe plus les effets",
-          "description": "L’anneau d’appui et la traînée ne s’interrompent plus et ne se dédoublent plus en traversant du texte ; le masquage ne concerne que les gestes commençant dans le texte."
+          "title": "Un anneau plus réactif",
+          "description": "L’anneau suit mieux le pointeur quand vous déplacez une fenêtre. Le réglage « Inertie en mouvement » reste pris en compte."
         }
       ]
     },
     "de-DE": {
-      "title": "Was Sie an diesem Update kennen sollten",
-      "summary": "Hier stehen nur neue Funktionen und Verbesserungen, die für Nutzer wichtig sind. Die vollständigen Hinweise finden Sie auf der Versionsseite.",
+      "title": "Mauseffekte einfacher anpassen",
+      "summary": "Deine Einstellungen bleiben beim Update erhalten.",
       "highlights": [
         {
-          "title": "Flexiblere Seitentasten-Zuordnung",
-          "description": "Zeichnen Sie die tatsächlich genutzte Seitentaste oder Kombination auf, tauschen Sie X1 / X2 per Klick und speichern Sie Regeln pro Anwendung."
+          "title": "Mit Strg+F (Ctrl+F) suchen",
+          "description": "Gib „Bildrate“ ein und drücke die Eingabetaste. Du gelangst direkt zum hervorgehobenen Eintrag."
         },
         {
-          "title": "Neue Stille-Ausnahmen (Whitelist)",
-          "description": "Programme auf der Whitelist behalten die Maus-Effekte auch dann, wenn Vollbild- oder Anwendungs-Stille aktiv ist."
+          "title": "Einzelne Karten zurücksetzen",
+          "description": "Die Mausspur lässt sich separat zurücksetzen. Nach einem Import oder einem vollständigen Reset erscheint unten „Rückgängig“."
         },
         {
-          "title": "Reaktiveres Haltefeedback",
-          "description": "Neuer Schalter „Bewegungsträgheit“ und feinerer Start beim Halten; Atemanimation und Freigabe-Expansion bleiben unverändert.",
-          "demo": "hold"
+          "title": "Effekte im Assistenten ausprobieren",
+          "description": "Wähle unter „Allgemein“ die Option „Einrichtungsassistent erneut starten“. Wenn du abbrichst, bleibt alles wie zuvor."
         },
         {
-          "title": "Textauswahl unterbricht Effekte nicht mehr",
-          "description": "Halte-Ring und Mausspur werden beim Überqueren von Text nicht mehr abgebrochen oder doppelt dargestellt; Ausblenden gilt nur noch für Gesten, die im Text beginnen."
+          "title": "Der Ring folgt dem Zeiger genauer",
+          "description": "Beim Verschieben eines Fensters reagiert der Ring schneller. Die Einstellung „Bewegungsträgheit“ gilt weiterhin."
         }
       ]
     },
     "pt-BR": {
-      "title": "O que vale saber nesta atualização",
-      "summary": "Aqui estão apenas os novos recursos e melhorias relevantes para o usuário. As notas completas ficam na página da versão.",
+      "title": "Ajuste os efeitos com mais facilidade",
+      "summary": "A atualização mantém suas configurações sem abrir o guia.",
       "highlights": [
         {
-          "title": "Mapeamento de botões laterais mais flexível",
-          "description": "Grave o botão lateral ou a combinação que você usa, troque X1 / X2 com um clique e salve regras de mapeamento por aplicativo."
+          "title": "Pesquise com Ctrl+F",
+          "description": "Digite “taxa de quadros” e pressione Enter para ir direto à opção em destaque."
         },
         {
-          "title": "Novas exceções de silêncio (lista branca)",
-          "description": "Os programas da lista branca mantêm os efeitos do mouse mesmo com o silêncio em tela cheia ou por aplicativo ativo."
+          "title": "Restaure os padrões por cartão",
+          "description": "Você pode restaurar só o rastro do ponteiro. Após uma importação ou restauração completa, “Desfazer” aparece na barra inferior."
         },
         {
-          "title": "Resposta de pressão mais ágil",
-          "description": "Adicionada a opção «Inércia ao mover» e refinado o início da pressão; a respiração e a expansão ao soltar continuam iguais.",
-          "demo": "hold"
+          "title": "Experimente os efeitos no guia",
+          "description": "Em “Geral”, selecione “Executar o guia novamente” para visualizar os efeitos. Se cancelar, suas configurações não mudam."
         },
         {
-          "title": "Seleção de texto não interrompe mais os efeitos",
-          "description": "O anel de pressão e o rastro não param nem ficam duplicados ao passar sobre texto; ocultar agora vale só para gestos iniciados no texto."
+          "title": "O anel acompanha melhor o ponteiro",
+          "description": "O anel responde com menos atraso ao arrastar uma janela. Sua escolha em “Inércia ao mover” continua valendo."
         }
       ]
     },
     "ru-RU": {
-      "title": "Что важно знать об этом обновлении",
-      "summary": "Здесь перечислены только новые функции и улучшения, значимые для пользователей. Полные примечания — на странице выпуска.",
+      "title": "Настраивать эффекты стало проще",
+      "summary": "При обновлении ваши настройки сохраняются.",
       "highlights": [
         {
-          "title": "Более гибкая настройка боковых кнопок",
-          "description": "Записывайте используемую боковую кнопку или сочетание, меняйте X1 / X2 одним нажатием и сохраняйте правила для отдельных приложений."
+          "title": "Поиск настроек с помощью Ctrl+F",
+          "description": "Введите «частота кадров» и нажмите Enter. Программа перейдёт к нужному параметру и подсветит его."
         },
         {
-          "title": "Исключения из тишины (белый список)",
-          "description": "Программы из белого списка сохраняют эффекты мыши, даже если включена тишина в полноэкранном режиме или для приложений."
+          "title": "Сброс настроек одной карточки",
+          "description": "Настройки следа указателя можно сбросить отдельно. После импорта или полного сброса внизу окна появится кнопка «Отменить»."
         },
         {
-          "title": "Более отзывчивый отклик удержания",
-          "description": "Добавлен переключатель «Инерция движения» и улучшен старт удержания; дыхание и расширение после отпускания не изменились.",
-          "demo": "hold"
+          "title": "Попробуйте другие эффекты",
+          "description": "В разделе «Общие» выберите «Запустить мастер снова». Если закрыть мастер до завершения, настройки не изменятся."
         },
         {
-          "title": "Выделение текста больше не прерывает эффекты",
-          "description": "Кольцо удержания и след больше не пропадают и не двоятся при прохождении по тексту; скрытие теперь действует только на жесты, начатые на тексте."
+          "title": "Кольцо точнее следует за указателем",
+          "description": "При перетаскивании окна кольцо меньше отстаёт от указателя. Настройка «Инерция движения» по-прежнему учитывается."
         }
       ]
     },
     "it-IT": {
-      "title": "Cosa sapere su questo aggiornamento",
-      "summary": "Qui sono elencate solo le novità e i miglioramenti rilevanti per gli utenti. Le note complete sono nella pagina della versione.",
+      "title": "Regolare gli effetti è più semplice",
+      "summary": "L’aggiornamento conserva le tue impostazioni.",
       "highlights": [
         {
-          "title": "Mappatura dei tasti laterali più flessibile",
-          "description": "Registra il tasto laterale o la combinazione che usi davvero, inverti X1 / X2 con un clic e salva regole di mappatura per applicazione."
+          "title": "Cerca le impostazioni con Ctrl+F",
+          "description": "Digita «frequenza fotogrammi» e premi Invio per passare direttamente alla voce evidenziata."
         },
         {
-          "title": "Nuove eccezioni di silenziamento (whitelist)",
-          "description": "I programmi nella whitelist mantengono gli effetti del mouse anche con il silenziamento a schermo intero o per applicazione attivo."
+          "title": "Ripristina una singola scheda",
+          "description": "Puoi ripristinare la scia del puntatore separatamente. Dopo un’importazione o un ripristino completo, trovi «Annulla» in basso."
         },
         {
-          "title": "Feedback di pressione più reattivo",
-          "description": "Aggiunto l'interruttore «Inerzia in movimento» e rifinito l'avvio della pressione; respiro e espansione al rilascio restano invariati.",
-          "demo": "hold"
+          "title": "Prova gli effetti con la guida",
+          "description": "In «Generale» scegli «Esegui di nuovo la guida». Se annulli dopo l’anteprima, le impostazioni restano invariate."
         },
         {
-          "title": "La selezione del testo non interrompe più gli effetti",
-          "description": "L'anello di pressione e la scia non si interrompono né si sdoppiano attraversando il testo; la scomparsa vale solo per i gesti iniziati sul testo."
+          "title": "L’anello segue meglio il puntatore",
+          "description": "Quando trascini una finestra, l’anello risponde più rapidamente e rispetta l’impostazione «Inerzia in movimento»."
         }
       ]
     }

@@ -35,6 +35,45 @@ namespace ClickShow.Tests
             };
         }
 
+        [Theory]
+        [InlineData(1, 300, 400, false)]
+        [InlineData(1, 1000, 180, true)]
+        [InlineData(1.5, 2400, 80, true)]
+        [InlineData(2, 2400, 180, false)]
+        public void DemoRendersRealPixelsAndRestoresTheArrowOnEveryLoop(double dpi, int speed, int fade, bool morph)
+        {
+            var demo = new UI.TrailPlayback();
+            var bounds = new Rectangle(0, 0, (int)(240 * dpi), (int)(82 * dpi));
+            var cursor = Arrow(morph);
+            var options = TrailOverlay.DemoOptions(glow: true) with { Speed = speed, FadeMs = fade, Morph = morph };
+            var ink = TrailInk.Resolve(options, cursor, dpi);
+            void At(double seconds) => demo.Render(seconds, bounds, dpi, options, cursor, ink);
+
+            At(0);
+            Assert.False(demo.HasRibbon || demo.Morphed);
+            At(.60);
+            Assert.True(demo.HasRibbon);
+            Assert.Equal(morph, demo.Morphed);
+            var tip = demo.Tip;
+            Assert.True(demo.Surface.Bounds.Contains(tip));
+            Assert.True(TrailOverlay.HasVisibleHead(demo.Surface.Pixels, demo.Surface.Bounds,
+                morph ? tip : new Point(tip.X + 6, tip.Y + 6), ink.Width));
+            At(.617);
+            Assert.True(demo.Tip.X > tip.X);
+
+            double loop = 1.60 + fade / 500d;
+            At(loop - .15);
+            Assert.False(demo.HasRibbon || demo.Morphed);
+            Assert.True(demo.Tip.X > tip.X);
+            At(loop + .001);
+            Assert.False(demo.HasRibbon || demo.Morphed);
+            Assert.True(demo.Tip.X < tip.X);
+            At(loop + .601);
+            Assert.True(demo.HasRibbon);
+            Assert.Equal(morph, demo.Morphed);
+            Assert.Equal(tip, demo.Tip);
+        }
+
         [Fact]
         public void ClassicIgnoresMotionInputsAndSurvivesPaletteSwitch()
         {

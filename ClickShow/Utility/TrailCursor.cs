@@ -136,7 +136,7 @@ namespace ClickShow.Utility
             _arrow = _text = _cross = _monitor = IntPtr.Zero;
         }
 
-        private static TrailCursorInfo Sample(IntPtr handle, double dpi, CursorImage previousImage,
+        internal static TrailCursorInfo Sample(IntPtr handle, double dpi, CursorImage previousImage,
             bool allowText = false)
         {
             if (!GetIconInfo(handle, out var icon)) return Fallback(dpi);

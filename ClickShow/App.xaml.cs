@@ -30,17 +30,17 @@ namespace ClickShow
                 args.SetObserved();
             };
             ToolTipCenterBehavior.Register();
-            var silent = false;
-            foreach (var arg in e.Args)
+            var silent = Array.Exists(e.Args, arg => string.Equals(arg, "--silent", StringComparison.OrdinalIgnoreCase));
+            var previewOnly = Array.Exists(e.Args, arg => string.Equals(arg, "--preview-only", StringComparison.OrdinalIgnoreCase));
+            if (previewOnly && !SettingsStore.IsIsolatedDataDirectory)
             {
-                if (string.Equals(arg, "--silent", StringComparison.OrdinalIgnoreCase))
-                {
-                    silent = true;
-                    break;
-                }
+                AppLog.Warn("A standalone preview requires an isolated settings directory.");
+                Shutdown(2);
+                return;
             }
             // 单实例保护：双开会导致双重波纹与配置文件写入竞态
-            _instanceMutex = new Mutex(true, "Local\\ClickShow.SingleInstance", out var createdNew);
+            var instanceSuffix = SettingsStore.InstanceSuffix;
+            _instanceMutex = new Mutex(true, "Local\\ClickShow.SingleInstance" + instanceSuffix, out var createdNew);
             _ownsMutex = createdNew;
             if (!createdNew)
             {
@@ -49,7 +49,7 @@ namespace ClickShow
                 {
                     try
                     {
-                        using var signal = EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings");
+                        using var signal = EventWaitHandle.OpenExisting("Local\\ClickShow.ShowSettings" + instanceSuffix);
                         signal.Set();
                     }
                     catch (Exception)
@@ -61,8 +61,11 @@ namespace ClickShow
                 Shutdown();
                 return;
             }
-            _showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings");
+            _showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings" + instanceSuffix);
             _runtime = new ClickShowRuntime();
+            _notifications = new UI.NotificationCenter(
+                () => _runtime?.Setting?.EnableNotifications != false);
+            _runtime.NoticeRequested += Runtime_NoticeRequested;
             var setting = _runtime.LoadSetting(out var notice);
             _accentCode = setting.AccentColor;
             _accentCustomColor = setting.CustomAccentColor;
@@ -80,16 +83,31 @@ namespace ClickShow
                 _settingsWindow?.Close();
                 Shutdown();
             };
-            _runtime.Start();
+            // Keep the normal executable, DPI manifest and cursor recovery guard.
+            // An isolated review owns its window only, not a second desktop hook.
+            if (previewOnly) _runtime.StartPreviewOnly();
+            else _runtime.Start();
             if (!string.IsNullOrEmpty(notice))
-                _runtime.ShowBalloon(notice, Hardcodet.Wpf.TaskbarNotification.BalloonIcon.Warning);
-            if (!silent)
+            {
+                _notifications.Show(new AppNotice
+                {
+                    Severity = NoticeSeverity.Warning,
+                    Title = TryFindResource("noticeTitleConfig") as string ?? "ClickShow++",
+                    Body = notice,
+                    DedupeKey = "startup-config"
+                });
+            }
+            _wakeRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettings, (_, _) =>
+                Dispatcher.InvokeAsync(() => ShowSettingsWindow(false)), null, Timeout.Infinite, false);
+            if (previewOnly || !silent)
             {
                 ShowSettingsWindow(false);
             }
-
-            _wakeRegistration = ThreadPool.RegisterWaitForSingleObject(_showSettings, (_, _) =>
-                Dispatcher.InvokeAsync(() => ShowSettingsWindow(false)), null, Timeout.Infinite, false);
+            if (previewOnly && _settingsWindow != null)
+            {
+                _settingsWindow.Closed += (_, _) => Shutdown();
+                AppLog.Info($"Preview-only window opened (hook={_runtime.HookStarted}, tray={_runtime.TaskbarIcon != null}).");
+            }
         }
 
         private RegisteredWaitHandle _wakeRegistration;
@@ -101,6 +119,7 @@ namespace ClickShow
             {
                 if (_runtime == null) return;
                 if (_uiThemeMode == UiThemeMode.System) ApplyTheme(ThemeWatcher.IsLightTheme);
+                else WindowThemeChanged?.Invoke(); // Transparency and contrast also affect fixed themes.
                 if (_runtime.Setting.ProfileMode == ProfileMode.System || _uiThemeMode == UiThemeMode.System)
                     _runtime.ApplySettings();
                 _settingsWindow?.OnSystemThemeChanged();
@@ -109,7 +128,9 @@ namespace ClickShow
         private bool _ownsMutex;
         private EventWaitHandle _showSettings;
         private ClickShowRuntime _runtime;
+        private UI.NotificationCenter _notifications;
         private MainWindow _settingsWindow;
+        private UI.OnboardingWindow _firstRunWindow;
         private ClickShowRuntime.WhatsNewEventArgs _pendingWhatsNew;
         private UI.WhatsNewDialog _whatsNewDialog;
         private static string _accentCode = AccentPalette.DefaultKey;
@@ -118,8 +139,62 @@ namespace ClickShow
         private static bool _isLightTheme = true;
 
         public static bool IsCurrentThemeLight => _isLightTheme;
+        internal static event Action WindowThemeChanged;
 
         public static ClickShowRuntime Runtime => (Current as App)?._runtime;
+
+        private void Runtime_NoticeRequested(object sender, AppNotice notice)
+        {
+            if (notice == null)
+            {
+                return;
+            }
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.InvokeAsync(() => _notifications?.Show(notice));
+                return;
+            }
+            _notifications?.Show(notice);
+        }
+
+        private void ShowFirstRunOnboarding(AppSetting setting)
+        {
+            var next = setting;
+            try
+            {
+                _firstRunWindow = new UI.OnboardingWindow(setting, true);
+                if (_firstRunWindow.ShowDialog() == true)
+                {
+                    next = _firstRunWindow.ResultSetting ?? setting;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Failed to show onboarding window.", ex);
+            }
+            finally
+            {
+                _firstRunWindow = null;
+            }
+
+            if (_runtime == null || Dispatcher.HasShutdownStarted) return;
+            next.OnboardingCompleted = true;
+            next.LastNotifiedVersion = setting.LastNotifiedVersion;
+            _accentCode = next.AccentColor;
+            _accentCustomColor = next.CustomAccentColor;
+            try
+            {
+                _runtime.ReplaceSetting(next);
+                ApplyUiThemeMode(next.UiThemeMode);
+                // The renderer captured the startup profile before the wizard opened.
+                _runtime.ApplySettings();
+                _runtime.SaveSettings();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn("Failed to apply onboarding settings.", ex);
+            }
+        }
 
         private void ShowSettingsWindow(bool showUpdate)
         {
@@ -129,10 +204,24 @@ namespace ClickShow
                 return;
             }
 
+            if (_runtime == null || Dispatcher.HasShutdownStarted) return;
+            // --silent defers first run until a user actually opens the settings.
+            // A second launch or a tray click during ShowDialog must not create another window.
+            if (_firstRunWindow != null)
+            {
+                _firstRunWindow.Activate();
+                return;
+            }
             if (_settingsWindow == null)
             {
+                if (!_runtime.Setting.OnboardingCompleted)
+                {
+                    ShowFirstRunOnboarding(_runtime.Setting);
+                    if (_runtime == null || Dispatcher.HasShutdownStarted) return;
+                }
                 var window = new MainWindow(_runtime);
                 _settingsWindow = window;
+                MainWindow = window;
                 window.InitializeSettingsView();
                 window.Closed += (_, _) =>
                 {
@@ -237,6 +326,12 @@ namespace ClickShow
             AppLog.Info("Application exit.");
             ThemeWatcher.ThemeChanged -= OnThemeChanged;
             _wakeRegistration?.Unregister(null);
+            if (_runtime != null)
+            {
+                _runtime.NoticeRequested -= Runtime_NoticeRequested;
+            }
+            _notifications?.Dispose();
+            _notifications = null;
             _runtime?.Dispose();
             _runtime = null;
             // 只有创建并持有互斥量的实例才能释放；副实例释放会抛异常
@@ -285,6 +380,7 @@ namespace ClickShow
                 dicts.Add(theme);
             }
             ApplyAccentPreset(_accentCode, light, _accentCustomColor);
+            WindowThemeChanged?.Invoke();
         }
 
         /// <summary>应用用户选择的强调色预设。</summary>
@@ -305,14 +401,17 @@ namespace ClickShow
                 : light
                     ? AccentPalette.Find(_accentCode).Light
                     : AccentPalette.Find(_accentCode).Dark;
-            var hover = Blend(accent, light ? Colors.Black : Colors.White, 0.14);
-            var soft = Blend(accent, (Current.Resources["Bg"] as SolidColorBrush)?.Color ?? Colors.White, light ? 0.88 : 0.82);
-            var fg = Luminance(accent) > 0.62 ? Colors.Black : Colors.White;
+            var bg = (Current.Resources["Bg"] as SolidColorBrush)?.Color ?? (light ? Colors.White : Colors.Black);
+            var face = (Current.Resources["ControlFace"] as SolidColorBrush)?.Color ?? bg;
+            var palette = AccentPalette.ForInterface(accent, bg, face, light);
 
             Current.Resources["Accent"] = Frozen(accent);
-            Current.Resources["AccentHover"] = Frozen(hover);
-            Current.Resources["AccentSoft"] = Frozen(soft);
-            Current.Resources["AccentForeground"] = Frozen(fg);
+            Current.Resources["AccentControl"] = Frozen(palette.Control);
+            Current.Resources["AccentInk"] = Frozen(palette.Ink);
+            Current.Resources["AccentWash"] = Frozen(palette.Wash);
+            Current.Resources["AccentHover"] = Frozen(palette.Hover);
+            Current.Resources["AccentSoft"] = Frozen(palette.Soft);
+            Current.Resources["AccentForeground"] = Frozen(palette.Foreground);
         }
 
         private static Color ParseAccentColor(string value, bool light)
@@ -327,17 +426,6 @@ namespace ClickShow
                 var fallback = AccentPalette.Find(AccentPalette.DefaultKey);
                 return light ? fallback.Light : fallback.Dark;
             }
-        }
-
-        private static Color Blend(Color a, Color b, double amountOfB)
-        {
-            byte Mix(byte x, byte y) => (byte)Math.Round(x * (1 - amountOfB) + y * amountOfB);
-            return Color.FromRgb(Mix(a.R, b.R), Mix(a.G, b.G), Mix(a.B, b.B));
-        }
-
-        private static double Luminance(Color c)
-        {
-            return (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
         }
 
         private static SolidColorBrush Frozen(Color c)

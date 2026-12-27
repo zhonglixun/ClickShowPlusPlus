@@ -1,6 +1,6 @@
 ; ClickShow++ 安装包脚本（full = 自包含，lite = 需 .NET 8 桌面运行时）
 #define MyAppName "ClickShow++"
-#define MyAppVersion "3.1.0"
+#define MyAppVersion "3.2.0"
 #define MyAppExeName "ClickShow.exe"
 
 #ifndef BuildFlavor
@@ -19,7 +19,13 @@
 AppId={{8D5F0C32-9A47-4E5B-B61A-3F2D5C8E9A10}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}
 DefaultDirName={autopf}\ClickShow
+DisableDirPage=no
+; Allow a drive root as input only. Normalize before leaving wpSelectDir,
+; and refuse a bare root at install time even for unattended installs.
+AllowRootDirectory=yes
+AppendDefaultDirName=yes
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=Output
@@ -114,14 +120,19 @@ Type: files; Name: "{app}\wpfgfx_cor3.dll"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startmenuicon
-Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"; Tasks: startmenuicon
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; Tasks: startmenuicon
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:runApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-// 根目录保护：用户选择磁盘根目录时自动套一层 ClickShow 文件夹
+function IsInstallRoot(const Dir: String): Boolean;
+begin
+  Result := AddBackslash(Dir) = AddBackslash(ExtractFileDrive(Dir));
+end;
+
+// 根目录保护：用户选择磁盘根目录时自动套一层 ClickShow 文件夹。
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Dir: String;
@@ -129,14 +140,17 @@ begin
   Result := True;
   if CurPageID = wpSelectDir then
   begin
-    Dir := WizardDirValue();
-    if (Length(Dir) <= 3) and (Copy(Dir, 2, 1) = ':') then
-    begin
-      Dir := Dir + 'ClickShow';
-      MsgBox('不能把文件直接散落在磁盘根目录，已自动改为安装到：' + #13#10 + Dir, mbInformation, MB_OK);
-      WizardForm.DirEdit.Text := Dir;
-    end;
+    Dir := WizardForm.DirEdit.Text;
+    if IsInstallRoot(Dir) then
+      WizardForm.DirEdit.Text := AddBackslash(Dir) + 'ClickShow';
   end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if IsInstallRoot(ExpandFileName(ExpandConstant('{app}'))) then
+    Result := SetupMessage(msgInvalidPath);
 end;
 
 procedure InitializeWizard();
@@ -179,15 +193,13 @@ begin
         Exit;
       end;
 end;
-#endif
-
-// 安装前检测：lite 版检查 .NET 8 桌面运行时；两者都提示关闭正在运行的实例（配合 CloseApplications=yes）
+// 安装前检测：两版均由 CloseApplications=yes 检测并提示关闭占用目标文件的程序。
+// Lite 还需确认已安装桌面运行时。
 function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
 begin
   Result := True;
-#if BuildFlavor == "lite"
   if not HasDotNet8DesktopRuntime() then
   begin
     if MsgBox(ExpandConstant('{cm:runtimeRequired}'), mbError, MB_YESNO) = IDYES then
@@ -195,7 +207,6 @@ begin
     Result := False;
     Exit;
   end;
-#endif
-  Exec('tasklist', '/FI "IMAGENAME eq ClickShow.exe" /NH', '', 0, ewWaitUntilTerminated, ResultCode);
 end;
+#endif
 

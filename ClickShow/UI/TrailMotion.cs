@@ -48,17 +48,21 @@ namespace ClickShow
 
     internal sealed class TrailMotion
     {
+        // Speed determines the visible reach, not the user's activation threshold.
+        // At 1250 DIP/s the reference length is reached; faster flicks have headroom.
+        internal const double MaxStretch = 1.40;
+        private const double ReferenceSpeed = 1250;
+        private const double Window = .028;
+        private const double InputGap = .055;
         private readonly TrailSample[] _points = new TrailSample[192];
         private int _head, _count;
-        private double _lastFast, _energy;
-        private double _growthStart, _growthFrom;
+        private double _lastFast, _energy, _reach, _visibility, _travel;
         private readonly TrailVertex[] _history = new TrailVertex[192];
-        private readonly TrailFairing _fairing = new();
-        private readonly TrailVertex[] _heading = new TrailVertex[TrailCurve.MaxKnots];
-        private int _headingCount;
+        private readonly TrailVertex[] _path = new TrailVertex[TrailFairing.Segments + 1];
+        private int _pathCount;
 
-        // Keep the cursor's own rotation tied to its measured movement.
-        internal ReadOnlySpan<TrailVertex> HeadingPath => _heading.AsSpan(0, _headingCount);
+        // Rotation and the rendered ribbon share a single centreline.
+        internal ReadOnlySpan<TrailVertex> HeadingPath => _path.AsSpan(0, _pathCount);
         internal Point Latest => Back(0).Point;
         public bool Active { get; private set; }
         public double Energy => _energy;
@@ -68,9 +72,8 @@ namespace ClickShow
         {
             _count = 0;
             Active = false;
-            _energy = 0;
-            _headingCount = 0;
-            _fairing.Reset();
+            _energy = _reach = _visibility = _travel = 0;
+            _pathCount = 0;
         }
 
         private TrailSample Back(int i) => _points[(_head + _points.Length - i) % _points.Length];
@@ -81,48 +84,73 @@ namespace ClickShow
             {
                 var prev = Back(0);
                 if (time <= prev.Time || point == prev.Point) return;
-                if (time - prev.Time > fade ||
-                    (time - prev.Time > .055 && Distance(prev.Point, point) > 64 * dpi) ||
-                    Distance(prev.Point, point) > dpi * 640) Clear();
+                double step = Distance(prev.Point, point);
+                if (time - prev.Time > fade || (time - prev.Time > InputGap && step > 64 * dpi) ||
+                    step > dpi * 640) Clear();
+                else _travel += step;
             }
             _head = (_head + 1) % _points.Length;
             _points[_head] = new TrailSample(point, time);
             _count = Math.Min(_points.Length, _count + 1);
             if (_count < 2) return;
 
-            // Estimate net velocity across a short window so hand tremor cannot trigger a tail.
-            var start = Back(1);
-            for (int i = 2; i < _count && time - start.Time < .020; i++)
-            {
-                var earlier = Back(i);
-                if (time - earlier.Time > .020001) break;
-                start = earlier;
-            }
-            double distance = Distance(point, start.Point) / dpi;
-            double velocity = distance / Math.Max(.008, time - start.Time);
             if (Active && time - _lastFast >= fade) Active = false;
-            if (distance < 4 || velocity < threshold * (Active ? .78 : 1)) return;
-            // The threshold controls activation, not a second threshold for visibility.
-            double target = Math.Clamp(.76 + .40 * (velocity / threshold - 1), .60, 1);
+            double speed = MeasureSpeed(point, time, dpi);
+            if (speed < threshold * (Active ? .78 : 1)) return;
+
+            double stretch = Math.Clamp(2 * speed / (speed + ReferenceSpeed), .45, MaxStretch);
+            double target = Math.Clamp(.76 + .40 * (speed / threshold - 1), .60, 1);
             if (!Active)
             {
-                _fairing.Reset();
                 _energy = target;
-                _growthStart = time;
-                _growthFrom = .09;
+                _reach = .12 * stretch;
+                _visibility = 1;
             }
             else
             {
-                if (time - _lastFast > .03)
+                double dt = time - _lastFast;
+                // A slow packet between fast ones signals braking. Two consecutive
+                // fast packets 16 ms apart can simply be a low polling rate mouse.
+                if (Back(1).Time > _lastFast || dt > InputGap)
                 {
-                    _growthFrom = Envelope(time, fade);
-                    _growthStart = time;
+                    double remaining = Release(time, fade);
+                    _reach *= remaining;
+                    _visibility *= remaining;
+                    dt = Math.Min(.003, time - Back(1).Time);
                 }
-                double response = target > _energy ? .016 : .048;
-                _energy += (target - _energy) * (1 - Math.Exp(-(time - _lastFast) / response));
+                // Bound how quickly the old, dim end can grow back after a pause.
+                double change = (stretch - _reach) * (1 - Math.Exp(-dt / (stretch > _reach ? .024 : .048)));
+                _reach += Math.Min(change, dt / .052);
+                _energy += (target - _energy) * (1 - Math.Exp(-dt / (target > _energy ? .016 : .048)));
+                _visibility += (1 - _visibility) * (1 - Math.Exp(-dt / .016));
             }
             Active = true;
             _lastFast = time;
+        }
+
+        private double MeasureSpeed(Point point, double time, double dpi)
+        {
+            // Net displacement gates a new gesture. Once moving, count the route
+            // around a bend instead of cancelling opposite legs of the swipe.
+            // Merge sub-5-DIP steps for speed only: high-rate ±1 px jitter must
+            // neither start a gesture nor keep a fading pointer replacement alive.
+            var start = Back(1);
+            var anchor = point;
+            double arc = 0;
+            for (int i = 1; i < _count; i++)
+            {
+                var sample = Back(i);
+                if (i > 1 && time - sample.Time > Window + .000001) break;
+                start = sample;
+                if (!Active) continue;
+                double chord = Distance(anchor, sample.Point);
+                if (chord < 5 * dpi) continue;
+                arc += chord;
+                anchor = sample.Point;
+            }
+            if (Active && arc == 0) return 0;
+            double distance = (arc + Distance(anchor, start.Point)) / dpi;
+            return distance < 5 ? 0 : distance / Math.Max(.008, time - start.Time);
         }
 
         internal static double Distance(Point a, Point b)
@@ -131,11 +159,10 @@ namespace ClickShow
             return Math.Sqrt(dx * dx + dy * dy);
         }
 
-        private double Envelope(double now, double fade)
+        private double Release(double now, double fade)
         {
             double t = Math.Clamp((now - _lastFast) / fade, 0, 1);
-            double growth = Math.Clamp((_lastFast - _growthStart) / .075, 0, 1);
-            return (1 - t * t * (3 - 2 * t)) * (_growthFrom + (1 - _growthFrom) * growth);
+            return 1 - t * t * (3 - 2 * t);
         }
 
         public int Sample(Span<TrailVertex> output, double now, double dpi, int length,
@@ -145,44 +172,31 @@ namespace ClickShow
         public int Sample(Span<TrailVertex> output, double now, double dpi, int length,
             double fade, out float opacity, Point tip)
         {
-            _headingCount = SampleHeading(now, dpi, length, fade, out opacity, tip);
-            return _fairing.Apply(HeadingPath, output, now);
-        }
-
-        private int SampleHeading(double now, double dpi, int length,
-            double fade, out float opacity, Point tip)
-        {
+            _pathCount = 0;
             opacity = 0;
             if (!Active || _count < 2 || now - _lastFast >= fade)
             {
                 Active = false;
                 return 0;
             }
-            double t = Math.Clamp((now - _lastFast) / fade, 0, 1);
-            double remain = 1 - t * t * (3 - 2 * t);
-            opacity = (float)remain;
-            double limit = length * dpi * Envelope(now, fade);
-            if (limit < 1 || opacity < .005f) return 0;
-            Point last = Back(0).Point;
-            _history[0] = new(last.X, last.Y, 0);
-            double distance = 0;
-            int count = 1;
-            for (int i = 1; i < _count; i++)
+            double remain = Release(now, fade);
+            opacity = (float)(_visibility * remain);
+            double limit = length * dpi * _reach * remain;
+            if (output.Length < 2 || limit < 2 || opacity < .005f) return 0;
+            // Keep the original knots. The curve builder clips by distance once,
+            // including any extra distance from the hook sample to the live tip.
+            double oldest = Back(0).Time - Math.Max(.32, fade);
+            int count = 0;
+            while (count < _count)
             {
-                var old = Back(i);
-                if (Back(0).Time - old.Time > Math.Max(.32, fade)) break;
-                double step = Distance(last, old.Point);
-                if (step < 1.5 * dpi && i + 1 < _count) continue;
-                if (step <= 0) continue;
-                var u = Math.Min(1, (limit - distance) / step);
-                distance += step * u;
-                _history[count++] = new((float)(last.X + (old.Point.X - last.X) * u),
-                    (float)(last.Y + (old.Point.Y - last.Y) * u), (float)(distance / limit));
-                if (distance >= limit - .001) break;
-                last = old.Point;
+                var sample = Back(count);
+                if (sample.Time < oldest) break;
+                _history[count++] = new(sample.Point.X, sample.Point.Y, 0);
             }
-            if (distance < 2) return 0;
-            return TrailCurve.Fit(_history.AsSpan(0, count), _heading, tip, dpi, limit);
+            var buffer = _path.AsSpan(0, Math.Min(_path.Length, output.Length));
+            _pathCount = TrailCurve.Fit(_history.AsSpan(0, count), buffer, tip, dpi, limit, _travel);
+            HeadingPath.CopyTo(output);
+            return _pathCount;
         }
     }
 }

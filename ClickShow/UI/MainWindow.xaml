@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:ClickShow"
     xmlns:settings="clr-namespace:ClickShow.Settings"
+    xmlns:ui="clr-namespace:ClickShow.UI"
     xmlns:utility="clr-namespace:ClickShow.Utility"
     Title="ClickShow++"
     Width="1120"
@@ -21,21 +22,26 @@
         <WindowChrome
             CaptionHeight="48"
             CornerRadius="0"
-            GlassFrameThickness="0"
+            GlassFrameThickness="-1"
             ResizeBorderThickness="6"
             UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <utility:StringToBrushConverter x:Key="StringToBrush" />
+        <utility:EffectSwatchBrushConverter x:Key="EffectSwatchBrush" />
         <utility:ContentWidthConverter x:Key="ContentWidth" />
         <local:EnumSelectionConverter x:Key="EnumSelection" />
+
+        <Style x:Key="PreferenceTitle" TargetType="TextBlock" BasedOn="{StaticResource CardTitle}">
+            <Setter Property="FontSize" Value="14" />
+        </Style>
 
         <Style x:Key="SoftPanel" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="10" />
         </Style>
 
         <Style x:Key="ColorTile" TargetType="Border">
@@ -48,7 +54,7 @@
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentControl}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -65,19 +71,15 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="NavGlyph" TargetType="Path">
-            <Setter Property="Width" Value="18" />
-            <Setter Property="Height" Value="18" />
-            <Setter Property="Margin" Value="0,0,10,0" />
-            <Setter Property="Fill" Value="Transparent" />
-            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-            <Setter Property="StrokeThickness" Value="1.5" />
-            <Setter Property="StrokeStartLineCap" Value="Round" />
-            <Setter Property="StrokeEndLineCap" Value="Round" />
-            <Setter Property="StrokeLineJoin" Value="Round" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Style x:Key="NavGlyph" TargetType="ContentControl" BasedOn="{StaticResource StudioGlyph}">
+            <Setter Property="Width" Value="21" />
+            <Setter Property="Height" Value="21" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChecked, ElementName=LayoutRailToggle}" Value="False">
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <DataTemplate x:Key="HoverDotGlyphTemplate">
@@ -92,7 +94,7 @@
                         Stroke="{DynamicResource CardBorderStrong}"
                         StrokeThickness="1" />
                     <Path
-                        Data="M9,7 L17,12.5 L13.5,13.2 L15,17 L13,17.8 L11.5,14 L9,16 Z"
+                        Data="M8.5,7.5 L18,11.5 L14.1,13.1 L12.5,17 Z"
                         Fill="#FFFFFFFF"
                         Stroke="#99000000"
                         StrokeLineJoin="Round"
@@ -134,7 +136,7 @@
         </Style>
 
         <Style x:Key="LayoutNav" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
-            <Setter Property="Padding" Value="2,5,6,5" />
+            <Setter Property="Padding" Value="14,6" />
             <Setter Property="Height" Value="Auto" />
             <Setter Property="MinHeight" Value="42" />
             <Style.Triggers>
@@ -146,26 +148,8 @@
         </Style>
 
         <DataTemplate x:Key="LayoutRipplesGlyph">
-            <Grid
-                Width="24"
-                Height="24"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-                <Ellipse
-                    Width="20"
-                    Height="20"
-                    Stroke="{DynamicResource TextSecondary}"
-                    StrokeThickness="1.2" />
-                <Ellipse
-                    Width="10"
-                    Height="10"
-                    Stroke="{DynamicResource Accent}"
-                    StrokeThickness="1.4" />
-                <Ellipse
-                    Width="3"
-                    Height="3"
-                    Fill="{DynamicResource Accent}" />
-            </Grid>
+            <ContentControl Style="{StaticResource StudioGlyph}" Width="22" Height="22"
+                            HorizontalAlignment="Center" ContentTemplate="{StaticResource Glyph.Ripple}" />
         </DataTemplate>
 
         <Style x:Key="LayoutQuickSwitch" TargetType="CheckBox" BasedOn="{StaticResource SwitchCheckBox}">
@@ -189,7 +173,7 @@
                                     </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
                                         <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource AccentSoft}" />
-                                        <Setter TargetName="BackgroundPanel" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        <Setter TargetName="BackgroundPanel" Property="BorderBrush" Value="{DynamicResource AccentControl}" />
                                         <Setter TargetName="Glyph" Property="Opacity" Value="1" />
                                     </Trigger>
                                     <Trigger Property="IsPressed" Value="True">
@@ -209,7 +193,7 @@
         </Style>
 
         <Style x:Key="LayoutGlowContour" TargetType="Path">
-            <Setter Property="Stroke" Value="{DynamicResource Accent}" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentControl}" />
             <Setter Property="StrokeLineJoin" Value="Round" />
             <Setter Property="Data" Value="M6,15 C7,9 15,4 21,7 C27,10 24,19 17,22 C9,26 4,21 6,15 Z" />
         </Style>
@@ -222,21 +206,60 @@
 
         <Style x:Key="LayoutJump" TargetType="RadioButton" BasedOn="{StaticResource SegItem}">
             <Setter Property="Padding" Value="3,4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StackTabIcons}" Value="True">
+                    <Setter Property="Padding" Value="1,2" />
+                    <Setter Property="FontSize" Value="12" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
-        <Style x:Key="LayoutJumpIcon" TargetType="Path" BasedOn="{StaticResource NavGlyph}">
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Setter Property="Width" Value="16" />
-            <Setter Property="Height" Value="16" />
+        <Style x:Key="LayoutJumpIcon" TargetType="ContentControl" BasedOn="{StaticResource StudioGlyph}">
+            <Setter Property="Margin" Value="0,0,7,0" />
+            <Setter Property="Width" Value="19" />
+            <Setter Property="Height" Value="19" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StackTabIcons}" Value="True">
+                    <Setter Property="DockPanel.Dock" Value="Top" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="Margin" Value="0,0,0,2" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
+
+        <!-- Read from the outer edge of each preview toward the centre. -->
+        <DataTemplate x:Key="PreviewPalette">
+            <StackPanel Orientation="Horizontal">
+                <StackPanel.Resources>
+                    <Style TargetType="Ellipse">
+                        <Setter Property="Width" Value="10" />
+                        <Setter Property="Height" Value="10" />
+                        <Setter Property="Margin" Value="0,0,6,0" />
+                        <Setter Property="Fill">
+                            <Setter.Value>
+                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                    <Binding Path="Color" />
+                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                </MultiBinding>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </StackPanel.Resources>
+                <Ellipse DataContext="{Binding MouseButtonSettings[Left]}" />
+                <Ellipse DataContext="{Binding MouseButtonSettings[Middle]}" />
+                <Ellipse DataContext="{Binding MouseButtonSettings[Right]}" />
+                <Ellipse DataContext="{Binding MouseButtonSettings[XButton1]}" />
+                <Ellipse DataContext="{Binding MouseButtonSettings[XButton2]}" Margin="0" />
+            </StackPanel>
+        </DataTemplate>
 
     </Window.Resources>
 
-    <Grid>
-        <Border x:Name="MicaFallback" Background="{DynamicResource Bg}" />
+    <Grid x:Name="RootLayout">
         <Border
             x:Name="RootSurface"
-            Background="{DynamicResource ShellSurface}"
+            Background="{DynamicResource RestingSurface}"
             BorderBrush="{DynamicResource WindowBorder}"
             BorderThickness="1"
             CornerRadius="8">
@@ -246,8 +269,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Compact Windows 11 style title bar -->
-                <Grid Grid.Row="0" Background="Transparent">
+                <!-- Keep the native drag area separate from the interactive title controls. -->
+                <Grid Grid.Row="0" Background="{DynamicResource TitleBarBg}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -258,8 +281,7 @@
                         <ToggleButton x:Name="LayoutRailToggle" Width="40" Height="34" Margin="0,0,10,0"
                                       IsChecked="True" Style="{StaticResource LayoutRailButton}"
                                       WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Path Width="17" Height="15" Stretch="Uniform" StrokeThickness="1.4" StrokeLineJoin="Round"
-                                  Stroke="{DynamicResource TextPrimary}" Data="M4,3 H20 Q22,3 22,5 V19 Q22,21 20,21 H4 Q2,21 2,19 V5 Q2,3 4,3 Z M9,3 V21 M5,8 H6 M5,12 H6" />
+                            <ContentControl Style="{StaticResource StudioGlyph}" ContentTemplate="{StaticResource Glyph.Rail}" />
                         </ToggleButton>
                         <Image
                             Width="22"
@@ -276,10 +298,112 @@
                             Text="ClickShow++" />
                     </StackPanel>
 
-                    <Border
-                        Grid.Column="1"
-                        Background="Transparent"
-                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" />
+                    <Grid Grid.Column="1" Margin="4,0">
+                        <Border
+                            Background="Transparent"
+                            MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" />
+                        <Border
+                            x:Name="SettingsSearchHost"
+                            MaxWidth="312"
+                            Height="34"
+                            Margin="8,0"
+                            VerticalAlignment="Center"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource InputBg}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ControlEdge}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderStrong}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentControl}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentControl Style="{StaticResource StudioGlyph}" Width="17" Height="17" Margin="10,0,0,0"
+                                                ContentTemplate="{StaticResource Glyph.Search}" />
+                                <!-- Share the inset; TextBoxView already reserves 2 DIP on each side for the caret. -->
+                                <Grid Grid.Column="1" Margin="6,0,0,0">
+                                    <TextBlock
+                                        x:Name="SettingsSearchPlaceholder"
+                                        Margin="2,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="{Binding FontSize, ElementName=SettingsSearchBox}"
+                                        Foreground="{DynamicResource TextTertiary}"
+                                        IsHitTestVisible="False"
+                                        TextTrimming="CharacterEllipsis"
+                                        Text="{DynamicResource searchPlaceholder}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Text, ElementName=SettingsSearchBox}" Value="" />
+                                                            <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=SettingsSearchHost}" Value="False" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBox
+                                        x:Name="SettingsSearchBox"
+                                        Height="30"
+                                        MinHeight="30"
+                                        Padding="0"
+                                        VerticalContentAlignment="Center"
+                                        AutomationProperties.AcceleratorKey="Ctrl+F"
+                                        AutomationProperties.Name="{DynamicResource searchPlaceholder}"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        FontSize="13"
+                                        PreviewKeyDown="SettingsSearch_PreviewKeyDown"
+                                        TextChanged="SettingsSearch_TextChanged"
+                                        WindowChrome.IsHitTestVisibleInChrome="True" />
+                                </Grid>
+                                <Border Grid.Column="2" Margin="4,0,6,0" Padding="6,1" VerticalAlignment="Center"
+                                        CornerRadius="5" Background="{DynamicResource ChipBg}" IsHitTestVisible="False"
+                                        Visibility="{Binding Visibility, ElementName=SettingsSearchPlaceholder}">
+                                    <TextBlock Text="Ctrl + F" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
+                                </Border>
+                                <Button
+                                    x:Name="SettingsSearchClear"
+                                    Grid.Column="2"
+                                    Width="24"
+                                    Height="24"
+                                    Margin="0,0,3,0"
+                                    AutomationProperties.Name="{DynamicResource searchClear}"
+                                    Click="SettingsSearchClear_Click"
+                                    Style="{StaticResource NoticeCloseButton}"
+                                    ToolTip="{DynamicResource searchClear}"
+                                    Visibility="Collapsed"
+                                    WindowChrome.IsHitTestVisibleInChrome="True">
+                                    <Path
+                                        Width="8"
+                                        Height="8"
+                                        Data="M2,2 L6,6 M6,2 L2,6"
+                                        Stretch="Uniform"
+                                        Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                        StrokeEndLineCap="Round"
+                                        StrokeStartLineCap="Round"
+                                        StrokeThickness="1.2" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
 
                     <StackPanel
                         Grid.Column="2"
@@ -296,7 +420,7 @@
                             <Path
                                 Width="11"
                                 Height="11"
-                                Data="M2,7H14V9H2Z"
+                                Data="M2,7H14V8.3H2Z"
                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                 Stretch="Uniform" />
                         </Button>
@@ -310,12 +434,12 @@
                             <Grid Width="11" Height="11">
                                 <Path
                                     x:Name="MaxIcon"
-                                    Data="M2,2H14V14H2V2M4,4V12H12V4Z"
+                                    Data="M0,0 H11 V11 H0 Z M1.2,1.2 V9.8 H9.8 V1.2 Z"
                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                     Stretch="Uniform" />
                                 <Path
                                     x:Name="RestoreIcon"
-                                    Data="M5,5H11V11H5V5M2,8H5V2H12V9H9V8H10V4H4V8H3V10H8V9H2V8Z"
+                                    Data="M0,3 H8 V11 H0 Z M1,4 V10 H7 V4 Z M3,0 H11 V8 H9 V7 H10 V1 H4 V2 H3 Z"
                                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                     Stretch="Uniform"
                                     Visibility="Collapsed" />
@@ -331,21 +455,25 @@
                             <Path
                                 Width="11"
                                 Height="11"
-                                Data="M3,4.4L4.4,3L8,6.6L11.6,3L13,4.4L9.4,8L13,11.6L11.6,13L8,9.4L4.4,13L3,11.6L6.6,8Z"
+                                Data="M0,0.9 L0.9,0 L5.5,4.6 L10.1,0 L11,0.9 L6.4,5.5 L11,10.1 L10.1,11 L5.5,6.4 L0.9,11 L0,10.1 L4.6,5.5 Z"
                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                 Stretch="Uniform" />
                         </Button>
                     </StackPanel>
                 </Grid>
 
-                <Grid Grid.Row="1">
+                <Grid Grid.Row="1" Margin="0,1,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
+                    <Border Grid.ColumnSpan="2" Height="1" Margin="0,-1,0,0" VerticalAlignment="Top"
+                            Background="{DynamicResource SidebarBorder}" IsHitTestVisible="False" />
+
                     <!-- Navigation rail -->
-                    <Border Grid.Column="0" BorderBrush="{DynamicResource SidebarBorder}" BorderThickness="0,0,1,0">
+                    <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" CornerRadius="0,0,0,7"
+                            BorderBrush="{DynamicResource SidebarBorder}" BorderThickness="0,0,1,0">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Width" Value="196" />
@@ -356,7 +484,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <Grid Margin="8,6,8,14">
+                        <Grid Margin="8,10,8,14">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
@@ -367,9 +495,8 @@
                                              Checked="Nav_Checked" Style="{StaticResource LayoutNav}"
                                              AutomationProperties.Name="{DynamicResource navAppearance}">
                                     <Grid>
-                                        <Path HorizontalAlignment="Left" Style="{StaticResource NavGlyph}"
-                                              Data="M4 20L5 15.5L15.5 5A2.12 2.12 0 0 1 18.5 8L8 18.5L4 20Z M13.5 7L16.5 10" />
-                                        <TextBlock Margin="28,0,0,0" VerticalAlignment="Center"
+                                        <ContentControl Style="{StaticResource NavGlyph}" ContentTemplate="{StaticResource Glyph.Appearance}" />
+                                        <TextBlock Margin="32,0,0,0" VerticalAlignment="Center"
                                                    Text="{DynamicResource navAppearance}" TextWrapping="Wrap"
                                                    Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}" />
                                     </Grid>
@@ -379,9 +506,8 @@
                                              Checked="Nav_Checked" Style="{StaticResource LayoutNav}"
                                              AutomationProperties.Name="{DynamicResource secSilence}">
                                     <Grid>
-                                        <Path HorizontalAlignment="Left" Style="{StaticResource NavGlyph}"
-                                              Data="M3 3L21 21 M10.6 5.4C11.05 5.3 11.5 5.25 12 5.25C17.4 5.25 20.75 12 20.75 12C20.2 13.2 19.4 14.35 18.4 15.3 M6.2 7.15C4.3 8.8 3.25 12 3.25 12C3.25 12 6.6 18.75 12 18.75C13.2 18.75 14.3 18.45 15.3 17.95 M9.9 9.9A3 3 0 0 0 14.1 14.1" />
-                                        <TextBlock Margin="28,0,0,0" VerticalAlignment="Center"
+                                        <ContentControl Style="{StaticResource NavGlyph}" ContentTemplate="{StaticResource Glyph.Silence}" />
+                                        <TextBlock Margin="32,0,0,0" VerticalAlignment="Center"
                                                    Text="{DynamicResource secSilence}" TextWrapping="Wrap"
                                                    Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}" />
                                     </Grid>
@@ -391,17 +517,40 @@
                                              Checked="Nav_Checked" Style="{StaticResource LayoutNav}"
                                              AutomationProperties.Name="{DynamicResource secGeneral}">
                                     <Grid>
-                                        <Path HorizontalAlignment="Left" Style="{StaticResource NavGlyph}"
-                                              Data="M4 6H20 M4 12H20 M4 18H20 M9 4V8 M15 10V14 M7 16V20" />
-                                        <TextBlock Margin="28,0,0,0" VerticalAlignment="Center"
+                                        <ContentControl Style="{StaticResource NavGlyph}" ContentTemplate="{StaticResource Glyph.General}" />
+                                        <TextBlock Margin="32,0,0,0" VerticalAlignment="Center"
                                                    Text="{DynamicResource secGeneral}" TextWrapping="Wrap"
                                                    Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}" />
                                         <Ellipse x:Name="UpdateNavDot" Width="7" Height="7" HorizontalAlignment="Right"
                                                  VerticalAlignment="Top" Margin="0,-3,-2,0"
-                                                 Fill="{DynamicResource Accent}" Visibility="Collapsed" />
+                                                 Fill="{DynamicResource AccentControl}" Visibility="Collapsed" />
                                     </Grid>
                                 </RadioButton>
                             </StackPanel>
+
+                            <!-- A still echo of the glow contour in the unused rail space.
+                                 It never consumes a layout row or runs an animation. -->
+                            <Viewbox Grid.Row="1" Margin="-8,0,-8,0" MaxHeight="204" VerticalAlignment="Bottom"
+                                     IsHitTestVisible="False" StretchDirection="DownOnly"
+                                     Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}">
+                                <Canvas Width="196" Height="204" ClipToBounds="True">
+                                    <Canvas.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="Transparent" Offset="0" />
+                                            <GradientStop Color="White" Offset="0.44" />
+                                            <GradientStop Color="Transparent" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Canvas.OpacityMask>
+                                    <Path Stroke="{DynamicResource AccentWash}" StrokeThickness="32" Opacity="0.32"
+                                          Data="M-48,155 C28,32 174,42 112,163 C82,221 13,237 -38,222" />
+                                    <Path Stroke="{DynamicResource AccentControl}" StrokeThickness="1.2" Opacity="0.16"
+                                          Data="M-28,138 C30,51 144,55 98,148 S-53,249 -28,138 Z" />
+                                    <Path Stroke="{DynamicResource AccentControl}" StrokeThickness="1.2" Opacity="0.11"
+                                          Data="M-54,128 C45,-14 219,32 136,166 S-99,269 -54,128 Z" />
+                                    <Path Stroke="{DynamicResource AccentControl}" StrokeThickness="1.2" Opacity="0.08"
+                                          Data="M-78,99 C42,-58 273,-9 176,172 S-101,271 -78,99 Z" />
+                                </Canvas>
+                            </Viewbox>
 
                             <StackPanel Grid.Row="2">
                                 <Border Height="1" Margin="6,0,6,10" Background="{DynamicResource SidebarBorder}" />
@@ -433,7 +582,7 @@
                                                    Text="{Binding HoverDotSidebarLabel}" />
                                     </DockPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.1.0"
+                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.2.0"
                                            Foreground="{DynamicResource TextTertiary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -450,6 +599,7 @@
                     </Border>
 
                     <!-- Pages -->
+                    <Border Grid.Column="1" Background="{DynamicResource ContentBg}" CornerRadius="0,0,7,0" />
                     <Grid Grid.Column="1" Background="Transparent">
                         <Grid x:Name="AppearancePage">
                             <Grid.RowDefinitions>
@@ -461,7 +611,7 @@
 
                             <!-- The pinned rows follow the scroll viewport, excluding the scrollbar. -->
                             <Grid Style="{StaticResource LayoutPinned}">
-                                <Grid MaxWidth="1040" Margin="24,6,24,12">
+                                <Grid MaxWidth="1040" Margin="24,12,24,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -471,7 +621,7 @@
                                                    VerticalAlignment="Center" Margin="0,0,16,0" />
                                         <TextBlock x:Name="LayoutPreviewHint" Style="{StaticResource SmallHint}" Text="{DynamicResource layoutPreviewHint}" />
                                     </DockPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel x:Name="EffectStyleGroup" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="LayoutEffectLabel" Text="{DynamicResource effectStyle}" TextWrapping="Wrap"
                                                    Margin="0,0,12,0" MaxWidth="145" Style="{StaticResource FieldLabel}" />
                                         <local:SegmentedBar>
@@ -482,7 +632,7 @@
                                                     <DockPanel>
                                                         <Grid x:Name="LayoutClassicSample" Width="30" Height="30" Margin="0,0,6,0"
                                                               RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
-                                                            <Ellipse Width="19" Height="19" StrokeThickness="1.75" Stroke="{DynamicResource Accent}" />
+                                                            <Ellipse Width="19" Height="19" StrokeThickness="1.75" Stroke="{DynamicResource AccentControl}" />
                                                         </Grid>
                                                         <TextBlock Text="{DynamicResource effectClassic}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                     </DockPanel>
@@ -510,13 +660,13 @@
 
                             <Grid Grid.Row="1" Style="{StaticResource LayoutPinned}">
                                 <Border MaxWidth="1040" Margin="24,0" DataContext="{Binding Editing}"
-                                        BorderThickness="1" CornerRadius="10" SnapsToDevicePixels="True">
+                                        BorderThickness="1" CornerRadius="14" SnapsToDevicePixels="True">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderStrong}" />
                                             <Style.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentControl}" />
                                                 </Trigger>
                                             </Style.Triggers>
                                         </Style>
@@ -528,9 +678,9 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Background="#FFFFFFFF" CornerRadius="9,0,0,9" />
-                                        <Border Grid.Column="1" Background="#FF151719" CornerRadius="0,9,9,0" />
-                                        <Grid Margin="14,10,10,10" IsHitTestVisible="False">
+                                        <Border Background="#FFFFFFFF" CornerRadius="13,0,0,13" />
+                                        <Border Grid.Column="1" Background="#FF151719" CornerRadius="0,13,13,0" />
+                                        <Grid Margin="16,12,10,14" IsHitTestVisible="False">
                                             <DockPanel VerticalAlignment="Top" HorizontalAlignment="Left">
                                                 <Viewbox
                                                     Width="14"
@@ -554,36 +704,10 @@
                                                 <TextBlock FontWeight="SemiBold" FontSize="12" Foreground="#B3000000"
                                                            TextWrapping="Wrap" Text="{DynamicResource themeLight}" />
                                             </DockPanel>
-                                            <StackPanel
-                                                VerticalAlignment="Bottom"
-                                                Orientation="Horizontal">
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[Middle].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[Right].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[XButton1].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Fill="{Binding MouseButtonSettings[XButton2].Color, Converter={StaticResource StringToBrush}}" />
-                                            </StackPanel>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PreviewPalette}"
+                                                              HorizontalAlignment="Left" VerticalAlignment="Bottom" />
                                         </Grid>
-                                        <Grid Grid.Column="1" Margin="10,10,14,10" IsHitTestVisible="False">
+                                        <Grid Grid.Column="1" Margin="10,12,16,14" IsHitTestVisible="False">
                                             <DockPanel HorizontalAlignment="Right" VerticalAlignment="Top">
                                                 <Path
                                                     Width="14"
@@ -595,48 +719,21 @@
                                                 <TextBlock FontWeight="SemiBold" FontSize="12" Foreground="#B3FFFFFF"
                                                            TextWrapping="Wrap" Text="{DynamicResource themeDark}" />
                                             </DockPanel>
-                                            <StackPanel
-                                                VerticalAlignment="Bottom"
-                                                HorizontalAlignment="Right"
-                                                Orientation="Horizontal">
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[XButton2].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[XButton1].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[Right].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Margin="0,0,6,0"
-                                                    Fill="{Binding MouseButtonSettings[Middle].Color, Converter={StaticResource StringToBrush}}" />
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    Fill="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}" />
-                                            </StackPanel>
+                                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PreviewPalette}"
+                                                              HorizontalAlignment="Right" VerticalAlignment="Bottom" FlowDirection="RightToLeft" />
                                         </Grid>
                                     </Grid>
                                 </Border>
                             </Grid>
 
                             <Grid Grid.Row="2" Style="{StaticResource LayoutPinned}">
-                                <local:SegmentedBar MaxWidth="1040" Margin="24,7,24,3">
+                                <local:SegmentedBar Style="{StaticResource SectionTabs}" MaxWidth="1040" Margin="24,7,24,5">
                                     <UniformGrid x:Name="LayoutSectionLinks" Columns="5">
                                         <RadioButton x:Name="LayoutProfilesLink" GroupName="LayoutSections" IsChecked="True"
                                                      Style="{StaticResource LayoutJump}" Click="LayoutJump_Click"
                                                      AutomationProperties.Name="{DynamicResource layoutProfiles}">
                                             <DockPanel>
-                                                <Path Style="{StaticResource LayoutJumpIcon}" Data="M4,4 H20 V20 H4 Z M12,4 V20 M15,8 H17 M15,12 H17 M15,16 H17" />
+                                                <ContentControl Style="{StaticResource LayoutJumpIcon}" ContentTemplate="{StaticResource Glyph.Profiles}" />
                                                 <TextBlock VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                                            Text="{DynamicResource layoutProfiles}" />
                                             </DockPanel>
@@ -645,7 +742,7 @@
                                                      Style="{StaticResource LayoutJump}" Click="LayoutJump_Click"
                                                      AutomationProperties.Name="{DynamicResource layoutRipples}">
                                             <DockPanel>
-                                                <Path Style="{StaticResource LayoutJumpIcon}" Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z" />
+                                                <ContentControl Style="{StaticResource LayoutJumpIcon}" ContentTemplate="{StaticResource Glyph.Ripple}" />
                                                 <TextBlock VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                                            Text="{DynamicResource layoutRipples}" />
                                             </DockPanel>
@@ -654,7 +751,7 @@
                                                      Style="{StaticResource LayoutJump}" Click="LayoutJump_Click"
                                                      AutomationProperties.Name="{DynamicResource layoutScroll}">
                                             <DockPanel>
-                                                <Path Style="{StaticResource LayoutJumpIcon}" Data="M6,8 L12,2 L18,8 M6,16 L12,22 L18,16 M12,3 V21" />
+                                                <ContentControl Style="{StaticResource LayoutJumpIcon}" ContentTemplate="{StaticResource Glyph.Wheel}" />
                                                 <TextBlock VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                                            Text="{DynamicResource layoutScroll}" />
                                             </DockPanel>
@@ -663,7 +760,7 @@
                                                      Style="{StaticResource LayoutJump}" Click="LayoutJump_Click"
                                                      AutomationProperties.Name="{DynamicResource layoutDot}">
                                             <DockPanel>
-                                                <Path Style="{StaticResource LayoutJumpIcon}" Data="M12,2 A10,10 0 1 1 11.99,2 Z M9,7 L17,12 L13,13 L15,17 L13,18 L11,14 L9,16 Z" />
+                                                <ContentControl Style="{StaticResource LayoutJumpIcon}" ContentTemplate="{StaticResource Glyph.Marker}" />
                                                 <TextBlock VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                                            Text="{DynamicResource layoutDot}" />
                                             </DockPanel>
@@ -672,7 +769,7 @@
                                                      Style="{StaticResource LayoutJump}" Click="LayoutJump_Click"
                                                      AutomationProperties.Name="{DynamicResource layoutTrail}">
                                             <DockPanel>
-                                                <Path Style="{StaticResource LayoutJumpIcon}" Data="M2,17 C6,8 12,19 17,7 M2,12 C5,8 10,14 13,8 M16,6 A3,3 0 1 1 22,6 A3,3 0 1 1 16,6 Z" />
+                                                <ContentControl Style="{StaticResource LayoutJumpIcon}" ContentTemplate="{StaticResource Glyph.Trail}" />
                                                 <TextBlock VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
                                                            Text="{DynamicResource layoutTrail}" />
                                             </DockPanel>
@@ -684,7 +781,7 @@
                             <ScrollViewer x:Name="AppearanceScroll" Grid.Row="3" FocusVisualStyle="{x:Null}"
                                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                 <StackPanel x:Name="AppearanceContent" MaxWidth="1040" Margin="24,6,24,16">
-                                    <ContentControl x:Name="LayoutProfileCard" Padding="16,12" Style="{StaticResource Card}">
+                                    <ContentControl x:Name="LayoutProfileCard" Padding="18,13" Style="{StaticResource Card}">
                                         <Grid Grid.IsSharedSizeScope="True">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="3*" />
@@ -705,7 +802,10 @@
                                                     </Style>
                                                 </StackPanel.Style>
                                                 <WrapPanel Margin="0,0,0,8">
-                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource secConfig}" />
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Profiles}" />
+                                                        <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource secConfig}" />
+                                                    </DockPanel>
                                                     <TextBlock x:Name="LayoutActiveProfile" Margin="12,0,0,0" Style="{StaticResource SmallHint}"
                                                                Visibility="{Binding IsChecked, ElementName=ModeSystemRadio, Converter={StaticResource LayoutBooleanVisibility}}" />
                                                     <TextBlock Margin="12,0,0,0" Text="{DynamicResource layoutFixedProfile}">
@@ -769,11 +869,10 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock
-                                                        Style="{StaticResource CardTitle}"
-                                                        Text="{DynamicResource secRipple}" />
-                                                </StackPanel>
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Ripple}" />
+                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource secRipple}" />
+                                                </DockPanel>
                                                 <StackPanel
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
@@ -790,14 +889,14 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <Grid Margin="0,13,0,0">
+                                            <Grid x:Name="RippleSizeRow" Margin="0,10,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition
                                                         Width="Auto"
                                                         MinWidth="108"
                                                         SharedSizeGroup="SettingLabel" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="58" />
+                                                    <ColumnDefinition Width="Auto" MinWidth="58" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock
                                                     Margin="0,0,12,0"
@@ -815,17 +914,17 @@
                                                 <TextBlock
                                                     Grid.Column="2"
                                                     Style="{StaticResource MetricText}"
-                                                    Text="{Binding IndicatorSize, StringFormat={}{0:0} px}" />
+                                                    Text="{Binding DataContext.RippleSizeSummary, RelativeSource={RelativeSource AncestorType=Window}}" />
                                             </Grid>
 
-                                            <Grid Margin="0,6,0,0">
+                                            <Grid x:Name="RippleDurationRow" Margin="0,6,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition
                                                         Width="Auto"
                                                         MinWidth="108"
                                                         SharedSizeGroup="SettingLabel" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="58" />
+                                                    <ColumnDefinition Width="Auto" MinWidth="58" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock
                                                     Margin="0,0,12,0"
@@ -843,10 +942,10 @@
                                                 <TextBlock
                                                     Grid.Column="2"
                                                     Style="{StaticResource MetricText}"
-                                                    Text="{Binding RippleDurationMs, StringFormat={}{0:0} ms}" />
+                                                    Text="{Binding DataContext.RippleDurationSummary, RelativeSource={RelativeSource AncestorType=Window}}" />
                                             </Grid>
 
-                                            <Grid Margin="0,8,0,0">
+                                            <Grid x:Name="EasingRow" Margin="0,8,0,0">
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
@@ -916,7 +1015,8 @@
                                                     </local:SegmentedBar>
                                             </Grid>
 
-                                            <Grid Margin="0,16,0,0">
+                                            <Border Height="1" Margin="0,15,0,13" Background="{DynamicResource CardBorder}" />
+                                            <Grid x:Name="HoldFeedbackRow">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
@@ -939,7 +1039,7 @@
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                             <Grid
-                                                Margin="20,8,0,0"
+                                                Margin="20,5,0,0"
                                                 IsEnabled="{Binding EnableHoldFeedback}">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -957,7 +1057,7 @@
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                             <Grid
-                                                Margin="20,8,0,0"
+                                                Margin="20,5,0,0"
                                                 IsEnabled="{Binding EnableHoldFeedback}">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -975,7 +1075,7 @@
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
                                             <Grid
-                                                Margin="20,8,0,0"
+                                                Margin="20,5,0,0"
                                                 IsEnabled="{Binding EnableHoldFeedback}">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -992,15 +1092,38 @@
                                                     IsChecked="{Binding SuppressHoldOnTextSelection, Mode=TwoWay}"
                                                     Style="{StaticResource SwitchCheckBox}" />
                                             </Grid>
+                                            <TextBlock
+                                                Margin="20,8,0,0"
+                                                Text="{DynamicResource holdOptionsDisabledHint}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SmallHint}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EnableHoldFeedback}" Value="False">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <Button
+                                                x:Name="RippleResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="RippleCardReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
                                     <!-- Presets -->
-                                    <ContentControl Style="{StaticResource Card}" DataContext="{Binding Editing}">
+                                    <ContentControl x:Name="LayoutPresetCard" Style="{StaticResource Card}" DataContext="{Binding Editing}">
                                         <StackPanel>
-                                            <TextBlock
-                                                Style="{StaticResource CardTitle}"
-                                                Text="{DynamicResource presetTheme}" />
+                                            <DockPanel VerticalAlignment="Center">
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Swatches}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource presetTheme}" />
+                                            </DockPanel>
 
                                             <UniformGrid x:Name="LayoutPresetGrid" Columns="9" Margin="-3,12,-3,-3">
                                                 <RadioButton
@@ -1018,18 +1141,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border
+                                                        <ui:EffectColorStrip
                                                             Height="18"
-                                                            ClipToBounds="True"
-                                                            CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FF3B82F6" />
-                                                                <Border Background="#FF22C55E" />
-                                                                <Border Background="#FFF97316" />
-                                                                <Border Background="#FF9CA3AF" />
-                                                                <Border Background="#FF8B5CF6" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                            Color1="{x:Static utility:RippleThemePresets.ClassicLeft}"
+                                                            Color2="{x:Static utility:RippleThemePresets.ClassicMiddle}"
+                                                            Color3="{x:Static utility:RippleThemePresets.ClassicRight}"
+                                                            Color4="{x:Static utility:RippleThemePresets.ClassicX1}"
+                                                            Color5="{x:Static utility:RippleThemePresets.ClassicX2}"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock
                                                             Grid.Row="1"
                                                             Margin="0,3,0,0"
@@ -1055,15 +1174,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FF39FF14" />
-                                                                <Border Background="#FFFF2D95" />
-                                                                <Border Background="#FF00E5FF" />
-                                                                <Border Background="#FFFFE600" />
-                                                                <Border Background="#FFB026FF" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FF39FF14"
+                                                            Color2="#FFFF2D95"
+                                                            Color3="#FF00E5FF"
+                                                            Color4="#FFFFE600"
+                                                            Color5="#FFB026FF"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetNeon}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1082,15 +1200,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FFFF6B9D" />
-                                                                <Border Background="#FF4ECDC4" />
-                                                                <Border Background="#FFFFD166" />
-                                                                <Border Background="#FF7C83FD" />
-                                                                <Border Background="#FF9BF6FF" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FFFF6B9D"
+                                                            Color2="#FF4ECDC4"
+                                                            Color3="#FFFFD166"
+                                                            Color4="#FF7C83FD"
+                                                            Color5="#FF9BF6FF"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetCandy}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1109,15 +1226,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FF0077B6" />
-                                                                <Border Background="#FF00B4D8" />
-                                                                <Border Background="#FF48CAE4" />
-                                                                <Border Background="#FF06D6A0" />
-                                                                <Border Background="#FF8ECAE6" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FF0077B6"
+                                                            Color2="#FF00B4D8"
+                                                            Color3="#FF48CAE4"
+                                                            Color4="#FF06D6A0"
+                                                            Color5="#FF8ECAE6"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetOcean}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1136,15 +1252,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FFFF5E5B" />
-                                                                <Border Background="#FFFF9F1C" />
-                                                                <Border Background="#FFFFD166" />
-                                                                <Border Background="#FFE76F51" />
-                                                                <Border Background="#FFF72585" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FFFF5E5B"
+                                                            Color2="#FFFF9F1C"
+                                                            Color3="#FFFFD166"
+                                                            Color4="#FFE76F51"
+                                                            Color5="#FFF72585"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetSunset}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1163,15 +1278,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FF38B000" />
-                                                                <Border Background="#FFFFD60A" />
-                                                                <Border Background="#FF1B998B" />
-                                                                <Border Background="#FF95D5B2" />
-                                                                <Border Background="#FFD9822B" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FF38B000"
+                                                            Color2="#FFFFD60A"
+                                                            Color3="#FF1B998B"
+                                                            Color4="#FF95D5B2"
+                                                            Color5="#FFD9822B"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetForest}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1190,15 +1304,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FF7B2CBF" />
-                                                                <Border Background="#FF9D4EDD" />
-                                                                <Border Background="#FFC77DFF" />
-                                                                <Border Background="#FFFF6BD6" />
-                                                                <Border Background="#FFE56399" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FF7B2CBF"
+                                                            Color2="#FF9D4EDD"
+                                                            Color3="#FFC77DFF"
+                                                            Color4="#FFFF6BD6"
+                                                            Color5="#FFE56399"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetBerry}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1217,15 +1330,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="#FFFF8FA3" />
-                                                                <Border Background="#FFFFC971" />
-                                                                <Border Background="#FF8EE3EF" />
-                                                                <Border Background="#FFB9FBC0" />
-                                                                <Border Background="#FFCDB4DB" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="#FFFF8FA3"
+                                                            Color2="#FFFFC971"
+                                                            Color3="#FF8EE3EF"
+                                                            Color4="#FFB9FBC0"
+                                                            Color5="#FFCDB4DB"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetMacaron}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1244,15 +1356,14 @@
                                                             <RowDefinition Height="18" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <Border Height="18" ClipToBounds="True" CornerRadius="4">
-                                                            <UniformGrid Columns="5">
-                                                                <Border Background="{Binding MouseButtonSettings[Left].Color, Converter={StaticResource StringToBrush}}" />
-                                                                <Border Background="{Binding MouseButtonSettings[Middle].Color, Converter={StaticResource StringToBrush}}" />
-                                                                <Border Background="{Binding MouseButtonSettings[Right].Color, Converter={StaticResource StringToBrush}}" />
-                                                                <Border Background="{Binding MouseButtonSettings[XButton1].Color, Converter={StaticResource StringToBrush}}" />
-                                                                <Border Background="{Binding MouseButtonSettings[XButton2].Color, Converter={StaticResource StringToBrush}}" />
-                                                            </UniformGrid>
-                                                        </Border>
+                                                        <ui:EffectColorStrip
+                                                            Height="18"
+                                                            Color1="{Binding MouseButtonSettings[Left].Color}"
+                                                            Color2="{Binding MouseButtonSettings[Middle].Color}"
+                                                            Color3="{Binding MouseButtonSettings[Right].Color}"
+                                                            Color4="{Binding MouseButtonSettings[XButton1].Color}"
+                                                            Color5="{Binding MouseButtonSettings[XButton2].Color}"
+                                                            Glow="{Binding DataContext.Setting.EnableGlow, RelativeSource={RelativeSource AncestorType=Window}}" />
                                                         <TextBlock Grid.Row="1" Margin="0,3,0,0" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource presetCustom}" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </RadioButton>
@@ -1261,10 +1372,12 @@
                                     </ContentControl>
 
                                     <!-- Per-button colors -->
-                                    <ContentControl Style="{StaticResource Card}" DataContext="{Binding Editing}">
+                                    <ContentControl x:Name="LayoutColorCard" Style="{StaticResource Card}" DataContext="{Binding Editing}">
                                         <StackPanel>
-                                            <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,8"
-                                                       Text="{DynamicResource layoutButtonColors}" />
+                                            <DockPanel VerticalAlignment="Center" Margin="0,0,0,8">
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Mouse}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource layoutButtonColors}" />
+                                            </DockPanel>
                                             <Border>
                                                 <Border.Style>
                                                     <Style TargetType="Border">
@@ -1292,26 +1405,25 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Viewbox Width="24" Height="24" Margin="0,0,8,0">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V15.2A6.8,6.8 0 0,0 18.8,15.2V9A6.8,6.8 0 0,0 12,2.2Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.3" />
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V10.4H12Z" Fill="{DynamicResource Accent}" />
-                                                            <Path Data="M12,2.2V10.4" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M5.2,10.4H18.8" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M10.7,6.2H13.3V9.8H10.7Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <ContentControl Style="{StaticResource StudioGlyph}" Width="24" Height="24" Margin="0,0,8,0"
+                                                                    Content="Left" ContentTemplate="{StaticResource Glyph.MouseButton}" />
                                                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource FieldLabel}" Text="{DynamicResource tileLeft}" />
                                                     <StackPanel Grid.Column="2" DataContext="{Binding MouseButtonSettings[Left]}" Style="{StaticResource ColorControlsPanel}">
                                                         <Button
                                                             Width="22"
                                                             Height="22"
                                                             AutomationProperties.Name="{DynamicResource swatchLeftTip}"
-                                                            Background="{Binding Color, Converter={StaticResource StringToBrush}}"
                                                             Click="Swatch_Click"
                                                             Style="{StaticResource SwatchButton}"
                                                             Tag="Left"
-                                                            ToolTip="{DynamicResource swatchLeftTip}" />
+                                                            ToolTip="{DynamicResource swatchLeftTip}">
+                                                            <Button.Background>
+                                                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                    <Binding Path="Color" />
+                                                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                </MultiBinding>
+                                                            </Button.Background>
+                                                        </Button>
                                                         <TextBox
                                                             x:Name="HexLeft"
                                                             Margin="8,0,0,0"
@@ -1338,25 +1450,25 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Viewbox Width="24" Height="24" Margin="0,0,8,0">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V15.2A6.8,6.8 0 0,0 18.8,15.2V9A6.8,6.8 0 0,0 12,2.2Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.3" />
-                                                            <Path Data="M12,2.2V10.4" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M5.2,10.4H18.8" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M10.7,6.2H13.3V9.8H10.7Z" Fill="{DynamicResource Accent}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <ContentControl Style="{StaticResource StudioGlyph}" Width="24" Height="24" Margin="0,0,8,0"
+                                                                    Content="Middle" ContentTemplate="{StaticResource Glyph.MouseButton}" />
                                                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource FieldLabel}" Text="{DynamicResource tileMiddle}" />
                                                     <StackPanel Grid.Column="2" DataContext="{Binding MouseButtonSettings[Middle]}" Style="{StaticResource ColorControlsPanel}">
                                                         <Button
                                                             Width="22"
                                                             Height="22"
                                                             AutomationProperties.Name="{DynamicResource swatchMiddleTip}"
-                                                            Background="{Binding Color, Converter={StaticResource StringToBrush}}"
                                                             Click="Swatch_Click"
                                                             Style="{StaticResource SwatchButton}"
                                                             Tag="Middle"
-                                                            ToolTip="{DynamicResource swatchMiddleTip}" />
+                                                            ToolTip="{DynamicResource swatchMiddleTip}">
+                                                            <Button.Background>
+                                                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                    <Binding Path="Color" />
+                                                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                </MultiBinding>
+                                                            </Button.Background>
+                                                        </Button>
                                                         <TextBox
                                                             x:Name="HexMiddle"
                                                             Margin="8,0,0,0"
@@ -1383,26 +1495,25 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Viewbox Width="24" Height="24" Margin="0,0,8,0">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V15.2A6.8,6.8 0 0,0 18.8,15.2V9A6.8,6.8 0 0,0 12,2.2Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.3" />
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,1 18.8,9V10.4H12Z" Fill="{DynamicResource Accent}" />
-                                                            <Path Data="M12,2.2V10.4" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M5.2,10.4H18.8" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M10.7,6.2H13.3V9.8H10.7Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <ContentControl Style="{StaticResource StudioGlyph}" Width="24" Height="24" Margin="0,0,8,0"
+                                                                    Content="Right" ContentTemplate="{StaticResource Glyph.MouseButton}" />
                                                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource FieldLabel}" Text="{DynamicResource tileRight}" />
                                                     <StackPanel Grid.Column="2" DataContext="{Binding MouseButtonSettings[Right]}" Style="{StaticResource ColorControlsPanel}">
                                                         <Button
                                                             Width="22"
                                                             Height="22"
                                                             AutomationProperties.Name="{DynamicResource swatchRightTip}"
-                                                            Background="{Binding Color, Converter={StaticResource StringToBrush}}"
                                                             Click="Swatch_Click"
                                                             Style="{StaticResource SwatchButton}"
                                                             Tag="Right"
-                                                            ToolTip="{DynamicResource swatchRightTip}" />
+                                                            ToolTip="{DynamicResource swatchRightTip}">
+                                                            <Button.Background>
+                                                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                    <Binding Path="Color" />
+                                                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                </MultiBinding>
+                                                            </Button.Background>
+                                                        </Button>
                                                         <TextBox
                                                             x:Name="HexRight"
                                                             Margin="8,0,0,0"
@@ -1429,27 +1540,25 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Viewbox Width="24" Height="24" Margin="0,0,8,0">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V15.2A6.8,6.8 0 0,0 18.8,15.2V9A6.8,6.8 0 0,0 12,2.2Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.3" />
-                                                            <Path Data="M12,2.2V10.4" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M5.2,10.4H18.8" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M10.7,6.2H13.3V9.8H10.7Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M2.6,11H7V14.2H2.6Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M2.6,14.8H7V18H2.6Z" Fill="{DynamicResource Accent}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <ContentControl x:Name="ButtonOneGlyph" Style="{StaticResource StudioGlyph}" Width="24" Height="24" Margin="0,0,8,0"
+                                                                    Content="XButton1" ContentTemplate="{StaticResource Glyph.MouseButton}" />
                                                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource FieldLabel}" Text="X1" />
                                                     <StackPanel Grid.Column="2" DataContext="{Binding MouseButtonSettings[XButton1]}" Style="{StaticResource ColorControlsPanel}">
                                                         <Button
                                                             Width="22"
                                                             Height="22"
                                                             AutomationProperties.Name="{DynamicResource swatchX1Tip}"
-                                                            Background="{Binding Color, Converter={StaticResource StringToBrush}}"
                                                             Click="Swatch_Click"
                                                             Style="{StaticResource SwatchButton}"
                                                             Tag="XButton1"
-                                                            ToolTip="{DynamicResource swatchX1Tip}" />
+                                                            ToolTip="{DynamicResource swatchX1Tip}">
+                                                            <Button.Background>
+                                                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                    <Binding Path="Color" />
+                                                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                </MultiBinding>
+                                                            </Button.Background>
+                                                        </Button>
                                                         <TextBox
                                                             x:Name="HexX1"
                                                             Margin="8,0,0,0"
@@ -1476,27 +1585,25 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Viewbox Width="24" Height="24" Margin="0,0,8,0">
-                                                        <Canvas Width="24" Height="24">
-                                                            <Path Data="M12,2.2A6.8,6.8 0 0,0 5.2,9V15.2A6.8,6.8 0 0,0 18.8,15.2V9A6.8,6.8 0 0,0 12,2.2Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.3" />
-                                                            <Path Data="M12,2.2V10.4" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M5.2,10.4H18.8" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M10.7,6.2H13.3V9.8H10.7Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M2.6,11H7V14.2H2.6Z" Fill="{DynamicResource Accent}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                            <Path Data="M2.6,14.8H7V18H2.6Z" Fill="{DynamicResource Surface}" Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.1" />
-                                                        </Canvas>
-                                                    </Viewbox>
+                                                    <ContentControl x:Name="ButtonTwoGlyph" Style="{StaticResource StudioGlyph}" Width="24" Height="24" Margin="0,0,8,0"
+                                                                    Content="XButton2" ContentTemplate="{StaticResource Glyph.MouseButton}" />
                                                     <TextBlock Grid.Column="1" TextWrapping="Wrap" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource FieldLabel}" Text="X2" />
                                                     <StackPanel Grid.Column="2" DataContext="{Binding MouseButtonSettings[XButton2]}" Style="{StaticResource ColorControlsPanel}">
                                                         <Button
                                                             Width="22"
                                                             Height="22"
                                                             AutomationProperties.Name="{DynamicResource swatchX2Tip}"
-                                                            Background="{Binding Color, Converter={StaticResource StringToBrush}}"
                                                             Click="Swatch_Click"
                                                             Style="{StaticResource SwatchButton}"
                                                             Tag="XButton2"
-                                                            ToolTip="{DynamicResource swatchX2Tip}" />
+                                                            ToolTip="{DynamicResource swatchX2Tip}">
+                                                            <Button.Background>
+                                                                <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                    <Binding Path="Color" />
+                                                                    <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                </MultiBinding>
+                                                            </Button.Background>
+                                                        </Button>
                                                         <TextBox
                                                             x:Name="HexX2"
                                                             Margin="8,0,0,0"
@@ -1515,6 +1622,14 @@
                                                         Style="{StaticResource SwitchCheckBox}" />
                                                 </Grid>
                                             </Border>
+                                            <Button
+                                                x:Name="ColorsResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="ColorsCardReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
@@ -1528,11 +1643,12 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Margin="0,0,16,0">
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Wheel}" />
+                                                        <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource scrollFeedback}" />
+                                                    </DockPanel>
                                                     <TextBlock
-                                                        Style="{StaticResource CardTitle}"
-                                                        Text="{DynamicResource scrollFeedback}" />
-                                                    <TextBlock
-                                                        Margin="0,3,0,0"
+                                                        Margin="29,3,0,0"
                                                         Style="{StaticResource SmallHint}"
                                                         Text="{DynamicResource scrollFeedbackHint}" />
                                                 </StackPanel>
@@ -1670,7 +1786,7 @@
                                                             Style="{StaticResource MetricText}"
                                                             Text="{Binding ScrollTravelDistance, StringFormat={}{0:0} px}" />
                                                     </Grid>
-                                                    <Grid Margin="0,10,0,0">
+                                                    <Grid x:Name="ScrollColorRow" Margin="0,10,0,0">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" MinWidth="88" MaxWidth="145" SharedSizeGroup="ScrollLabel" />
                                                             <ColumnDefinition Width="*" MaxWidth="220" />
@@ -1711,13 +1827,13 @@
                                                                 Click="PlayScrollPreview_Click" Content="{Binding IsPlaying, ElementName=ScrollDistancePreviewControl}">
                                                             <Button.Style>
                                                                 <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
                                                                     <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
                                                                     <Setter Property="FontWeight" Value="Medium" />
                                                                     <Setter Property="AutomationProperties.Name" Value="{DynamicResource scrollPreviewTest}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource Self}}" Value="True">
-                                                                            <Setter Property="Background" Value="{DynamicResource Accent}" />
+                                                                            <Setter Property="Background" Value="{DynamicResource AccentControl}" />
                                                                             <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
                                                                             <Setter Property="AutomationProperties.Name" Value="{DynamicResource scrollPreviewStop}" />
                                                                         </DataTrigger>
@@ -1766,6 +1882,14 @@
                                                     UpStartDistance="{Binding ScrollUpStartDistance}"
                                                     VerticalAlignment="Stretch" />
                                             </Grid>
+                                            <Button
+                                                x:Name="ScrollResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="ScrollCardReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
@@ -1787,7 +1911,7 @@
                                                     Tag="{Binding HoverDotFill}" />
                                                 <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource secHoverDot}" />
                                             </DockPanel>
-                                            <Grid Margin="0,12,0,0">
+                                            <Grid x:Name="DotShapeRow" Margin="0,12,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" MaxWidth="120" />
                                                     <ColumnDefinition Width="3*" MaxWidth="438" />
@@ -1850,7 +1974,7 @@
                                                     </UniformGrid>
                                                 </local:SegmentedBar>
                                             </Grid>
-                                            <Grid Margin="0,10,0,0">
+                                            <Grid x:Name="DotSizeRow" Margin="0,10,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" MinWidth="120" MaxWidth="210" />
                                                     <ColumnDefinition Width="*" />
@@ -1874,7 +1998,7 @@
                                                     Style="{StaticResource MetricText}"
                                                     Text="{Binding HoverDotSize, StringFormat={}{0:0} px}" />
                                             </Grid>
-                                            <DockPanel Margin="0,12,0,0">
+                                            <DockPanel x:Name="DotColorRow" Margin="0,12,0,0">
                                                 <TextBlock Width="120" Style="{StaticResource FieldLabel}" TextWrapping="Wrap"
                                                            Text="{DynamicResource colorLabel}" />
                                                 <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
@@ -1882,11 +2006,17 @@
                                                         Width="22"
                                                         Height="22"
                                                         AutomationProperties.Name="{DynamicResource swatchDotTip}"
-                                                        Background="{Binding HoverDotFill, Converter={StaticResource StringToBrush}}"
                                                         Click="Swatch_Click"
                                                         Style="{StaticResource SwatchButton}"
                                                         Tag="HoverDotFill"
-                                                        ToolTip="{DynamicResource swatchDotTip}" />
+                                                        ToolTip="{DynamicResource swatchDotTip}">
+                                                        <Button.Background>
+                                                            <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                                                <Binding Path="HoverDotFill" />
+                                                                <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                            </MultiBinding>
+                                                        </Button.Background>
+                                                    </Button>
                                                     <TextBox
                                                         x:Name="HexDot"
                                                         Margin="8,0,0,0"
@@ -1911,6 +2041,14 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
+                                            <Button
+                                                x:Name="DotResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="DotCardReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
@@ -1943,20 +2081,29 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <ContentControl Style="{StaticResource Card}">
+                                    <ContentControl x:Name="SilenceMasterCard" Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Margin="0,0,16,0">
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Silence}" />
+                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource enableSilence}" />
+                                                </DockPanel>
                                                 <TextBlock
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource enableSilence}" />
-                                                <TextBlock
-                                                    Margin="0,3,0,0"
+                                                    Margin="29,3,0,0"
                                                     Style="{StaticResource SmallHint}"
                                                     Text="{DynamicResource silenceMasterHint}" />
+                                                <Button
+                                                    x:Name="SilenceMasterResetLink"
+                                                    Margin="0,6,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    Click="SilenceMasterReset_Click"
+                                                    Content="{DynamicResource restoreCardDefaults}"
+                                                    Style="{StaticResource SubtleLinkButton}"
+                                                    Visibility="Collapsed" />
                                             </StackPanel>
                                             <CheckBox
                                                 Grid.Column="1"
@@ -1967,7 +2114,7 @@
                                         </Grid>
                                     </ContentControl>
 
-                                    <ContentControl
+                                    <ContentControl x:Name="FullscreenCard"
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <Grid>
@@ -1976,13 +2123,22 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Margin="0,0,16,0">
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Fullscreen}" />
+                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource fullscreenHide}" />
+                                                </DockPanel>
                                                 <TextBlock
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource fullscreenHide}" />
-                                                <TextBlock
-                                                    Margin="0,3,0,0"
+                                                    Margin="29,3,0,0"
                                                     Style="{StaticResource SmallHint}"
                                                     Text="{DynamicResource fullscreenHideHint}" />
+                                                <Button
+                                                    x:Name="FullscreenResetLink"
+                                                    Margin="0,6,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    Click="FullscreenReset_Click"
+                                                    Content="{DynamicResource restoreCardDefaults}"
+                                                    Style="{StaticResource SubtleLinkButton}"
+                                                    Visibility="Collapsed" />
                                             </StackPanel>
                                             <CheckBox
                                                 Grid.Column="1"
@@ -1993,7 +2149,7 @@
                                         </Grid>
                                     </ContentControl>
 
-                                    <ContentControl
+                                    <ContentControl x:Name="BorderlessCard"
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <Grid>
@@ -2002,13 +2158,22 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Margin="0,0,16,0">
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Borderless}" />
+                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource borderlessFullscreenHide}" />
+                                                </DockPanel>
                                                 <TextBlock
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource borderlessFullscreenHide}" />
-                                                <TextBlock
-                                                    Margin="0,3,0,0"
+                                                    Margin="29,3,0,0"
                                                     Style="{StaticResource SmallHint}"
                                                     Text="{DynamicResource borderlessFullscreenHideHint}" />
+                                                <Button
+                                                    x:Name="BorderlessResetLink"
+                                                    Margin="0,6,0,0"
+                                                    HorizontalAlignment="Left"
+                                                    Click="BorderlessReset_Click"
+                                                    Content="{DynamicResource restoreCardDefaults}"
+                                                    Style="{StaticResource SubtleLinkButton}"
+                                                    Visibility="Collapsed" />
                                             </StackPanel>
                                             <CheckBox
                                                 Grid.Column="1"
@@ -2019,7 +2184,7 @@
                                         </Grid>
                                     </ContentControl>
 
-                                    <ContentControl
+                                    <ContentControl x:Name="ProcessSilenceCard"
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <StackPanel>
@@ -2029,8 +2194,11 @@
                                                     <TextBlock Text="{Binding ProcessList.Count}" Style="{StaticResource SectionTitle}" />
                                                 </Border>
                                                 <StackPanel>
-                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource processSilence}" />
-                                                    <TextBlock Margin="0,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource processSilenceHint}" />
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.BlockList}" />
+                                                        <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource processSilence}" />
+                                                    </DockPanel>
+                                                    <TextBlock Margin="29,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource processSilenceHint}" />
                                                 </StackPanel>
                                             </DockPanel>
 
@@ -2107,7 +2275,7 @@
                                                     <ItemsControl ItemsSource="{Binding ProcessList}" HorizontalContentAlignment="Stretch">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <Border Padding="10,6,6,6" CornerRadius="5" Margin="0,1">
+                                                                <Border Padding="10,6,6,6" CornerRadius="7" Margin="0,1">
                                                                     <Border.Style>
                                                                         <Style TargetType="Border">
                                                                             <Setter Property="Background" Value="Transparent" />
@@ -2164,10 +2332,18 @@
                                                     </TextBlock>
                                                 </Grid>
                                             </Border>
+                                            <Button
+                                                x:Name="ProcessSilenceResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="ProcessSilenceReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
-                                    <ContentControl
+                                    <ContentControl x:Name="ProcessWhitelistCard"
                                         IsEnabled="{Binding Setting.SilenceEnabled}"
                                         Style="{StaticResource Card}">
                                         <StackPanel>
@@ -2177,8 +2353,11 @@
                                                     <TextBlock Text="{Binding WhitelistList.Count}" Style="{StaticResource SectionTitle}" />
                                                 </Border>
                                                 <StackPanel>
-                                                    <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource processWhitelist}" />
-                                                    <TextBlock Margin="0,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource processWhitelistHint}" />
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.AllowList}" />
+                                                        <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource processWhitelist}" />
+                                                    </DockPanel>
+                                                    <TextBlock Margin="29,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource processWhitelistHint}" />
                                                 </StackPanel>
                                             </DockPanel>
 
@@ -2254,7 +2433,7 @@
                                                     <ItemsControl ItemsSource="{Binding WhitelistList}" HorizontalContentAlignment="Stretch">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <Border Padding="10,6,6,6" CornerRadius="5" Margin="0,1">
+                                                                <Border Padding="10,6,6,6" CornerRadius="7" Margin="0,1">
                                                                     <Border.Style>
                                                                         <Style TargetType="Border">
                                                                             <Setter Property="Background" Value="Transparent" />
@@ -2312,6 +2491,14 @@
                                                     </TextBlock>
                                                 </Grid>
                                             </Border>
+                                            <Button
+                                                x:Name="ProcessWhitelistResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="ProcessWhitelistReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
                                 </StackPanel>
@@ -2329,7 +2516,7 @@
                                     x:Name="GeneralContent"
                                     MaxWidth="1040"
                                     Width="{Binding ViewportWidth, ElementName=GeneralScroll, Converter={StaticResource ContentWidth}}"
-                                    Margin="32,24,32,16"
+                                    Margin="24,14,24,16"
                                     HorizontalAlignment="Center">
                                     <Grid Margin="0,0,0,16">
                                         <Grid.ColumnDefinitions>
@@ -2350,13 +2537,13 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock
-                                                    x:Name="UpdateTitle"
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="ClickShow++ 3.1.0" />
+                                                <DockPanel>
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Update}" />
+                                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}" Text="ClickShow++ 3.2.0" />
+                                                </DockPanel>
                                                 <TextBlock
                                                     x:Name="UpdateSub"
-                                                    Margin="0,3,0,0"
+                                                    Margin="29,3,0,0"
                                                     Style="{StaticResource SmallHint}"
                                                     Text="{DynamicResource updateCheck}" />
                                                 <Grid
@@ -2395,7 +2582,7 @@
                                                     Margin="0,0,9,0"
                                                     Data="M12,2A10,10 0 1,1 2,12"
                                                     RenderTransformOrigin="0.5,0.5"
-                                                    Stroke="{DynamicResource Accent}"
+                                                    Stroke="{DynamicResource AccentControl}"
                                                     StrokeEndLineCap="Round"
                                                     StrokeStartLineCap="Round"
                                                     StrokeThickness="2.4"
@@ -2416,7 +2603,7 @@
                                         </Grid>
                                     </ContentControl>
 
-                                    <ContentControl Style="{StaticResource Card}">
+                                    <ContentControl x:Name="GeneralPrefsCard" Style="{StaticResource Card}">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,13">
                                                 <Grid.ColumnDefinitions>
@@ -2424,11 +2611,12 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Startup}" />
+                                                        <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource autoStartLabel}" />
+                                                    </DockPanel>
                                                     <TextBlock
-                                                        Style="{StaticResource CardTitle}"
-                                                        Text="{DynamicResource autoStartLabel}" />
-                                                    <TextBlock
-                                                        Margin="0,3,0,0"
+                                                        Margin="29,3,0,0"
                                                         Style="{StaticResource SmallHint}"
                                                         Text="{DynamicResource autoStartHint}" />
                                                 </StackPanel>
@@ -2452,11 +2640,12 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel>
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Language}" />
+                                                        <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource languageLabel}" />
+                                                    </DockPanel>
                                                     <TextBlock
-                                                        Style="{StaticResource CardTitle}"
-                                                        Text="{DynamicResource languageLabel}" />
-                                                    <TextBlock
-                                                        Margin="0,3,0,0"
+                                                        Margin="29,3,0,0"
                                                         Style="{StaticResource SmallHint}"
                                                         Text="{DynamicResource languageHint}" />
                                                 </StackPanel>
@@ -2479,10 +2668,10 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock
-                                                    VerticalAlignment="Center"
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource uiTheme}" />
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Theme}" />
+                                                    <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource uiTheme}" />
+                                                </DockPanel>
                                                 <local:SegmentedBar x:Name="UiThemeBar" Grid.Column="1" Margin="12,0,0,0" MaxWidth="438">
                                                     <UniformGrid Columns="3">
                                                         <RadioButton
@@ -2525,10 +2714,10 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock
-                                                    VerticalAlignment="Center"
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource accentColor}" />
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Swatches}" />
+                                                    <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource accentColor}" />
+                                                </DockPanel>
                                                 <WrapPanel
                                                     x:Name="AccentSwatches"
                                                     Grid.Column="1"
@@ -2627,9 +2816,10 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock
-                                                    Style="{StaticResource CardTitle}"
-                                                    Text="{DynamicResource frameRate}" />
+                                                <DockPanel VerticalAlignment="Center">
+                                                    <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.FrameRate}" />
+                                                    <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource frameRate}" />
+                                                </DockPanel>
                                                 <ComboBox
                                                     x:Name="FrameRateCombo"
                                                     Grid.Column="1"
@@ -2645,14 +2835,50 @@
                                                     </ComboBox.ItemTemplate>
                                                 </ComboBox>
                                             </Grid>
+                                            <Border
+                                                Height="1"
+                                                Margin="0,13,0,0"
+                                                Background="{DynamicResource CardBorder}" />
+                                            <Grid Margin="0,13,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,16,0">
+                                                    <DockPanel VerticalAlignment="Center">
+                                                        <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Bell}" />
+                                                        <TextBlock Style="{StaticResource PreferenceTitle}" Text="{DynamicResource notificationsLabel}" />
+                                                    </DockPanel>
+                                                    <TextBlock
+                                                        Margin="29,3,0,0"
+                                                        Style="{StaticResource SmallHint}"
+                                                        Text="{DynamicResource notificationsHint}" />
+                                                </StackPanel>
+                                                <CheckBox
+                                                    x:Name="NotificationsSwitch"
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.Name="{DynamicResource notificationsLabel}"
+                                                    IsChecked="{Binding Setting.EnableNotifications, Mode=TwoWay}"
+                                                    Style="{StaticResource SwitchCheckBox}" />
+                                            </Grid>
+                                            <Button
+                                                x:Name="GeneralPrefsResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="GeneralPrefsReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
-                                    <ContentControl Style="{StaticResource Card}">
+                                    <ContentControl x:Name="ConfigCard" Style="{StaticResource Card}">
                                         <StackPanel>
-                                            <TextBlock
-                                                Style="{StaticResource CardTitle}"
-                                                Text="{DynamicResource configTitle}" />
+                                            <DockPanel VerticalAlignment="Center">
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Config}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource configTitle}" />
+                                            </DockPanel>
                                             <WrapPanel Margin="0,13,0,0">
                                                 <Button
                                                     Margin="0,0,8,1"
@@ -2665,14 +2891,21 @@
                                                     Content="{DynamicResource importButton}"
                                                     Style="{StaticResource GhostButton}" />
                                                 <Button
+                                                    Margin="0,0,8,1"
                                                     Click="ResetDefault_Click"
                                                     Content="{DynamicResource resetButton}"
+                                                    Style="{StaticResource GhostButton}" />
+                                                <Button
+                                                    x:Name="ReplayOnboardingButton"
+                                                    Margin="0,0,0,1"
+                                                    Click="ReplayOnboarding_Click"
+                                                    Content="{DynamicResource onboardingReplay}"
                                                     Style="{StaticResource GhostButton}" />
                                             </WrapPanel>
                                         </StackPanel>
                                     </ContentControl>
 
-                                    <ContentControl Style="{StaticResource Card}">
+                                    <ContentControl x:Name="SideButtonCard" Style="{StaticResource Card}">
                                         <StackPanel>
                                             <Grid x:Name="SideButtonHeader">
                                                 <Grid.RowDefinitions>
@@ -2718,14 +2951,14 @@
                                                             Canvas.Top="20"
                                                             Width="7"
                                                             Height="10"
-                                                            Background="{DynamicResource Accent}"
+                                                            Background="{DynamicResource AccentControl}"
                                                             CornerRadius="3.5" />
                                                         <Border
                                                             Canvas.Left="26"
                                                             Canvas.Top="33"
                                                             Width="7"
                                                             Height="10"
-                                                            Background="{DynamicResource Accent}"
+                                                            Background="{DynamicResource AccentControl}"
                                                             CornerRadius="3.5" />
                                                         <Border
                                                             Canvas.Left="2"
@@ -2742,7 +2975,7 @@
                                                                 VerticalAlignment="Center"
                                                                 FontSize="10"
                                                                 FontWeight="SemiBold"
-                                                                Foreground="{DynamicResource Accent}"
+                                                                Foreground="{DynamicResource AccentInk}"
                                                                 Text="2" />
                                                         </Border>
                                                         <Border
@@ -2760,7 +2993,7 @@
                                                                 VerticalAlignment="Center"
                                                                 FontSize="10"
                                                                 FontWeight="SemiBold"
-                                                                Foreground="{DynamicResource Accent}"
+                                                                Foreground="{DynamicResource AccentInk}"
                                                                 Text="1" />
                                                         </Border>
                                                     </Canvas>
@@ -2959,6 +3192,14 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <Button
+                                                x:Name="SideButtonResetLink"
+                                                Margin="0,8,0,0"
+                                                HorizontalAlignment="Right"
+                                                Click="SideButtonReset_Click"
+                                                Content="{DynamicResource restoreCardDefaults}"
+                                                Style="{StaticResource SubtleLinkButton}"
+                                                Visibility="Collapsed" />
                                         </StackPanel>
                                     </ContentControl>
 
@@ -2997,7 +3238,7 @@
                                                 <TextBlock Margin="0,5,0,0" Style="{StaticResource SmallHint}">
                                                     <Hyperlink
                                                         Click="OpenRepo_Click"
-                                                        Foreground="{DynamicResource Accent}"
+                                                        Foreground="{DynamicResource AccentInk}"
                                                         TextDecorations="None">github.com/zhonglixun/ClickShowPlusPlus</Hyperlink>
                                                 </TextBlock>
                                             </StackPanel>
@@ -3006,7 +3247,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v3.1.0" />
+                                                Text="v3.2.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>
@@ -3014,8 +3255,75 @@
 
                         </Grid>
                     </Grid>
+                    <local:InlineNotice
+                        x:Name="InlineNoticeBar"
+                        Grid.Column="1"
+                        Margin="24,0,24,24"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Panel.ZIndex="50" />
                 </Grid>
+                <Popup
+                    x:Name="SettingsSearchPopup"
+                    HorizontalOffset="0"
+                    AllowsTransparency="True"
+                    Placement="Bottom"
+                    PlacementTarget="{Binding ElementName=SettingsSearchHost}"
+                    PopupAnimation="Fade"
+                    StaysOpen="True"
+                    VerticalOffset="6">
+                    <Border
+                        Width="320"
+                        MaxHeight="360"
+                        Padding="6"
+                        Background="{DynamicResource CardSurface}"
+                        BorderBrush="{DynamicResource CardBorder}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Effect="{DynamicResource MenuShadow}">
+                        <ScrollViewer
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock
+                                    x:Name="SettingsSearchHint"
+                                    Margin="8,6,8,4"
+                                    Style="{StaticResource SmallHint}"
+                                    Text="{DynamicResource searchHint}" />
+                                <StackPanel x:Name="SettingsSearchResultsPanel" />
+                                <TextBlock
+                                    x:Name="SettingsSearchEmpty"
+                                    Margin="8,8,8,8"
+                                    Style="{StaticResource SmallHint}"
+                                    Text="{DynamicResource searchNoResults}"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
             </Grid>
         </Border>
+
+        <!-- Theme-palette hover companion. It lives in the window tree so it never
+             creates or steals focus from a separate popup window. -->
+        <Canvas
+            x:Name="PresetHoverLayer"
+            Panel.ZIndex="60"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <Border
+                x:Name="PresetHoverCard"
+                Padding="8"
+                Background="{DynamicResource CardSurface}"
+                BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1"
+                CornerRadius="11"
+                Effect="{DynamicResource MenuShadow}">
+                <ui:PresetHoverPreview
+                    x:Name="PresetHoverPreviewControl"
+                    Width="430"
+                    Height="106" />
+            </Border>
+        </Canvas>
     </Grid>
 </Window>

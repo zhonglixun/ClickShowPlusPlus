@@ -50,6 +50,10 @@ namespace ClickShow
             }
         }
 
+        internal static TrailOptions DemoOptions(bool glow) =>
+            new(true, 1000, (int)Settings.AppearanceSetting.DefaultTrailLength,
+                180, true, Color.White.ToArgb(), true, glow);
+
         // Pay the first-use cursor read, distance field, native buffer and JIT costs while
         // the recovery process starts. A cold frame must not bypass the 40 ms safety check.
         private void PrepareComet(bool glow)
@@ -57,8 +61,7 @@ namespace ClickShow
             var now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
             var arrow = _cursor.Read(now, preview: true);
             if (arrow.Image == null) return;
-            var options = new TrailOptions(true, 1000, (int)Settings.AppearanceSetting.DefaultTrailLength,
-                180, true, Color.White.ToArgb(), true, glow);
+            var options = DemoOptions(glow);
             var ink = TrailInk.Resolve(options, arrow, 1);
             var origin = new Point(-30000, -30000);
             _motion.Push(new Point(origin.X - 30, origin.Y), now - .015, 1, options.Speed, .18);
@@ -227,7 +230,7 @@ namespace ClickShow
             var tip = point;
             float energy = (float)_motion.Energy * opacity;
             float acceleration = _lastDraw == 0 ? energy :
-                Math.Clamp((float)((energy - _lastEnergy) * .06 / Math.Max(.002, now - _lastDraw)), -1, 1);
+                TrailGlow.Acceleration(energy, _lastEnergy, now - _lastDraw);
             _lastEnergy = energy;
             _lastDraw = now;
             if (options.Glow && holding) opacity *= .38f;

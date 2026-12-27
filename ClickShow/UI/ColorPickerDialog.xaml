@@ -7,7 +7,7 @@
     Height="630"
     MinWidth="460"
     MinHeight="560"
-    Background="{DynamicResource Bg}"
+    Background="Transparent"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterOwner"
@@ -17,7 +17,7 @@
         <WindowChrome
             CaptionHeight="44"
             CornerRadius="0"
-            GlassFrameThickness="0"
+            GlassFrameThickness="-1"
             ResizeBorderThickness="0"
             UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
@@ -46,10 +46,28 @@
                 </DrawingGroup>
             </DrawingBrush.Drawing>
         </DrawingBrush>
+
+        <!-- The handles cross the entire colour gamut, independently of the window theme. -->
+        <Style x:Key="PickerRailThumb" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#88000000" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+        <Style x:Key="PickerChannelLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <Style x:Key="PickerGroupLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
     </Window.Resources>
 
-    <Border
-        Background="{DynamicResource Bg}"
+    <Border x:Name="RootSurface"
+        Background="{DynamicResource RestingSurface}"
         BorderBrush="{DynamicResource WindowBorder}"
         BorderThickness="1"
         CornerRadius="8">
@@ -105,22 +123,34 @@
                     FocusVisualStyle="{x:Null}"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20,2,20,14">
+                    <StackPanel Margin="20,2,20,14" Typography.NumeralAlignment="Tabular">
                         <Border
                             Height="64"
                             Background="{StaticResource CheckerBrush}"
-                            BorderBrush="{DynamicResource CardBorderStrong}"
+                            BorderBrush="{DynamicResource CardBorder}"
                             BorderThickness="1"
                             ClipToBounds="True"
-                            CornerRadius="8">
-                            <Border x:Name="Preview" CornerRadius="7">
-                                <TextBlock
-                                    x:Name="PreviewHex"
+                            CornerRadius="10">
+                            <Grid>
+                                <!-- Only behind the readout: match the 237 grey used for text contrast in UpdateVisuals. -->
+                                <Border
+                                    Width="{Binding ActualWidth, ElementName=PreviewHex}"
+                                    Height="{Binding ActualHeight, ElementName=PreviewHex}"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    FontSize="14"
-                                    FontWeight="SemiBold" />
-                            </Border>
+                                    Background="#EDEDED"
+                                    CornerRadius="6"
+                                    IsHitTestVisible="False" />
+                                <Border x:Name="Preview" CornerRadius="9">
+                                    <TextBlock
+                                        x:Name="PreviewHex"
+                                        Padding="8,3"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="14"
+                                        FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
                         </Border>
 
                         <Grid Height="160" Margin="0,12,0,0">
@@ -139,14 +169,14 @@
                                 BorderBrush="{DynamicResource CardBorderStrong}"
                                 BorderThickness="1"
                                 ClipToBounds="True"
-                                CornerRadius="8"
+                                CornerRadius="10"
                                 Cursor="Cross"
                                 MouseLeftButtonDown="Sv_MouseDown"
                                 MouseLeftButtonUp="Sv_MouseUp"
                                 MouseMove="Sv_MouseMove">
-                                <Grid>
-                                    <Border x:Name="HueLayer" />
-                                    <Border>
+                                <Grid Background="Transparent">
+                                    <Border x:Name="HueLayer" CornerRadius="9" />
+                                    <Border CornerRadius="9">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                                 <GradientStop Offset="0" Color="#FFFFFFFF" />
@@ -154,7 +184,7 @@
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
-                                    <Border>
+                                    <Border CornerRadius="9">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                                 <GradientStop Offset="0" Color="#00000000" />
@@ -198,8 +228,8 @@
                                 MouseLeftButtonDown="Hue_MouseDown"
                                 MouseLeftButtonUp="Hue_MouseUp"
                                 MouseMove="Hue_MouseMove">
-                                <Grid>
-                                    <Border>
+                                <Grid Background="Transparent">
+                                    <Border CornerRadius="7">
                                         <Border.Background>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                                 <GradientStop Offset="0" Color="#FFFF0000" />
@@ -215,19 +245,9 @@
                                     <Canvas IsHitTestVisible="False">
                                         <Border
                                             x:Name="HueThumb"
-                                            Width="28"
+                                            Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Canvas}}"
                                             Height="6"
-                                            Background="White"
-                                            BorderBrush="#88000000"
-                                            BorderThickness="1"
-                                            CornerRadius="3">
-                                            <Border.Effect>
-                                                <DropShadowEffect
-                                                    BlurRadius="4"
-                                                    Opacity="0.35"
-                                                    ShadowDepth="0" />
-                                            </Border.Effect>
-                                        </Border>
+                                            Style="{StaticResource PickerRailThumb}" />
                                     </Canvas>
                                 </Grid>
                             </Border>
@@ -258,22 +278,19 @@
                                 BorderBrush="{DynamicResource CardBorderStrong}"
                                 BorderThickness="1"
                                 ClipToBounds="True"
-                                CornerRadius="4"
+                                CornerRadius="8"
                                 Cursor="Hand"
                                 MouseLeftButtonDown="Alpha_MouseDown"
                                 MouseLeftButtonUp="Alpha_MouseUp"
                                 MouseMove="Alpha_MouseMove">
-                                <Grid>
-                                    <Border x:Name="AlphaLayer" />
+                                <Grid Background="Transparent">
+                                    <Border x:Name="AlphaLayer" CornerRadius="7" />
                                     <Canvas IsHitTestVisible="False">
                                         <Border
                                             x:Name="AlphaThumb"
                                             Width="12"
-                                            Height="20"
-                                            Background="White"
-                                            BorderBrush="#88000000"
-                                            BorderThickness="1"
-                                            CornerRadius="3" />
+                                            Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Canvas}}"
+                                            Style="{StaticResource PickerRailThumb}" />
                                     </Canvas>
                                 </Grid>
                             </Border>
@@ -283,16 +300,17 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 FontSize="12"
-                                Foreground="{DynamicResource TextSecondary}" />
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource AccentInk}" />
                         </Grid>
 
                         <Border
                             Margin="0,12,0,0"
                             Padding="13,11"
-                            Background="{DynamicResource SurfaceSubtle}"
+                            Background="{DynamicResource CardSurface}"
                             BorderBrush="{DynamicResource CardBorder}"
                             BorderThickness="1"
-                            CornerRadius="8">
+                            CornerRadius="14">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -300,8 +318,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource FieldLabel}"
+                                        Style="{StaticResource PickerGroupLabel}"
                                         Text="HEX" />
                                     <TextBox
                                         x:Name="HexBox"
@@ -321,19 +338,14 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource FieldLabel}"
+                                        Style="{StaticResource PickerGroupLabel}"
                                         Text="RGB" />
                                     <Grid Grid.Column="1">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="16" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextSecondary}"
-                                            Text="R" />
+                                        <TextBlock Style="{StaticResource PickerChannelLabel}" Text="R" />
                                         <TextBox
                                             x:Name="RBox"
                                             Grid.Column="1"
@@ -347,11 +359,7 @@
                                             <ColumnDefinition Width="16" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextSecondary}"
-                                            Text="G" />
+                                        <TextBlock Style="{StaticResource PickerChannelLabel}" Text="G" />
                                         <TextBox
                                             x:Name="GBox"
                                             Grid.Column="1"
@@ -365,11 +373,7 @@
                                             <ColumnDefinition Width="16" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Foreground="{DynamicResource TextSecondary}"
-                                            Text="B" />
+                                        <TextBlock Style="{StaticResource PickerChannelLabel}" Text="B" />
                                         <TextBox
                                             x:Name="BBox"
                                             Grid.Column="1"
@@ -384,7 +388,7 @@
 
                         <TextBlock
                             Margin="0,12,0,0"
-                            Style="{StaticResource FieldLabel}"
+                            Style="{StaticResource PickerGroupLabel}"
                             Text="{DynamicResource presetLabel}" />
                         <UniformGrid
                             x:Name="PresetGrid"
@@ -411,15 +415,20 @@
                             <Button Width="30" Height="30" Margin="3" Background="#FF95D5B2" BorderThickness="0" Click="Preset_Click" Style="{StaticResource SwatchButton}" Tag="#FF95D5B2" />
                             <Button Width="30" Height="30" Margin="3" Background="#FFE76F51" BorderThickness="0" Click="Preset_Click" Style="{StaticResource SwatchButton}" Tag="#FFE76F51" />
                         </UniformGrid>
+                        <StackPanel x:Name="RecentPanel" Margin="0,14,0,0" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource PickerGroupLabel}" Text="{DynamicResource recentColors}" />
+                            <UniformGrid x:Name="RecentGrid" Margin="0,7,0,0" Columns="10" />
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
                 <Border
                     Grid.Row="1"
                     Padding="20,10"
-                    Background="{DynamicResource SurfaceSubtle}"
+                    Background="{DynamicResource CardSurface}"
                     BorderBrush="{DynamicResource CardBorder}"
-                    BorderThickness="0,1,0,0">
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,8,8">
                     <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                         <Button
                             MinWidth="86"

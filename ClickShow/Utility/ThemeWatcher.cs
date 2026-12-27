@@ -8,24 +8,21 @@ namespace ClickShow.Utility
     /// </summary>
     public static class ThemeWatcher
     {
-        public static bool IsLightTheme
-        {
-            get
-            {
-                try
-                {
-                    using var key = Registry.CurrentUser.OpenSubKey(
-                        @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-                    if (key?.GetValue("AppsUseLightTheme") is int value)
-                    {
-                        return value != 0;
-                    }
-                }
-                catch
-                {
-                }
+        public static bool IsLightTheme => ReadPersonalization("AppsUseLightTheme", true);
 
-                return true;
+        internal static bool TransparencyEnabled => ReadPersonalization("EnableTransparency", false);
+
+        private static bool ReadPersonalization(string name, bool fallback)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                return key?.GetValue(name) is int value ? value != 0 : fallback;
+            }
+            catch
+            {
+                return fallback;
             }
         }
 
@@ -35,7 +32,7 @@ namespace ClickShow.Utility
         {
             SystemEvents.UserPreferenceChanged += (sender, e) =>
             {
-                if (e.Category == UserPreferenceCategory.General)
+                if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Accessibility)
                 {
                     ThemeChanged?.Invoke();
                 }

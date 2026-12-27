@@ -160,6 +160,9 @@ namespace ClickShow
                 OnPropertyChanged(nameof(EditingProfileLabel));
                 OnPropertyChanged(nameof(EditingProfileShortLabel));
                 OnPropertyChanged(nameof(ScrollFeedbackBrush));
+                OnPropertyChanged(nameof(RippleSizeSummary));
+                OnPropertyChanged(nameof(RippleDurationSummary));
+                UpdateModifiedLinks();
             }
         }
 
@@ -175,6 +178,32 @@ namespace ClickShow
         public string EditingProfileShortLabel => _editingKey == "Dark" ? L("editDark") : L("editLight");
 
         public Brush ScrollFeedbackBrush => ResolveScrollFeedbackBrush(Editing);
+
+        /// <summary>数值旁的人话档位，避免只看到裸 px / ms。</summary>
+        public string RippleSizeSummary
+        {
+            get
+            {
+                var size = Editing?.IndicatorSize ?? 150;
+                var key = size <= 118 ? "rippleSizeFeelCompact"
+                    : size <= 178 ? "rippleSizeFeelBalanced"
+                    : "rippleSizeFeelBold";
+                return $"{size:0} px · {L(key)}";
+            }
+        }
+
+        public string RippleDurationSummary
+        {
+            get
+            {
+                var duration = Editing?.RippleDurationMs ?? 400;
+                var key = duration <= 320 ? "rippleDurationFeelQuick"
+                    : duration <= 450 ? "rippleDurationFeelNatural"
+                    : duration <= 560 ? "rippleDurationFeelCalm"
+                    : "rippleDurationFeelSlow";
+                return $"{duration:0} ms · {L(key)}";
+            }
+        }
 
         private static Brush ResolveScrollFeedbackBrush(AppearanceSetting appearance)
         {
@@ -434,7 +463,6 @@ namespace ClickShow
 
             Setting.UiThemeMode = mode;
             App.ApplyUiThemeMode(mode);
-            ApplyTitleBarTheme();
             SaveSettings();
         }
 
@@ -513,6 +541,7 @@ namespace ClickShow
             _suppressHexSync = true;
             InitializeComponent();
             InitializeLayout();
+            InitializeSearchBehavior();
             _suppressRadioEvents = false;
             _suppressHexSync = false;
             AttachRuntimeEvents();
@@ -520,8 +549,19 @@ namespace ClickShow
             PreviewArea.SizeChanged += (_, _) => RefreshPreview();
             PreviewArea.IsVisibleChanged += (_, _) => RefreshPreview();
             PreviewArea.LayoutUpdated += PreviewLayoutUpdated;
+            if (!_runtime.HookStarted)
+            {
+                PreviewArea.MouseEnter += PreviewArea_MouseMove;
+                PreviewArea.MouseMove += PreviewArea_MouseMove;
+                PreviewArea.MouseLeave += PreviewArea_MouseLeave;
+            }
             LocationChanged += (_, _) => RefreshPreview();
-            Deactivated += (_, _) => _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
+            Deactivated += (_, _) =>
+            {
+                _previewBounds = default;
+                _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
+                HidePresetHoverPreview();
+            };
             Activated += (_, _) => RefreshPreview(true);
             // 自绘标题栏后窗口要能真正最大化，这里只限制初始尺寸，不再限制最大尺寸
             ApplyResponsiveMinimumSize();
@@ -529,6 +569,7 @@ namespace ClickShow
             Width = Math.Min(1120, Math.Max(MinWidth, SystemParameters.WorkArea.Width - 60));
             DataContext = this;
             SourceInitialized += OnSourceInitialized;
+            DwmHelper.AttachBackdrop(this, RootSurface, "ShellSurface");
             Closing += OnClosing;
             Closed += OnClosed;
             StateChanged += OnStateChanged;
@@ -557,6 +598,10 @@ namespace ClickShow
         private void Runtime_SettingsChanged(object sender, EventArgs e)
         {
             OnPropertyChanged(nameof(ScrollFeedbackBrush));
+            OnPropertyChanged(nameof(RippleSizeSummary));
+            OnPropertyChanged(nameof(RippleDurationSummary));
+            UpdateModifiedLinks();
+            UpdatePresetHoverPreviewContent();
             RefreshPreview(true);
         }
 
@@ -582,6 +627,28 @@ namespace ClickShow
         private string L(string key)
         {
             return TryFindResource(key) as string ?? key;
+        }
+
+        /// <summary>在设置窗口底部显示一条短暂的窗口内反馈，不触发系统通知。</summary>
+        public void ShowInlineNotice(
+            NoticeSeverity severity,
+            string message,
+            string actionLabel = null,
+            Action action = null,
+            TimeSpan? duration = null)
+        {
+            if (string.IsNullOrWhiteSpace(message) || InlineNoticeBar == null)
+            {
+                return;
+            }
+            InlineNoticeBar.Show(new AppNotice
+            {
+                Severity = severity,
+                Body = message,
+                ActionLabel = actionLabel,
+                Action = action,
+                Duration = duration
+            });
         }
 
         #region 加载/保存
@@ -676,16 +743,8 @@ namespace ClickShow
             if (PresentationSource.FromVisual(this) is HwndSource source)
             {
                 source.AddHook(WndProc);
-                source.CompositionTarget.BackgroundColor = Colors.Transparent;
+                if (!_runtime.HookStarted) source.AddHook(PreviewWheelProc);
             }
-            ApplyTitleBarTheme();
-        }
-
-        protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-        {
-            base.OnDpiChanged(oldDpi, newDpi);
-            // 跨显示器后重新应用 Mica/圆角，WPF 内容本身按 DIP 自动重排。
-            Dispatcher.BeginInvoke(new Action(ApplyTitleBarTheme));
         }
 
         private const int WM_GETMINMAXINFO = 0x0024;
@@ -774,28 +833,17 @@ namespace ClickShow
 
         internal void OnSystemThemeChanged()
         {
-            ApplyTitleBarTheme();
+            _runtime.RefreshTrayTooltip();
             if (Setting.ProfileMode == ProfileMode.System) AlignEditingToMode();
         }
-
-        private void ApplyTitleBarTheme()
-        {
-            var dark = !App.IsCurrentThemeLight;
-            DwmHelper.ApplyDarkTitleBar(this, dark);
-            DwmHelper.ApplyRoundedCorners(this);
-            var mica = DwmHelper.TryApplyMica(this, dark);
-            if (MicaFallback != null)
-            {
-                MicaFallback.Visibility = mica ? Visibility.Collapsed : Visibility.Visible;
-            }
-            _runtime.RefreshTrayTooltip();
-        }
-
 
         private void ReplaceSetting(AppSetting next)
         {
             var previous = Setting;
+            // These belong to the current installation, not the imported profile.
             next.Language = previous.Language;
+            next.OnboardingCompleted = previous.OnboardingCompleted;
+            next.LastNotifiedVersion = previous.LastNotifiedVersion;
             SettingsStore.Validate(next);
             try
             {
@@ -857,6 +905,7 @@ namespace ClickShow
             LanguageCombo.ItemsSource = Languages.NativeNames.Select(pair => pair.Value).ToList();
             LanguageCombo.SelectedIndex = Math.Max(0, Languages.NativeNames.FindIndex(pair => pair.Key == Setting.Language));
             RefreshSideButtonUi();
+            UpdateModifiedLinks();
             OnPropertyChanged(nameof(Setting));
         }
 
@@ -889,6 +938,9 @@ namespace ClickShow
             SetPresetSelection();
             ApplyUpdateTexts();
             RefreshSideButtonUi();
+            OnPropertyChanged(nameof(RippleSizeSummary));
+            OnPropertyChanged(nameof(RippleDurationSummary));
+            UpdatePresetHoverPreviewContent();
             SaveSettings();
         }
 
@@ -1008,6 +1060,7 @@ namespace ClickShow
                 SyncAllHexBoxes();
             }
             Editing.RipplePreset = code;
+            UpdatePresetHoverPreviewContent();
         }
 
         private void SaveSettings()
@@ -1032,6 +1085,7 @@ namespace ClickShow
         private void Effect_Click(object sender, RoutedEventArgs e)
         {
             Setting.EnableGlow = sender == GlowEffect;
+            UpdatePresetHoverPreviewContent();
         }
 
         private string TargetEditingKeyForMode()
@@ -1085,6 +1139,7 @@ namespace ClickShow
             SetEasingSelection();
             SetPresetSelection();
             RefreshPreview(true);
+            UpdatePresetHoverPreviewContent();
         }
 
         #endregion
@@ -1122,25 +1177,78 @@ namespace ClickShow
                 (int)Math.Floor(end.X), (int)Math.Floor(end.Y));
         }
 
+        // Only the hookless fallback uses WPF pointer events. The native renderer
+        // still schedules frames, samples the tip and clips them to the preview.
+        private EffectRenderer LocalPreviewEffects =>
+            !_closed && IsActive && !_runtime.HookStarted && !_runtime.CaptureArmed
+                ? _runtime.Effects : null;
+
+        private Point PreviewPoint(System.Windows.Input.MouseEventArgs e)
+        {
+            var point = PreviewArea.PointToScreen(e.GetPosition(PreviewArea));
+            return new Point((int)Math.Round(point.X), (int)Math.Round(point.Y));
+        }
+
+        private void PreviewArea_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (LocalPreviewEffects is not { WantsMotionEvents: true } effects) return;
+            var point = PreviewPoint(e);
+            if (_previewBounds.Contains(point)) effects.Move(point.X, point.Y);
+        }
+
+        private void PreviewArea_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!_runtime.HookStarted) _runtime.Effects?.LeavePreview();
+        }
+
+        // WPF has no horizontal wheel event. Observe both axes once, without
+        // consuming the message or blocking the settings page's own scrolling.
+        private IntPtr PreviewWheelProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg is NativeMethods.WM_MOUSEWHEEL or NativeMethods.WM_MOUSEHWHEEL
+                && LocalPreviewEffects is { } effects
+                && TryPreviewWheel(wParam, lParam, _previewBounds, out var point, out var delta))
+                effects.Scroll(msg == NativeMethods.WM_MOUSEWHEEL, point, delta);
+            return IntPtr.Zero;
+        }
+
+        internal static bool TryPreviewWheel(IntPtr wParam, IntPtr lParam, System.Drawing.Rectangle bounds,
+            out Point point, out int delta)
+        {
+            // Both wheel messages use physical screen coordinates, including
+            // negative values on displays left of or above the primary display.
+            var position = lParam.ToInt64();
+            point = new Point(unchecked((short)position), unchecked((short)(position >> 16)));
+            delta = unchecked((short)(wParam.ToInt64() >> 16));
+            return delta != 0 && bounds.Contains(point);
+        }
+
         private void PreviewArea_MouseDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
-            if (!_runtime.HookStarted)
-            {
-                RefreshPreview(true);
-                PreviewArea.CaptureMouse();
-                ForwardPreviewButton(e, true);
-            }
+            // A settings-only window can exist before any renderer has started.
+            // With a live hook the same press is already on the input thread.
+            if (LocalPreviewEffects is not { } effects) return;
+            RefreshPreview(true);
+            if (PreviewArea.CaptureMouse())
+                ForwardPreviewButton(effects, e, true);
         }
 
         private void PreviewArea_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            if (_runtime.HookStarted || !PreviewArea.IsMouseCaptured) return;
-            ForwardPreviewButton(e, false);
-            PreviewArea.ReleaseMouseCapture();
+            if (!PreviewArea.IsMouseCaptured) return;
+            try
+            {
+                if (!_runtime.HookStarted && _runtime.Effects is { } effects)
+                    ForwardPreviewButton(effects, e, false);
+            }
+            finally
+            {
+                PreviewArea.ReleaseMouseCapture();
+            }
         }
 
-        private void ForwardPreviewButton(MouseButtonEventArgs e, bool down)
+        private void ForwardPreviewButton(EffectRenderer effects, MouseButtonEventArgs e, bool down)
         {
             var button = e.ChangedButton switch
             {
@@ -1150,8 +1258,7 @@ namespace ClickShow
                 MouseButton.XButton2 => MouseButtons.XButton2,
                 _ => MouseButtons.Left
             };
-            var point = PreviewArea.PointToScreen(e.GetPosition(PreviewArea));
-            _runtime.Effects.Button(button, new Point((int)point.X, (int)point.Y), down);
+            effects.Button(button, PreviewPoint(e), down);
         }
 
         /// <summary>色块按钮：打开系统取色对话框修改对应颜色。</summary>
@@ -1197,6 +1304,7 @@ namespace ClickShow
                 Editing.HoverDotFill = argb;
             }
             SyncAllHexBoxes();
+            UpdatePresetHoverPreviewContent();
         }
 
         private static System.Drawing.Color ToDrawingColor(string hex)
@@ -1356,6 +1464,7 @@ namespace ClickShow
                 // 手动改色后不再匹配预设
                 Editing.RipplePreset = "Custom";
                 SetPresetSelection();
+                UpdatePresetHoverPreviewContent();
             }
         }
 
@@ -1399,6 +1508,7 @@ namespace ClickShow
             AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
             SilencePage.Visibility = tag == "Silence" ? Visibility.Visible : Visibility.Collapsed;
             GeneralPage.Visibility = tag == "General" ? Visibility.Visible : Visibility.Collapsed;
+            if (tag != "Appearance") HidePresetHoverPreview();
 
             var target = tag == "Silence" ? SilencePage : tag == "General" ? GeneralPage : AppearancePage;
             target.BeginAnimation(OpacityProperty, null);
@@ -1437,6 +1547,13 @@ namespace ClickShow
             if (_runtime.PendingUnknownChord != null && NavGeneral != null)
             {
                 NavGeneral.IsChecked = true;
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                {
+                    if (!_closed && _runtime.PendingUnknownChord != null)
+                    {
+                        SideButtonUnknownPanel?.BringIntoView();
+                    }
+                }));
             }
             if (WindowState == WindowState.Minimized)
             {
@@ -1466,6 +1583,7 @@ namespace ClickShow
         private void OnClosed(object sender, EventArgs e)
         {
             _closed = true;
+            HidePresetHoverPreview();
             ScrollDistancePreviewControl.Stop();
             PreviewArea.LayoutUpdated -= PreviewLayoutUpdated;
             DetachRuntimeEvents();
@@ -1482,6 +1600,7 @@ namespace ClickShow
             UpdateWindowChromeSurface();
             if (WindowState == WindowState.Minimized)
             {
+                HidePresetHoverPreview();
                 this.Hide();
                 Dispatcher.InvokeAsync(Close);
             }
@@ -1709,6 +1828,9 @@ namespace ClickShow
                 || string.Equals(Setting.SideButton2Trigger, "X1", StringComparison.OrdinalIgnoreCase);
             if (SideButtonUpperBadge != null) SideButtonUpperBadge.Text = swappedIcon ? "1" : "2";
             if (SideButtonLowerBadge != null) SideButtonLowerBadge.Text = swappedIcon ? "2" : "1";
+            // The colour editor illustrates the same physical position as the setup diagram.
+            if (ButtonOneGlyph != null) ButtonOneGlyph.Content = swappedIcon ? "XButton2" : "XButton1";
+            if (ButtonTwoGlyph != null) ButtonTwoGlyph.Content = swappedIcon ? "XButton1" : "XButton2";
             RefreshSideButtonRulesUi();
             RefreshSideButtonUnknownUi();
         }

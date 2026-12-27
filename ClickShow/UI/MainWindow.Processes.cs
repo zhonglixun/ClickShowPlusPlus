@@ -175,8 +175,8 @@ namespace ClickShow
             {
                 button.SetResourceReference(ContentProperty, "captureCancel");
                 button.SetResourceReference(Control.BackgroundProperty, "AccentSoft");
-                button.SetResourceReference(Control.BorderBrushProperty, "Accent");
-                button.SetResourceReference(Control.ForegroundProperty, "Accent");
+                button.SetResourceReference(Control.BorderBrushProperty, "AccentControl");
+                button.SetResourceReference(Control.ForegroundProperty, "AccentInk");
                 button.FontWeight = FontWeights.SemiBold;
             }
             else
@@ -216,7 +216,7 @@ namespace ClickShow
             var exe = SilenceChecker.GetProcessExeAtPoint((int)screenPoint.X, (int)screenPoint.Y);
             if (string.IsNullOrEmpty(exe) || exe == OwnProcessExe)
             {
-                _runtime.ShowBalloon(L("captureNone"), BalloonIcon.Info);
+                ShowInlineNotice(NoticeSeverity.Info, L("captureNone"));
                 return;
             }
             AddProcess(exe, whitelist);
@@ -224,6 +224,13 @@ namespace ClickShow
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                SettingsSearchBox?.Focus();
+                SettingsSearchBox?.SelectAll();
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape && _runtime.CaptureArmed)
             {
                 DisarmCapture();
@@ -270,7 +277,7 @@ namespace ClickShow
                 {
                     SettingsStore.Validate(Setting);
                     File.WriteAllText(dlg.FileName, MyJsonConverter.Serialize(Setting));
-                    _runtime.ShowBalloon(L("exportDone") + dlg.FileName, BalloonIcon.Info);
+                    ShowInlineNotice(NoticeSeverity.Success, L("exportDone") + dlg.FileName);
                 }
                 catch (Exception ex)
                 {
@@ -288,9 +295,15 @@ namespace ClickShow
             }
             try
             {
+                var previous = Setting.Clone();
                 var setting = SettingsStore.ImportFrom(dlg.FileName);
                 ReplaceSetting(setting);
-                _runtime.ShowBalloon(L("importDone"), BalloonIcon.Info);
+                ShowInlineNotice(
+                    NoticeSeverity.Success,
+                    L("importDone"),
+                    L("undoButton"),
+                    () => RestoreSnapshot(previous),
+                    TimeSpan.FromSeconds(10));
             }
             catch (Exception ex)
             {
@@ -308,7 +321,17 @@ namespace ClickShow
             {
                 return;
             }
-            try { ReplaceSetting(new AppSetting()); }
+            try
+            {
+                var previous = Setting.Clone();
+                ReplaceSetting(new AppSetting());
+                ShowInlineNotice(
+                    NoticeSeverity.Success,
+                    L("resetDone"),
+                    L("undoButton"),
+                    () => RestoreSnapshot(previous),
+                    TimeSpan.FromSeconds(10));
+            }
             catch (Exception ex) { MessageBox.Show(this, L("saveError") + ex.Message); }
         }
     }

@@ -5,36 +5,52 @@
     <FontFamily x:Key="TextFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
 
-    <SolidColorBrush x:Key="Bg" Color="#1A1C21" />
-    <SolidColorBrush x:Key="ShellSurface" Color="#B81A1C21" />
-    <SolidColorBrush x:Key="ContentBg" Color="#B81A1C21" />
-    <SolidColorBrush x:Key="TitleBarBg" Color="#961A1C21" />
+    <!-- Keep the glass visible around the opaque graphite cards. -->
+    <SolidColorBrush x:Key="Bg" Color="#14171D" />
+    <!-- The same light direction, in graphite, without any desktop sampling. -->
+    <LinearGradientBrush x:Key="RestingSurface" StartPoint="0,0" EndPoint="0.90,0.86">
+        <GradientStop Offset="0" Color="#20334A" />
+        <GradientStop Offset="0.26" Color="#23283C" />
+        <GradientStop Offset="0.48" Color="#151A23" />
+        <GradientStop Offset="0.76" Color="#142A33" />
+        <GradientStop Offset="1" Color="#20283B" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ShellSurface" Color="#28191D25" />
+    <SolidColorBrush x:Key="DialogSurface" Color="#8814171D" />
+    <SolidColorBrush x:Key="ContentBg" Color="#900D1016" />
+    <SolidColorBrush x:Key="TitleBarBg" Color="#241D212A" />
     <LinearGradientBrush x:Key="Surface" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#ED2D3037" />
         <GradientStop Offset="1" Color="#E2282B32" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="CardSurface" Color="#2C3037" />
-    <SolidColorBrush x:Key="SurfaceHover" Color="#F2343840" />
-    <SolidColorBrush x:Key="SurfacePressed" Color="#F23C414A" />
-    <SolidColorBrush x:Key="SurfaceSubtle" Color="#2EFFFFFF" />
-    <SolidColorBrush x:Key="NavSelectedBg" Color="#CC343840" />
-    <SolidColorBrush x:Key="CardBorder" Color="#22FFFFFF" />
-    <SolidColorBrush x:Key="CardBorderStrong" Color="#3DFFFFFF" />
-    <SolidColorBrush x:Key="TextPrimary" Color="#F2FFFFFF" />
-    <SolidColorBrush x:Key="TextSecondary" Color="#C7FFFFFF" />
-    <SolidColorBrush x:Key="TextTertiary" Color="#99FFFFFF" />
+    <SolidColorBrush x:Key="CardSurface" Color="#20252E" />
+    <SolidColorBrush x:Key="CardEdge" Color="#20C7D9F6" />
+    <SolidColorBrush x:Key="CardFoot" Color="#3A000000" />
+    <SolidColorBrush x:Key="SurfaceHighlight" Color="#0EFFFFFF" />
+    <SolidColorBrush x:Key="PreviewSurface" Color="#23262D" />
+    <SolidColorBrush x:Key="SurfaceHover" Color="#303845" />
+    <SolidColorBrush x:Key="SurfacePressed" Color="#394354" />
+    <SolidColorBrush x:Key="SurfaceSubtle" Color="#191E26" />
+    <SolidColorBrush x:Key="CardBorder" Color="#1CBCD2F2" />
+    <SolidColorBrush x:Key="CardBorderStrong" Color="#3DAFC6E8" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#F1F4FA" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#BCC7D8" />
+    <SolidColorBrush x:Key="TextTertiary" Color="#9CAAC0" />
     <SolidColorBrush x:Key="Accent" Color="#4CC2FF" />
+    <SolidColorBrush x:Key="AccentInk" Color="#89C7FF" />
+    <SolidColorBrush x:Key="AccentWash" Color="#234CC2FF" />
+    <SolidColorBrush x:Key="AccentControl" Color="#60A5FA" />
     <SolidColorBrush x:Key="AccentHover" Color="#68CBFF" />
     <SolidColorBrush x:Key="AccentSoft" Color="#264CC2FF" />
     <SolidColorBrush x:Key="AccentForeground" Color="#000000" />
-    <SolidColorBrush x:Key="SidebarBg" Color="#9E191A1E" />
-    <SolidColorBrush x:Key="SidebarBorder" Color="#16FFFFFF" />
-    <SolidColorBrush x:Key="ChipBg" Color="#D9363A42" />
-    <SolidColorBrush x:Key="ChipBorder" Color="#3DFFFFFF" />
+    <SolidColorBrush x:Key="SidebarBg" Color="#281D212A" />
+    <SolidColorBrush x:Key="SidebarBorder" Color="#1BBCDAFF" />
+    <SolidColorBrush x:Key="ChipBg" Color="#2B3340" />
+    <SolidColorBrush x:Key="ChipBorder" Color="#18C8DEFF" />
 
     <!-- 分段选择、次要操作和下拉列表共用的中性表面。 -->
-    <SolidColorBrush x:Key="SegmentTrack" Color="#1F2329" />
-    <SolidColorBrush x:Key="ControlFace" Color="#3B414B" />
+    <SolidColorBrush x:Key="SegmentTrack" Color="#151A21" />
+    <SolidColorBrush x:Key="ControlFace" Color="#303846" />
     <SolidColorBrush x:Key="ControlEdge" Color="#22E0EEFF" />
     <SolidColorBrush x:Key="ControlHover" Color="#10E0EEFF" />
     <SolidColorBrush x:Key="ControlPressed" Color="#1DE0EEFF" />
@@ -45,33 +61,32 @@
     <DropShadowEffect x:Key="MenuShadow" Color="#FF000000" Direction="270"
                       BlurRadius="12" ShadowDepth="3" Opacity="0.32" RenderingBias="Quality" />
 
-    <SolidColorBrush x:Key="InputBg" Color="#E623262C" />
-    <SolidColorBrush x:Key="SwitchOff" Color="#FF5D626B" />
-    <SolidColorBrush x:Key="SwitchOffHover" Color="#FF6A6F79" />
-    <SolidColorBrush x:Key="SwitchThumb" Color="#FF101114" />
-    <SolidColorBrush x:Key="SwitchThumbBorder" Color="#55FFFFFF" />
-    <SolidColorBrush x:Key="SliderTrack" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="InputBg" Color="#191E27" />
+    <SolidColorBrush x:Key="SwitchOff" Color="#4D586A" />
+    <SolidColorBrush x:Key="SwitchOffHover" Color="#606D82" />
+    <SolidColorBrush x:Key="SwitchThumb" Color="#10141B" />
+    <SolidColorBrush x:Key="SwitchThumbBorder" Color="#33000000" />
+    <SolidColorBrush x:Key="SliderTrack" Color="#414D60" />
     <SolidColorBrush x:Key="WindowBorder" Color="#30FFFFFF" />
     <SolidColorBrush x:Key="WindowButtonHover" Color="#14FFFFFF" />
     <SolidColorBrush x:Key="WindowButtonPressed" Color="#24FFFFFF" />
     <SolidColorBrush x:Key="Danger" Color="#FF99A4" />
+    <!-- 通知卡片的严重级别色。Info 使用用户强调色（AccentInk / AccentSoft）。 -->
+    <SolidColorBrush x:Key="NoticeSuccess" Color="#6CCB5F" />
+    <SolidColorBrush x:Key="NoticeSuccessSoft" Color="#266CCB5F" />
+    <SolidColorBrush x:Key="NoticeWarning" Color="#FBBF24" />
+    <SolidColorBrush x:Key="NoticeWarningSoft" Color="#26FBBF24" />
+    <SolidColorBrush x:Key="NoticeError" Color="#FF99A4" />
+    <SolidColorBrush x:Key="NoticeErrorSoft" Color="#26FF99A4" />
     <SolidColorBrush x:Key="CheckerBase" Color="#FF34373E" />
     <SolidColorBrush x:Key="CheckerAlternate" Color="#FF25282E" />
     <DropShadowEffect
-        x:Key="CardShadow"
-        BlurRadius="11"
+        x:Key="NoticeShadow"
+        BlurRadius="18"
         Direction="270"
-        Opacity="0.26"
+        Opacity="0.42"
         RenderingBias="Quality"
-        ShadowDepth="2"
-        Color="#000000" />
-    <DropShadowEffect
-        x:Key="PresetHoverShadow"
-        BlurRadius="8"
-        Direction="270"
-        Opacity="0.20"
-        RenderingBias="Quality"
-        ShadowDepth="1"
+        ShadowDepth="4"
         Color="#000000" />
     <DropShadowEffect
         x:Key="SwatchShadow"
@@ -80,13 +95,5 @@
         Opacity="0.22"
         RenderingBias="Quality"
         ShadowDepth="1"
-        Color="#000000" />
-    <DropShadowEffect
-        x:Key="NavShadow"
-        BlurRadius="8"
-        Direction="270"
-        Opacity="0.22"
-        RenderingBias="Quality"
-        ShadowDepth="1.5"
         Color="#000000" />
 </ResourceDictionary>

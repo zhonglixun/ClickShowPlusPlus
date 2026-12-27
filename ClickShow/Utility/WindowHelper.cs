@@ -40,12 +40,6 @@ namespace ClickShow
         private static extern int GetClassName(IntPtr hwnd, StringBuilder className, int maxCount);
 
         [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        [DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
-
-        [DllImport("user32.dll")]
         private static extern bool GetGUIThreadInfo(uint threadId, ref GUITHREADINFO info);
 
         private const uint GUI_INMOVESIZE = 0x00000002;
@@ -80,21 +74,41 @@ namespace ClickShow
             public RECT rcCaret;
         }
 
-        internal static bool IsForegroundMoveSizeActive()
+        // Some custom title bars use mouse capture + SetWindowPos instead
+        // of entering the Windows move loop. Capture alone is also common
+        // in editors and sliders, so require a moving window in that case.
+        internal struct ForegroundMoveTracker
         {
-            try
+            private IntPtr _capturedWindow;
+            private int _left, _top;
+            private bool _moving;
+
+            internal bool IsActive()
             {
-                var foreground = GetForegroundWindow();
-                if (foreground == IntPtr.Zero) return false;
-                var threadId = GetWindowThreadProcessId(foreground, out _);
-                if (threadId == 0) return false;
                 var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
-                return GetGUIThreadInfo(threadId, ref info)
-                    && (info.flags & GUI_INMOVESIZE) != 0;
-            }
-            catch
-            {
+                // A zero thread ID queries the foreground thread in one call.
+                if (GetGUIThreadInfo(0, ref info))
+                {
+                    if ((info.flags & GUI_INMOVESIZE) != 0) return true;
+                    if (info.hwndCapture != IntPtr.Zero && info.hwndActive != IntPtr.Zero)
+                    {
+                        if (_moving && _capturedWindow == info.hwndActive) return true;
+                        if (GetWindowRect(info.hwndActive, out var rect))
+                            return TrackCapture(info.hwndActive, rect.Left, rect.Top);
+                    }
+                }
+                this = default;
                 return false;
+            }
+
+            internal bool TrackCapture(IntPtr window, int left, int top)
+            {
+                _moving = window != IntPtr.Zero && _capturedWindow == window
+                    && (_moving || _left != left || _top != top);
+                _capturedWindow = window;
+                _left = left;
+                _top = top;
+                return _moving;
             }
         }
 

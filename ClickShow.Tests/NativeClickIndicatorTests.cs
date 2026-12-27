@@ -6,6 +6,40 @@ namespace ClickShow.Tests
     public sealed class NativeClickIndicatorTests
     {
         [Fact]
+        public void WindowDragUsesOnlyTheLatestUnconsumedPhysicalPoint()
+        {
+            var drag = new DragPointer(1);
+            Assert.False(drag.TryTake(10, out _));
+            for (int i = 0; i <= 1000; i++) drag.Publish(500 - i, i - 750, 10 + i / 1000d);
+            Assert.True(drag.TryTake(11.005, out var point));
+            Assert.Equal(new System.Drawing.Point(-500, 250), point);
+            Assert.False(drag.TryTake(11.006, out _));
+
+            drag.Publish(92000, -42000, 11.007);
+            Assert.True(drag.TryTake(11.008, out point));
+            Assert.Equal(new System.Drawing.Point(92000, -42000), point);
+            drag.Publish(0, 0, 11.009);
+            Assert.False(drag.TryTake(11.4, out _)); // stale: read the actual pointer instead
+            var next = new DragPointer(1);
+            drag.Publish(1, 1, 11.401); // late input from the previous gesture
+            Assert.False(next.TryTake(11.402, out _));
+        }
+
+        [Fact]
+        public void CustomTitleDragRequiresMovementOfTheSameCapturedWindow()
+        {
+            var tracker = new WindowHelper.ForegroundMoveTracker();
+            Assert.False(tracker.TrackCapture(1, 12, 20));
+            Assert.False(tracker.TrackCapture(1, 12, 20)); // e.g. a slider
+            Assert.True(tracker.TrackCapture(1, 18, 20));
+            Assert.True(tracker.TrackCapture(1, 18, 20)); // still held but paused
+            Assert.False(tracker.TrackCapture(2, 102, 500));
+            Assert.True(tracker.TrackCapture(2, 102, 510));
+            Assert.False(tracker.TrackCapture(0, 0, 0));
+            Assert.False(tracker.TrackCapture(2, 102, 520));
+        }
+
+        [Fact]
         public void HoldBreathing_ContinuesPastFirstCycle()
         {
             Assert.Equal(0.55, NativeClickIndicator.HoldStartScale, 2);

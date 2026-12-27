@@ -13,6 +13,7 @@ namespace ClickShow
         private (RadioButton Link, FrameworkElement Section)[] _layoutSections;
         private FrameworkElement _layoutJumpTarget;
         private bool? _generalCompact;
+        public bool StackTabIcons { get; private set; }
 
         // Called once after InitializeComponent. No persisted window or profile settings.
         private void InitializeLayout()
@@ -25,6 +26,7 @@ namespace ClickShow
                 (LayoutDotLink, (FrameworkElement)LayoutDotCard),
                 (LayoutTrailLink, (FrameworkElement)LayoutTrailSection)
             };
+            InitializePresetHoverPreview();
 
             AppearanceContent.SizeChanged += LayoutContent_SizeChanged;
             AppearanceScroll.ScrollChanged += LayoutScroll_Changed;
@@ -53,10 +55,16 @@ namespace ClickShow
             var width = e.NewSize.Width;
             LayoutPreviewHint.Visibility = width >= 660 ? Visibility.Visible : Visibility.Collapsed;
             LayoutEffectLabel.Visibility = width >= 560 ? Visibility.Visible : Visibility.Collapsed;
-            LayoutPageTitle.FontSize = width >= 520 ? 28 : 22;
+            LayoutPageTitle.FontSize = width >= 520 ? 26 : 22;
             LayoutPageTitle.LineHeight = width >= 520 ? 34 : 28;
             LayoutPresetGrid.Columns = width >= 680 ? 9 : 3;
-            LayoutSectionLinks.Columns = width >= 520 ? 5 : 3;
+            // Keep one order and one baseline for the sliding tab indicator.
+            // In a narrow viewport the glyph sits above its label instead.
+            if (StackTabIcons != (width < 540))
+            {
+                StackTabIcons = width < 540;
+                OnPropertyChanged(nameof(StackTabIcons));
+            }
 
             // On high-DPI work areas, keep each selector and the 220 DIP scroll plot intact.
             var compact = width < 620;
@@ -72,7 +80,7 @@ namespace ClickShow
         private void GeneralContent_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (!e.WidthChanged || e.NewSize.Width <= 0) return;
-            var compact = e.NewSize.Width < 540;
+            var compact = e.NewSize.Width < 600;
             if (_generalCompact == compact) return;
             _generalCompact = compact;
             ApplyGeneralCompactLayout(compact);
@@ -146,6 +154,7 @@ namespace ClickShow
         private void LayoutScroll_Changed(object sender, ScrollChangedEventArgs e)
         {
             if (e.OriginalSource != AppearanceScroll || !AppearanceScroll.IsVisible) return;
+            HidePresetHoverPreview();
 
             // Leave space for the final section to align with the others on a direct jump.
             if (e.ViewportHeightChange != 0)

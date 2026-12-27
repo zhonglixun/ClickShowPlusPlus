@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Media;
+using System.Xml.Linq;
+using ClickShow.Utility;
+using Xunit;
+
+namespace ClickShow.Tests
+{
+    public sealed class ThemePaletteTests
+    {
+        private static readonly XName Key = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Key";
+
+        private static Dictionary<string, XElement> Theme(string name) =>
+            XDocument.Load(Path.Combine(TestPaths.RepositoryRoot, "ClickShow", "Themes", name + ".xaml"))
+                .Root.Elements().Where(e => e.Attribute(Key) != null)
+                .ToDictionary(e => (string)e.Attribute(Key));
+
+        [Fact]
+        public void SwitchingThemesKeepsTheSameResourceTypes()
+        {
+            var light = Theme("Light");
+            var dark = Theme("Dark");
+            Assert.Equal(light.Keys.OrderBy(k => k), dark.Keys.OrderBy(k => k));
+            foreach (var pair in light)
+                Assert.Equal(pair.Value.Name, dark[pair.Key].Name);
+        }
+
+        [Theory]
+        [InlineData(19045, true, false, false, "")]
+        [InlineData(22000, true, false, true, "1029:1")]
+        [InlineData(22000, false, false, false, "1029:0")]
+        [InlineData(22621, true, false, true, "38:3")]
+        [InlineData(26100, false, false, false, "38:1")]
+        [InlineData(26100, true, true, false, "38:1")]
+        public void BackdropRespectsWindowsVersionAndPreferences(int build, bool transparency,
+            bool highContrast, bool expected, string expectedCall)
+        {
+            var calls = new List<string>();
+            var active = DwmHelper.SetBackdrop(build, transparency, highContrast, (attribute, value) =>
+            {
+                calls.Add($"{attribute}:{value}");
+                return true;
+            });
+            Assert.Equal(expected, active);
+            Assert.Equal(expectedCall, string.Join(",", calls));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void RejectedAcrylicFallsBackToMicaThenToSolid(bool micaAvailable)
+        {
+            var calls = new List<int>();
+            var active = DwmHelper.SetBackdrop(22621, true, false, (attribute, value) =>
+            {
+                Assert.Equal(38, attribute);
+                calls.Add(value);
+                return value == 2 && micaAvailable;
+            });
+            Assert.Equal(new[] { 3, 2 }, calls);
+            Assert.Equal(micaAvailable, active);
+        }
+
+        [Theory]
+        [InlineData("ShellSurface")]
+        [InlineData("DialogSurface")]
+        public void ReturningToTheWindowExposesOnlyAnAvailableBackdrop(string tint)
+        {
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(true, false, false, tint));
+            Assert.Equal(tint, DwmHelper.SurfaceKey(true, true, false, tint));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, true, false, tint));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, false, false, tint));
+            Assert.Equal("Bg", DwmHelper.SurfaceKey(true, true, true, tint));
+            Assert.Equal("Bg", DwmHelper.SurfaceKey(false, false, true, tint));
+        }
+
+        [Theory]
+        [InlineData("Light")]
+        [InlineData("Dark")]
+        public void RestingSurfaceIsOpaqueAndKeepsSecondaryTextLegible(string name)
+        {
+            var theme = Theme(name);
+            var surface = theme["RestingSurface"];
+            Assert.Equal("LinearGradientBrush", surface.Name.LocalName);
+            var stops = surface.Elements().Select(stop =>
+                (Color)ColorConverter.ConvertFromString((string)stop.Attribute("Color"))).ToArray();
+            Assert.True(stops.Distinct().Count() >= 2);
+            foreach (var color in stops)
+            {
+                Assert.Equal(255, color.A);
+                foreach (var key in new[] { "TextPrimary", "TextSecondary", "TextTertiary" })
+                    CheckContrast((Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color")), color);
+            }
+        }
+
+        [Theory]
+        [InlineData("Light")]
+        [InlineData("Dark")]
+        public void BackdropIsVisibleThroughChromeButNotTheControls(string name)
+        {
+            var theme = Theme(name);
+            double Alpha(string key) => ((Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color"))).A / 255d;
+            double Transmission(string key) => (1 - Alpha("ShellSurface")) * (1 - Alpha(key));
+            Assert.InRange(Transmission("SidebarBg"), .5, 1);
+            Assert.InRange(Transmission("TitleBarBg"), .5, 1);
+            Assert.InRange(Transmission("ContentBg"), .2, .5);
+            Assert.InRange(Alpha("DialogSurface"), .3, .7);
+            Assert.Equal(1d, Alpha("Bg"));
+            Assert.Equal(1d, Alpha("CardSurface"));
+            Assert.Equal(1d, Alpha("InputBg"));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TextHasContrastOnSelectedAndNeutralSurfaces(bool light)
+        {
+            var theme = Theme(light ? "Light" : "Dark");
+            Color Surface(string key) => (Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color"));
+            var samples = AccentPalette.All.Select(p => light ? p.Light : p.Dark)
+                .Concat(new[] { Colors.Black, Colors.White, Colors.Yellow, Colors.Blue, Colors.Gray });
+            foreach (var accent in samples)
+            {
+                var palette = AccentPalette.ForInterface(accent, Surface("Bg"), Surface("ControlFace"), light);
+                CheckContrast(palette.Foreground, palette.Control);
+                CheckContrast(palette.Foreground, palette.Hover);
+                CheckContrast(palette.Ink, palette.Soft);
+                CheckContrast(palette.Ink, Surface("ControlFace"));
+                CheckContrast(palette.Ink, Surface("CardSurface"));
+            }
+        }
+
+        private static void CheckContrast(Color ink, Color surface)
+        {
+            var a = AccentPalette.Luminance(ink);
+            var b = AccentPalette.Luminance(surface);
+            var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+            Assert.True(ratio >= 4.5, $"{ink} on {surface} has contrast {ratio:0.00}");
+        }
+    }
+}

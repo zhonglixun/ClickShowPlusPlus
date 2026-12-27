@@ -40,7 +40,7 @@ namespace ClickShow.UI
             FullNotesButton.Visibility = Uri.TryCreate(releasePage, UriKind.Absolute, out var uri)
                 && uri.Scheme == Uri.UriSchemeHttps ? Visibility.Visible : Visibility.Collapsed;
 
-            SourceInitialized += (_, _) => DwmHelper.ApplyRoundedCorners(this);
+            DwmHelper.AttachBackdrop(this, RootSurface);
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

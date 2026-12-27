@@ -101,7 +101,6 @@ namespace ClickShow
         private MenuItem _updateMenuItem;
         private Separator _updateMenuSeparator;
         private bool _trayPauseRipples;
-        private Action _balloonClickAction;
         private readonly int[] _sideButtonDownSource = new int[2];
         private readonly object _sideButtonGate = new object();
         private UnknownSideButtonChord _pendingUnknownChord;
@@ -119,9 +118,11 @@ namespace ClickShow
         private UpdatePackageInfo _update;
         private UpdateNoticeState _updateNotice;
         private bool _updateNoticeRegistered;
-        private readonly RegistryKey _runKey = Registry.CurrentUser.OpenSubKey(
-            "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run",
-            true);
+        // An isolated preview must not repair or replace the installed app's
+        // startup command. In a sandbox this switch is session-only.
+        private readonly RegistryKey _runKey = SettingsStore.IsIsolatedDataDirectory
+            ? null
+            : Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
         private bool _autoStart;
         private bool _disposed;
 
@@ -212,6 +213,9 @@ namespace ClickShow
 
         public event EventHandler<WhatsNewEventArgs> WhatsNewAvailable;
 
+        /// <summary>通知中心请求：运行时只描述事件，由界面层决定如何呈现。</summary>
+        public event EventHandler<AppNotice> NoticeRequested;
+
 
         public AppSetting LoadSetting(out string notice)
         {
@@ -261,23 +265,45 @@ namespace ClickShow
             {
                 _dirty = true;
                 AppLog.Error("Failed to save settings.", ex);
-                ShowBalloon(L("saveError") + ex.Message, BalloonIcon.Error);
+                RaiseNotice(new AppNotice
+                {
+                    Severity = NoticeSeverity.Error,
+                    Title = L("noticeTitleError"),
+                    Body = L("saveError") + ex.Message,
+                    DedupeKey = "settings-save-error"
+                });
                 return false;
             }
         }
 
 
-        public void Start()
+        public void Start() => StartCore(previewOnly: false);
+
+        // A standalone settings window needs the real renderer, but must not
+        // register a second tray icon, global input hook or update service.
+        public void StartPreviewOnly() => StartCore(previewOnly: true);
+
+        private void StartCore(bool previewOnly)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_effects != null) throw new InvalidOperationException("Runtime already started.");
             var started = Stopwatch.StartNew();
             string startupNotice = null;
             if (_setting == null)
             {
                 LoadSetting(out startupNotice);
             }
-            RegisterRunningVersion();
-            LoadAutoStartStatus();
-            _effects = new EffectRenderer();
+            if (!previewOnly)
+            {
+                RegisterRunningVersion();
+                LoadAutoStartStatus();
+            }
+            _effects = new EffectRenderer(previewOnly);
+            if (previewOnly)
+            {
+                ApplySettings();
+                return;
+            }
             _effects.MotionTrackingChanged += wants =>
             {
                 if (_disposed) return;
@@ -293,7 +319,13 @@ namespace ClickShow
             CreateTaskbarIcon();
             if (!string.IsNullOrEmpty(startupNotice))
             {
-                ShowBalloon(startupNotice, BalloonIcon.Warning);
+                RaiseNotice(new AppNotice
+                {
+                    Severity = NoticeSeverity.Warning,
+                    Title = L("noticeTitleConfig"),
+                    Body = startupNotice,
+                    DedupeKey = "startup-config"
+                });
             }
 
             _input = new MessageThread("ClickShow input");
@@ -324,7 +356,13 @@ namespace ClickShow
             RefreshTrayTooltip();
             if (!_mouseHook.IsStarted)
             {
-                ShowBalloon(L("hookFailed"), BalloonIcon.Error);
+                RaiseNotice(new AppNotice
+                {
+                    Severity = NoticeSeverity.Error,
+                    Title = L("noticeTitleError"),
+                    Body = L("hookFailed"),
+                    DedupeKey = "hook-failed"
+                });
             }
 
             AppLog.Info(
@@ -362,7 +400,13 @@ namespace ClickShow
             catch (Exception ex)
             {
                 AppLog.Error("Failed to apply effect settings.", ex);
-                ShowBalloon(ex.Message, BalloonIcon.Error);
+                RaiseNotice(new AppNotice
+                {
+                    Severity = NoticeSeverity.Error,
+                    Title = L("noticeTitleError"),
+                    Body = ex.Message,
+                    DedupeKey = "apply-settings-error"
+                });
             }
         }
 
@@ -423,14 +467,13 @@ namespace ClickShow
             UnhookSettingEvents(_setting);
         }
 
-        public void ShowBalloon(string message, BalloonIcon icon = BalloonIcon.Info, Action onClick = null)
+        public void RaiseNotice(AppNotice notice)
         {
-            if (_taskbarIcon == null || string.IsNullOrWhiteSpace(message))
+            if (_disposed || notice == null || string.IsNullOrWhiteSpace(notice.Body))
             {
                 return;
             }
-            _balloonClickAction = onClick;
-            _taskbarIcon.ShowBalloonTip("ClickShow", message, icon);
+            NoticeRequested?.Invoke(this, notice);
         }
 
         public bool IsTrayMenuOpen => _trayMenu?.IsOpen == true;
@@ -531,15 +574,8 @@ namespace ClickShow
             _taskbarIcon.TrayLeftMouseUp += (_, _) =>
                 System.Windows.Application.Current.Dispatcher.InvokeAsync(
                     () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty));
-            _taskbarIcon.TrayBalloonTipClicked += (_, _) =>
-            {
-                var action = _balloonClickAction;
-                _balloonClickAction = null;
-                if (action == null) return;
-                System.Windows.Application.Current.Dispatcher.InvokeAsync(action);
-            };
             RefreshTrayTooltip();
-            _ = CheckUpdateAvailabilityLaterAsync();
+            if (!SettingsStore.IsIsolatedDataDirectory) _ = CheckUpdateAvailabilityLaterAsync();
         }
 
         private void RefreshTrayMenuState()
@@ -703,12 +739,22 @@ namespace ClickShow
                 if (_update != null && Setting != null &&
                     !string.Equals(Setting.LastNotifiedVersion, package.Tag, StringComparison.OrdinalIgnoreCase))
                 {
-                    Setting.LastNotifiedVersion = package.Tag;
-                    SaveSettings();
-                    ShowBalloon(
-                        string.Format(L("updateFound"), package.Tag) + " · " + L("trayOpenSettings"),
-                        BalloonIcon.Info,
-                        () => ShowUpdateSettingsRequested?.Invoke(this, EventArgs.Empty));
+                    RaiseNotice(new AppNotice
+                    {
+                        Severity = NoticeSeverity.Info,
+                        Presented = () =>
+                        {
+                            // A queued, suppressed or discarded card is not a notification.
+                            if (_disposed || _update?.Tag != package.Tag || Setting == null) return;
+                            Setting.LastNotifiedVersion = package.Tag;
+                            SaveSettings();
+                        },
+                        Title = L("noticeTitleUpdate"),
+                        Body = string.Format(L("noticeUpdateBody"), package.Tag),
+                        ActionLabel = L("noticeActionViewUpdate"),
+                        Action = () => ShowUpdateSettingsRequested?.Invoke(this, EventArgs.Empty),
+                        DedupeKey = "update:" + package.Tag
+                    });
                 }
                 OfferWhatsNew(package, current);
                 UpdateAvailabilityChanged?.Invoke(this, EventArgs.Empty);
@@ -865,7 +911,13 @@ namespace ClickShow
             {
                 AppLog.Error("Failed to update auto-start.", ex);
                 _autoStart = !_autoStart;
-                ShowBalloon(L("autoStartSaveError"), BalloonIcon.Error);
+                RaiseNotice(new AppNotice
+                {
+                    Severity = NoticeSeverity.Error,
+                    Title = L("noticeTitleError"),
+                    Body = L("autoStartSaveError"),
+                    DedupeKey = "auto-start-save-error"
+                });
             }
         }
 
@@ -1068,9 +1120,15 @@ namespace ClickShow
                 if (_notifiedUnknownChords.Add(key))
                 {
                     var display = MouseHook.SideButtonTrigger.FormatDisplay(spec);
-                    var message = string.Format(L("sideButtonUnknownBalloon"), display, process);
-                    ShowBalloon(message, BalloonIcon.Info,
-                        () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty));
+                    RaiseNotice(new AppNotice
+                    {
+                        Severity = NoticeSeverity.Info,
+                        Title = L("noticeTitleSideButton"),
+                        Body = string.Format(L("sideButtonUnknownDetected"), display, process),
+                        ActionLabel = L("trayOpenSettings"),
+                        Action = () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty),
+                        DedupeKey = "side-button:" + key
+                    });
                 }
             });
         }
@@ -1125,11 +1183,7 @@ namespace ClickShow
 
         private void Scroll(MouseEventArgs e, bool vertical)
         {
-            if (e.Delta == 0 || _menuOpen || CaptureArmed) return;
-            var direction = vertical
-                ? (e.Delta > 0 ? ScrollDirection.Up : ScrollDirection.Down)
-                : (e.Delta > 0 ? ScrollDirection.Right : ScrollDirection.Left);
-            _effects.Scroll(direction, e.Location, e.Delta);
+            if (!_menuOpen && !CaptureArmed) _effects.Scroll(vertical, e.Location, e.Delta);
         }
     }
 }

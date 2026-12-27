@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Forms;
-using System.Windows.Media;
 using ClickShow.Utility;
 
 namespace ClickShow.Settings
@@ -95,11 +94,11 @@ namespace ClickShow.Settings
         private Dictionary<MouseButtons, ButtonSetting> _mouseButtonSettings =
             new Dictionary<MouseButtons, ButtonSetting>()
             {
-                {MouseButtons.Left, new ButtonSetting(Colors.DodgerBlue.ToArgb())},
-                {MouseButtons.Middle, new ButtonSetting(Colors.Green.ToArgb())},
-                {MouseButtons.Right, new ButtonSetting(Colors.OrangeRed.ToArgb())},
-                {MouseButtons.XButton1, new ButtonSetting(Colors.Gray.ToArgb())},
-                {MouseButtons.XButton2, new ButtonSetting(Colors.BlueViolet.ToArgb())}
+                {MouseButtons.Left, new ButtonSetting(RippleThemePresets.ClassicLeft)},
+                {MouseButtons.Middle, new ButtonSetting(RippleThemePresets.ClassicMiddle)},
+                {MouseButtons.Right, new ButtonSetting(RippleThemePresets.ClassicRight)},
+                {MouseButtons.XButton1, new ButtonSetting(RippleThemePresets.ClassicX1)},
+                {MouseButtons.XButton2, new ButtonSetting(RippleThemePresets.ClassicX2)}
             };
 
         private double _indicatorSize = 150;
@@ -196,7 +195,7 @@ namespace ClickShow.Settings
             set { _trailSpeed = value; OnPropertyChanged(); }
         }
 
-        /// <summary>最大拖尾长度（DIP）。</summary>
+        /// <summary>拖尾基准长度（DIP），实际长度随移动速度和转向变化。</summary>
         public int TrailLength
         {
             get => _trailLength;
@@ -460,6 +459,19 @@ namespace ClickShow.Settings
         private bool _fullscreenHide = true;
         private bool _borderlessFullscreenHide = true;
         private bool _enableGlow = true;
+        private bool _enableNotifications = true;
+
+        /// <summary>是否显示桌面通知卡片（更新、未绑定侧键、后台错误等）。</summary>
+        public bool EnableNotifications
+        {
+            get => _enableNotifications;
+            set
+            {
+                if (_enableNotifications == value) return;
+                _enableNotifications = value;
+                OnPropertyChanged();
+            }
+        }
 
         public bool EnableGlow
         {
@@ -682,6 +694,52 @@ namespace ClickShow.Settings
 
         /// <summary>上次关闭时普通窗口的高度；0 表示尚未记录，使用首次打开尺寸。</summary>
         public double WindowHeight { get; set; }
+
+        /// <summary>
+        /// 首次开箱引导是否已经处理过。默认 true 以保护升级用户；
+        /// 只有首次启动且完全没有配置文件时才显式设为 false。
+        /// </summary>
+        public bool OnboardingCompleted { get; set; } = true;
+
+        /// <summary>深拷贝当前设置，供预设应用、撤销与引导草稿使用。</summary>
+        public AppSetting Clone()
+        {
+            return new AppSetting
+            {
+                EnableNotifications = EnableNotifications,
+                EnableGlow = EnableGlow,
+                ProfileMode = ProfileMode,
+                UiThemeMode = UiThemeMode,
+                Language = Language,
+                Light = Light.Clone(),
+                Dark = Dark.Clone(),
+                SilenceEnabled = SilenceEnabled,
+                FullscreenHide = FullscreenHide,
+                BorderlessFullscreenHide = BorderlessFullscreenHide,
+                FrameRate = FrameRate,
+                SideButton1Trigger = SideButton1Trigger,
+                SideButton2Trigger = SideButton2Trigger,
+                SideButtonSwapNative = SideButtonSwapNative,
+                SideButtonSwapOrder = SideButtonSwapOrder,
+                SideButtonRules = (SideButtonRules ?? new List<SideButtonRule>())
+                    .Where(rule => rule != null)
+                    .Select(rule => new SideButtonRule
+                    {
+                        Side = rule.Side,
+                        Process = rule.Process ?? "",
+                        Trigger = rule.Trigger ?? ""
+                    })
+                    .ToList(),
+                AccentColor = AccentColor,
+                CustomAccentColor = CustomAccentColor,
+                SilentProcesses = (SilentProcesses ?? new List<string>()).ToList(),
+                SilentWhitelist = (SilentWhitelist ?? new List<string>()).ToList(),
+                LastNotifiedVersion = LastNotifiedVersion,
+                WindowWidth = WindowWidth,
+                WindowHeight = WindowHeight,
+                OnboardingCompleted = OnboardingCompleted
+            };
+        }
 
         /// <summary>从旧版单套设置生成双套设置（两套取相同初值）。</summary>
         public static AppSetting FromSingleAppearance(AppearanceSetting appearance)

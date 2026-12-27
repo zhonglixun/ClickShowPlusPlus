@@ -7,6 +7,14 @@ namespace ClickShow.Utility
     /// </summary>
     public static class RippleThemePresets
     {
+        // Keep the original five factory colours for new profiles, card reset,
+        // preset selection and the live material swatch.
+        public const string ClassicLeft = "#FF1E90FF";
+        public const string ClassicMiddle = "#FF008000";
+        public const string ClassicRight = "#FFFF4500";
+        public const string ClassicX1 = "#FF808080";
+        public const string ClassicX2 = "#FF8A2BE2";
+
         public static readonly string[] Ids =
         {
             "Classic", "Neon", "Candy", "Ocean", "Sunset", "Forest", "Berry", "Macaron"
@@ -14,7 +22,7 @@ namespace ClickShow.Utility
 
         private static readonly Dictionary<string, string[]> Colors = new Dictionary<string, string[]>
         {
-            { "Classic",  new[] { "#FF3B82F6", "#FF22C55E", "#FFF97316", "#FF9CA3AF", "#FF8B5CF6" } },
+            { "Classic",  new[] { ClassicLeft, ClassicMiddle, ClassicRight, ClassicX1, ClassicX2 } },
             { "Neon",     new[] { "#FF39FF14", "#FFFF2D95", "#FF00E5FF", "#FFFFE600", "#FFB026FF" } },
             { "Candy",    new[] { "#FFFF6B9D", "#FF4ECDC4", "#FFFFD166", "#FF7C83FD", "#FF9BF6FF" } },
             { "Ocean",    new[] { "#FF0077B6", "#FF00B4D8", "#FF48CAE4", "#FF06D6A0", "#FF8ECAE6" } },

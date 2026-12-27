@@ -145,14 +145,28 @@ namespace ClickShow
 
         public void SetWindowMoveMode(bool active)
         {
+            active &= !IsIdle && !IsPreview && _phase != Phase.Expand;
             if (_windowMoveMode == active) return;
             _windowMoveMode = active;
             _lastMoveRender = double.NegativeInfinity;
         }
 
+        private bool RedrawDue(double now) => NeedsFrame
+            && (!_windowMoveMode || now - _lastMoveRender >= MoveModeRenderInterval - 0.000001);
+
         public void MoveHold(Point point, double dpi, double sizeDip, double now)
+            => UpdateHold(point, dpi, sizeDip, now, releasing: false);
+
+        public void ReleaseAt(Point point, double dpi, double sizeDip, double now)
+        {
+            UpdateHold(point, dpi, sizeDip, now, releasing: true);
+            Release(now);
+        }
+
+        private void UpdateHold(Point point, double dpi, double sizeDip, double now, bool releasing)
         {
             if (_phase == Phase.Expand || IsIdle) return;
+            bool wasAnimating = NeedsFrame;
             if (_glow != null && _phase == Phase.Hold && _inertia)
             {
                 float dt = (float)Math.Clamp(now - _lastMotion, .001, .1);
@@ -176,26 +190,19 @@ namespace ClickShow
             {
                 _stretch = 0;
             }
-            if (Math.Abs(_dpi - dpi) > .001 || _size != EvaluatePixelSize(sizeDip, dpi))
-            {
-                SetGeometry(point, sizeDip, dpi);
-                if (_windowMoveMode)
-                    _window.MoveOnly(point.X - _buffer / 2, point.Y - _buffer / 2);
-                else if (!NeedsFrame) Render(CurrentHold(now), ContactLight(now));
-            }
-            else if (_center != point)
-            {
-                _center = point;
-                if (_windowMoveMode)
-                {
-                    _window.MoveOnly(point.X - _buffer / 2, point.Y - _buffer / 2);
-                }
-                else if (!NeedsFrame)
-                {
-                    if (IsPreview && _glow == null) Render(CurrentHold(now), default);
-                    else _window.Present(point.X - _buffer / 2, point.Y - _buffer / 2, _alpha);
-                }
-            }
+            bool moved = _center != point;
+            bool resized = Math.Abs(_dpi - dpi) > .001 || _size != EvaluatePixelSize(sizeDip, dpi);
+            if (resized) SetGeometry(point, sizeDip, dpi);
+            else _center = point;
+
+            // Tick or Release will submit both position and pixels. On intervening
+            // frames only shift the cached image, never submit a second HWND move.
+            if (resized) _lastMoveRender = double.NegativeInfinity;
+            if (releasing || RedrawDue(now)) return;
+            if (resized || (wasAnimating && !NeedsFrame) || (moved && IsPreview && _glow == null))
+                Render(CurrentHold(now), ContactLight(now));
+            else if (moved)
+                _window.Present(point.X - _buffer / 2, point.Y - _buffer / 2, _alpha, _windowMoveMode);
         }
 
         public void Release(double now)
@@ -206,14 +213,14 @@ namespace ClickShow
             _start = now;
             _phase = Phase.Expand;
             _settling = false;
+            SetWindowMoveMode(false);
             Render(_from, _releaseLight);
             _lastMoveRender = now;
         }
 
         public void Tick(double now)
         {
-            if (!NeedsFrame) return;
-            if (_windowMoveMode && now - _lastMoveRender < MoveModeRenderInterval) return;
+            if (!RedrawDue(now)) return;
             _lastMoveRender = now;
             double elapsed = Math.Max(0, now - _start);
             if (_phase != Phase.Expand)
@@ -344,7 +351,7 @@ namespace ClickShow
             if (_glow != null)
             {
                 var pixels = _glow.Draw(_buffer, diameter * .5f, stroke, (float)_dpi, light);
-                _window.PresentPixels(pixels, _buffer, _buffer, x, y, _alpha);
+                _window.PresentPixels(pixels, _buffer, _buffer, x, y, _alpha, _windowMoveMode);
                 return;
             }
 
@@ -358,7 +365,7 @@ namespace ClickShow
                 _localClip.Offset(-x, -y);
             }
             _window.Render(_buffer, _buffer, _draw);
-            _window.Present(x, y, _alpha);
+            _window.Present(x, y, _alpha, _windowMoveMode);
         }
 
         private void Draw(Graphics graphics)

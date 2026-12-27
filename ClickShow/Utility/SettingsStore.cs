@@ -14,14 +14,54 @@ namespace ClickShow.Utility
     /// </summary>
     public static class SettingsStore
     {
+        /// <summary>测试/体验用的隔离目录：设置 CLICKSHOW_DATA_DIR 后配置与更新通知状态不会读写正式目录。</summary>
+        public static string DataDirectoryOverride =>
+            Environment.GetEnvironmentVariable("CLICKSHOW_DATA_DIR");
+
+        public static bool IsIsolatedDataDirectory =>
+            !string.IsNullOrWhiteSpace(DataDirectoryOverride);
+
+        public static string DataDirectory
+        {
+            get
+            {
+                var overridden = DataDirectoryOverride;
+                if (!string.IsNullOrWhiteSpace(overridden))
+                {
+                    return Path.GetFullPath(overridden);
+                }
+                return Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "ClickShow");
+            }
+        }
+
+        /// <summary>隔离目录使用独立的单实例名，允许与正式安装版同时运行。</summary>
+        public static string InstanceSuffix
+        {
+            get
+            {
+                if (!IsIsolatedDataDirectory)
+                {
+                    return "";
+                }
+                var text = DataDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    .ToLowerInvariant();
+                ulong hash = 14695981039346656037UL;
+                foreach (var ch in text)
+                {
+                    hash ^= ch;
+                    hash *= 1099511628211UL;
+                }
+                return "." + hash.ToString("x16");
+            }
+        }
+
         public static string NewPath
         {
             get
             {
-                var dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "ClickShow");
-                return Path.Combine(dir, "setting.json");
+                return Path.Combine(DataDirectory, "setting.json");
             }
         }
 
@@ -32,7 +72,7 @@ namespace ClickShow.Utility
 
         public static AppSetting Load(out string notice)
         {
-            return LoadFromPath(NewPath, LegacyPath, out notice);
+            return LoadFromPath(NewPath, IsIsolatedDataDirectory ? null : LegacyPath, out notice);
         }
 
         private static readonly object SaveGate = new();
@@ -95,8 +135,10 @@ namespace ClickShow.Utility
             if (error != null || backupError != null)
             {
                 notice = Res("configCorrupt", "Using default settings. ") + (error ?? backupError).Message;
+                return new AppSetting();
             }
-            return new AppSetting();
+            // 完全没有配置文件且没有历史/备份：视为首次开箱，稍后显示引导。
+            return new AppSetting { OnboardingCompleted = false };
         }
 
         private static string Res(string key, string fallback)

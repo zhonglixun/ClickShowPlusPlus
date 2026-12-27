@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,6 +14,9 @@ namespace ClickShow.UI
     /// </summary>
     public partial class ColorPickerDialog : Window
     {
+        private static readonly List<string> RecentColorList = new List<string>();
+        private const int MaxRecentColors = 10;
+
         private bool _sync;
         private double _hue;
         private double _sat = 1;
@@ -32,13 +36,55 @@ namespace ClickShow.UI
             var color = Parse(hex);
             _alpha = color.A;
             ToHsv(color, out _hue, out _sat, out _val);
-            SourceInitialized += (s, e) =>
-            {
-                DwmHelper.ApplyDarkTitleBar(this, !ThemeWatcher.IsLightTheme);
-                DwmHelper.ApplyRoundedCorners(this);
-            };
+            DwmHelper.AttachBackdrop(this, RootSurface);
             Loaded += (s, e) => UpdateVisuals();
             SizeChanged += (s, e) => UpdateThumbPositions();
+            BuildRecentSwatches();
+        }
+
+        private void BuildRecentSwatches()
+        {
+            if (RecentPanel == null || RecentGrid == null)
+            {
+                return;
+            }
+            RecentGrid.Children.Clear();
+            if (RecentColorList.Count == 0)
+            {
+                RecentPanel.Visibility = Visibility.Collapsed;
+                return;
+            }
+            RecentPanel.Visibility = Visibility.Visible;
+            foreach (var hex in RecentColorList)
+            {
+                var swatch = new Button
+                {
+                    Width = 30,
+                    Height = 30,
+                    Margin = new Thickness(3),
+                    BorderThickness = new Thickness(0),
+                    Style = TryFindResource("SwatchButton") as Style,
+                    Tag = hex,
+                    Background = new SolidColorBrush(Parse(hex))
+                };
+                swatch.Click += Preset_Click;
+                swatch.ToolTip = hex;
+                RecentGrid.Children.Add(swatch);
+            }
+        }
+
+        private static void RememberColor(string hex)
+        {
+            if (string.IsNullOrWhiteSpace(hex))
+            {
+                return;
+            }
+            RecentColorList.RemoveAll(item => string.Equals(item, hex, StringComparison.OrdinalIgnoreCase));
+            RecentColorList.Insert(0, hex);
+            while (RecentColorList.Count > MaxRecentColors)
+            {
+                RecentColorList.RemoveAt(RecentColorList.Count - 1);
+            }
         }
 
         private static Color Parse(string hex)
@@ -100,14 +146,13 @@ namespace ClickShow.UI
             {
                 return;
             }
-            var accent = (Brush)FindResource("Accent");
             foreach (var button in PresetGrid.Children.OfType<Button>())
             {
                 var selected = string.Equals(button.Tag as string, text, StringComparison.OrdinalIgnoreCase);
                 button.BorderThickness = selected ? new Thickness(2) : new Thickness(0);
                 if (selected)
                 {
-                    button.BorderBrush = accent;
+                    button.SetResourceReference(Control.BorderBrushProperty, "AccentControl");
                 }
                 else
                 {
@@ -274,7 +319,7 @@ namespace ClickShow.UI
         {
             if (sender is Border area)
             {
-                area.BorderBrush = (Brush)FindResource("Accent");
+                area.SetResourceReference(Border.BorderBrushProperty, "AccentControl");
                 area.BorderThickness = new Thickness(2);
             }
         }
@@ -355,6 +400,7 @@ namespace ClickShow.UI
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
             SelectedColorHex = HexBox.Text;
+            RememberColor(SelectedColorHex);
             DialogResult = true;
         }
 

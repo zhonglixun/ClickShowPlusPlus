@@ -1,7 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace ClickShow.Utility
 {
@@ -12,22 +14,12 @@ namespace ClickShow.Utility
         private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
         private const int DWMWA_MICA_EFFECT = 1029;
         private const int DWMWCP_ROUND = 2;
-        private const int DWMSBT_MAINWINDOW = 2;
+        private const int DWMSBT_NONE = 1;
+        private const int DWMSBT_MAINWINDOW = 2;      // Mica
+        private const int DWMSBT_TRANSIENTWINDOW = 3; // Desktop Acrylic
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct MARGINS
-        {
-            public int Left;
-            public int Right;
-            public int Top;
-            public int Bottom;
-        }
 
         /// <summary>
         /// 深色标题栏（Win10 2004+/Win11）。老系统属性不存在，静默跳过（标题栏保持亮色）。
@@ -59,44 +51,72 @@ namespace ClickShow.Utility
         }
 
         /// <summary>
-        /// Win11 Mica 背景。22000 使用旧版 Mica 开关，22621+ 使用 SYSTEMBACKDROP_TYPE。
-        /// 调用方必须在失败时显示实色回退层，避免透明窗口穿透到桌面。
+        /// Only the settings windows opt in. WindowChrome extends the frame;
+        /// the root stays opaque until DWM has accepted a backdrop.
         /// </summary>
-        public static bool TryApplyMica(Window window, bool dark)
+        internal static void AttachBackdrop(Window window, Border surface, string tintKey = "DialogSurface")
         {
-            var hwnd = new WindowInteropHelper(window).Handle;
-            if (hwnd == IntPtr.Zero || Environment.OSVersion.Version.Build < 22000)
+            bool nativeBackdrop = false;
+            // Activation changes the visible material, not DWM configuration.
+            // Leave the native backdrop attached so returning to the window
+            // never needs another DWM call or an extra click.
+            void PaintSurface()
             {
+                surface.SetResourceReference(Border.BackgroundProperty,
+                    SurfaceKey(nativeBackdrop, window.IsActive, SystemParameters.HighContrast, tintKey));
+            }
+
+            void Refresh()
+            {
+                var hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd == IntPtr.Zero || HwndSource.FromHwnd(hwnd)?.CompositionTarget is not HwndTarget target)
+                    return;
+
+                ApplyDarkTitleBar(window, !App.IsCurrentThemeLight);
+                bool Set(int attribute, int value) =>
+                    DwmSetWindowAttribute(hwnd, attribute, ref value, sizeof(int)) == 0;
+                nativeBackdrop = SetBackdrop(Environment.OSVersion.Version.Build,
+                    ThemeWatcher.TransparencyEnabled, SystemParameters.HighContrast, Set);
+                // Also cover pixels outside the rounded border on systems without native corners.
+                target.BackgroundColor = !nativeBackdrop && window.TryFindResource("Bg") is SolidColorBrush bg
+                    ? bg.Color : Colors.Transparent;
+                PaintSurface();
+            }
+
+            window.SourceInitialized += (_, _) =>
+            {
+                ApplyRoundedCorners(window);
+                Refresh();
+                App.WindowThemeChanged += Refresh;
+            };
+            window.Activated += (_, _) => PaintSurface();
+            window.Deactivated += (_, _) => PaintSurface();
+            window.DpiChanged += (_, _) => Refresh();
+            window.Closed += (_, _) => App.WindowThemeChanged -= Refresh;
+        }
+
+        internal static string SurfaceKey(bool nativeBackdrop, bool isActive, bool highContrast, string tintKey) =>
+            highContrast ? "Bg" : nativeBackdrop && isActive ? tintKey : "RestingSurface";
+
+        // True means that the WPF surface can safely expose the system material.
+        internal static bool SetBackdrop(int build, bool transparency, bool highContrast, Func<int, int, bool> set)
+        {
+            if (build < 22000) return false;
+            var enabled = transparency && !highContrast;
+            if (build < 22621)
+            {
+                // Only the original Windows 11 builds need the legacy Mica flag.
+                return set(DWMWA_MICA_EFFECT, enabled ? 1 : 0) && enabled;
+            }
+
+            if (!enabled)
+            {
+                set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE);
                 return false;
             }
 
-            var darkValue = dark ? 1 : 0;
-            var corner = DWMWCP_ROUND;
-            var margins = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-
-            // 深色标题栏/圆角不是 Mica 的必要条件，但共同决定 Fluent 外观是否完整。
-            if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkValue, sizeof(int)) != 0)
-            {
-                DwmSetWindowAttribute(hwnd, 19, ref darkValue, sizeof(int));
-            }
-            if (DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int)) != 0)
-            {
-                return false;
-            }
-            if (DwmExtendFrameIntoClientArea(hwnd, ref margins) != 0)
-            {
-                return false;
-            }
-
-            var backdrop = DWMSBT_MAINWINDOW;
-            if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int)) == 0)
-            {
-                return true;
-            }
-
-            // 22000 尚未提供 SYSTEMBACKDROP_TYPE，使用该版本的 Mica 开关。
-            var micaEnabled = 1;
-            return DwmSetWindowAttribute(hwnd, DWMWA_MICA_EFFECT, ref micaEnabled, sizeof(int)) == 0;
+            return set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_TRANSIENTWINDOW)
+                || set(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW);
         }
     }
 }

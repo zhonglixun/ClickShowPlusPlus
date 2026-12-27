@@ -33,6 +33,7 @@ namespace ClickShow.UI
             Interval = TimeSpan.FromMilliseconds(16)
         };
         private long _started;
+        private TrailPlayback _trail;
 
         public WhatsNewDemoView()
         {
@@ -61,6 +62,7 @@ namespace ClickShow.UI
         {
             var view = (WhatsNewDemoView)d;
             view._started = Stopwatch.GetTimestamp();
+            view._trail?.Reset();
             view.UpdateHook();
             view.InvalidateVisual();
         }
@@ -98,13 +100,14 @@ namespace ClickShow.UI
                 return;
             }
 
-            var rect = new Rect(0, 0, width, height);
-            var surface = TryFindResource("SurfaceSubtle") as Brush
-                ?? new SolidColorBrush(Color.FromArgb(18, 128, 128, 128));
-            var border = TryFindResource("CardBorder") as Brush
-                ?? new SolidColorBrush(Color.FromArgb(32, 128, 128, 128));
-            dc.DrawRoundedRectangle(surface, new Pen(border, 1), rect, 8, 8);
-            dc.PushClip(new RectangleGeometry(rect, 8, 8));
+            if (Kind == UpdateDemoKind.Trail)
+            {
+                _trail ??= new TrailPlayback();
+                _trail.Draw(this, dc, Seconds, TrailOverlay.DemoOptions(glow: true));
+                return;
+            }
+            PreviewSurface.Draw(dc, width, height, this);
+            dc.PushClip(new RectangleGeometry(new Rect(0, 0, width, height), 8, 8));
             try
             {
                 var time = Seconds;
@@ -121,9 +124,6 @@ namespace ClickShow.UI
                         break;
                     case UpdateDemoKind.Hover:
                         DrawHover(dc, width, height, time);
-                        break;
-                    case UpdateDemoKind.Trail:
-                        DrawTrail(dc, width, height, time);
                         break;
                 }
             }
@@ -245,55 +245,6 @@ namespace ClickShow.UI
             DrawArrow(dc, center, .78, pointer);
         }
 
-        private void DrawTrail(DrawingContext dc, double width, double height, double seconds)
-        {
-            const double cycle = 2.3;
-            const double travelTime = 1.42;
-            var t = seconds % cycle;
-            var p = t < travelTime ? EaseInOutCubic(t / travelTime) : 1;
-            var fade = t < travelTime ? 1 : Math.Clamp(1 - (t - travelTime) / .56, 0, 1);
-            if (fade <= 0)
-            {
-                return;
-            }
-
-            var accent = ResourceColor("Accent", Color.FromRgb(59, 130, 246));
-            var pointer = ResourceColor("TextPrimary", Colors.Black);
-            var p0 = new Point(width * .16, height * .64);
-            var p1 = new Point(width * .34, height * .12);
-            var p2 = new Point(width * .60, height * .92);
-            var p3 = new Point(width * .85, height * .34);
-            var tailSpan = .27 * (.3 + .7 * fade);
-            const int segments = 28;
-            for (var i = 0; i < segments; i++)
-            {
-                var f0 = Math.Max(0, p - tailSpan * (1 - i / (double)segments));
-                var f1 = Math.Max(0, p - tailSpan * (1 - (i + 1) / (double)segments));
-                if (f1 <= 0 || f1 <= f0)
-                {
-                    continue;
-                }
-                var a = PointOnCubic(p0, p1, p2, p3, f0);
-                var b = PointOnCubic(p0, p1, p2, p3, f1);
-                var u = (i + 1) / (double)segments;
-                var w = .9 + 6.2 * Math.Pow(u, 1.35);
-                var halo = new Pen(WithAlpha(accent, .07 * fade * u), w * 3.1)
-                {
-                    StartLineCap = PenLineCap.Round,
-                    EndLineCap = PenLineCap.Round
-                };
-                var core = new Pen(WithAlpha(accent, (.05 + .88 * Math.Pow(u, 1.15)) * fade), w)
-                {
-                    StartLineCap = PenLineCap.Round,
-                    EndLineCap = PenLineCap.Round
-                };
-                dc.DrawLine(halo, a, b);
-                dc.DrawLine(core, a, b);
-            }
-            var tip = PointOnCubic(p0, p1, p2, p3, p);
-            DrawArrow(dc, tip, .82, pointer);
-        }
-
         private void DrawGlowRing(DrawingContext dc, Color color, Point center, double radius,
             double strokeWidth, double alpha)
         {
@@ -343,28 +294,10 @@ namespace ClickShow.UI
             return brush;
         }
 
-        private static Point PointOnCubic(Point p0, Point p1, Point p2, Point p3, double t)
-        {
-            var u = 1 - t;
-            var a = u * u * u;
-            var b = 3 * u * u * t;
-            var c = 3 * u * t * t;
-            var d = t * t * t;
-            return new Point(
-                a * p0.X + b * p1.X + c * p2.X + d * p3.X,
-                a * p0.Y + b * p1.Y + c * p2.Y + d * p3.Y);
-        }
-
         private static double CubicOut(double value)
         {
             var u = 1 - Math.Clamp(value, 0, 1);
             return 1 - u * u * u;
-        }
-
-        private static double EaseInOutCubic(double value)
-        {
-            var v = Math.Clamp(value, 0, 1);
-            return v < .5 ? 4 * v * v * v : 1 - Math.Pow(-2 * v + 2, 3) / 2;
         }
 
         private static double SmoothStep(double edge0, double edge1, double value)

@@ -19,10 +19,10 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Top"
             Margin="0,40,0,0"
-            Background="{DynamicResource Surface}"
-            BorderBrush="{DynamicResource Accent}"
+            Background="{DynamicResource CardSurface}"
+            BorderBrush="{DynamicResource CardEdge}"
             BorderThickness="1"
-            CornerRadius="8">
+            CornerRadius="12">
             <TextBlock Foreground="{DynamicResource TextPrimary}" Style="{StaticResource HintText}" Text="{DynamicResource captureHint}" />
         </Border>
     </Grid>

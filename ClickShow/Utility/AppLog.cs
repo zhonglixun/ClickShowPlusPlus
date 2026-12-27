@@ -17,10 +17,10 @@ namespace ClickShow.Utility
         {
             get
             {
-                var dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "ClickShow",
-                    "logs");
+                var dir = SettingsStore.IsIsolatedDataDirectory
+                    ? Path.Combine(SettingsStore.DataDirectory, "logs")
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                        "ClickShow", "logs");
                 Directory.CreateDirectory(dir);
                 return Path.Combine(dir, "click-show.log");
             }

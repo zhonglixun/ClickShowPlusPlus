@@ -49,6 +49,9 @@ namespace ClickShow
         internal const int SolidStart = Bands * 256; // Opaque tip colours after the premultiplied ramps.
         private readonly float _power, _boost, _reach;
 
+        internal static float Acceleration(float energy, float previous, double elapsed) =>
+            Math.Clamp((float)((energy - previous) * .06 / Math.Max(.002, elapsed)), -1, 1);
+
         internal TrailGlow(float energy, float acceleration)
         {
             float brake = Math.Clamp(-acceleration, 0, 1);

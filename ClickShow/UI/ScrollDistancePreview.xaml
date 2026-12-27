@@ -9,7 +9,7 @@
         Background="{DynamicResource SurfaceSubtle}"
         BorderBrush="{DynamicResource CardBorder}"
         BorderThickness="1"
-        CornerRadius="8">
+        CornerRadius="10">
         <Canvas
             x:Name="Plot"
             Width="202"
@@ -18,12 +18,12 @@
             IsHitTestVisible="False">
             <Line
                 x:Name="UpTrack"
-                Stroke="{DynamicResource Accent}"
+                Stroke="{DynamicResource AccentControl}"
                 StrokeDashArray="2,2"
                 StrokeThickness="1" />
             <Line
                 x:Name="DownTrack"
-                Stroke="{DynamicResource Accent}"
+                Stroke="{DynamicResource AccentControl}"
                 StrokeDashArray="2,2"
                 StrokeThickness="1" />
             <Ellipse

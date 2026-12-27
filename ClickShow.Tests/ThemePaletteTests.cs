@@ -62,20 +62,18 @@ namespace ClickShow.Tests
             });
             Assert.Equal(new[] { 2 }, calls);
             Assert.False(active);
-            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(active, true, false, "ShellSurface"));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(active, true, false));
         }
 
-        [Theory]
-        [InlineData("ShellSurface")]
-        [InlineData("DialogSurface")]
-        public void ReturningToTheWindowExposesOnlyAnAvailableBackdrop(string tint)
+        [Fact]
+        public void ReturningToTheWindowExposesOnlyAnAvailableBackdrop()
         {
-            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(true, false, false, tint));
-            Assert.Equal(tint, DwmHelper.SurfaceKey(true, true, false, tint));
-            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, true, false, tint));
-            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, false, false, tint));
-            Assert.Equal("Bg", DwmHelper.SurfaceKey(true, true, true, tint));
-            Assert.Equal("Bg", DwmHelper.SurfaceKey(false, false, true, tint));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(true, false, false));
+            Assert.Equal("ShellSurface", DwmHelper.SurfaceKey(true, true, false));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, true, false));
+            Assert.Equal("RestingSurface", DwmHelper.SurfaceKey(false, false, false));
+            Assert.Equal("Bg", DwmHelper.SurfaceKey(true, true, true));
+            Assert.Equal("Bg", DwmHelper.SurfaceKey(false, false, true));
         }
 
         [Theory]
@@ -84,34 +82,35 @@ namespace ClickShow.Tests
         public void RestingSurfaceIsOpaqueAndKeepsSecondaryTextLegible(string name)
         {
             var theme = Theme(name);
-            var surface = theme["RestingSurface"];
-            Assert.Equal("LinearGradientBrush", surface.Name.LocalName);
-            var stops = surface.Elements().Select(stop =>
-                (Color)ColorConverter.ConvertFromString((string)stop.Attribute("Color"))).ToArray();
-            Assert.True(stops.Distinct().Count() >= 2);
-            foreach (var color in stops)
-            {
-                Assert.Equal(255, color.A);
-                foreach (var key in new[] { "TextPrimary", "TextSecondary", "TextTertiary" })
-                    CheckContrast((Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color")), color);
-            }
+            var color = (Color)ColorConverter.ConvertFromString((string)theme["RestingSurface"].Attribute("Color"));
+            Assert.Equal(255, color.A);
+            Assert.Equal(color.R, color.G);
+            Assert.Equal(color.G, color.B);
+            foreach (var key in new[] { "TextPrimary", "TextSecondary", "TextTertiary" })
+                CheckContrast((Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color")), color);
         }
 
         [Theory]
-        [InlineData("Light")]
-        [InlineData("Dark")]
-        public void BackdropIsVisibleThroughChromeButNotTheControls(string name)
+        [InlineData("Light", "#EBF9E9", "#F9FDF8")]
+        [InlineData("Dark", "#202020", "#2B2B2B")]
+        public void OnlySettingsCardsTintTheBackdrop(string name, string backdrop, string expectedCard)
         {
             var theme = Theme(name);
-            double Alpha(string key) => ((Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color"))).A / 255d;
-            double Transmission(string key) => (1 - Alpha("ShellSurface")) * (1 - Alpha(key));
-            Assert.InRange(Transmission("SidebarBg"), .5, 1);
-            Assert.InRange(Transmission("TitleBarBg"), .5, 1);
-            Assert.InRange(Transmission("ContentBg"), .2, .5);
-            Assert.InRange(Alpha("DialogSurface"), .3, .7);
-            Assert.Equal(1d, Alpha("Bg"));
-            Assert.Equal(1d, Alpha("CardSurface"));
-            Assert.Equal(1d, Alpha("InputBg"));
+            Color Brush(string key) => (Color)ColorConverter.ConvertFromString((string)theme[key].Attribute("Color"));
+            Assert.Equal(0, Brush("ShellSurface").A);
+            foreach (var key in new[] { "Bg", "CardSurface", "InputBg" })
+                Assert.Equal(255, Brush(key).A);
+
+            var card = Theme("FluentStyles")["Card"];
+            Assert.Equal("{DynamicResource SettingsCardFill}", (string)card.Elements()
+                .Single(e => (string)e.Attribute("Property") == "Background").Attribute("Value"));
+            var fill = Brush("SettingsCardFill");
+            var bg = (Color)ColorConverter.ConvertFromString(backdrop);
+            byte Mix(byte under, byte over) => (byte)Math.Round(under + (over - under) * fill.A / 255d);
+            var actual = Color.FromRgb(Mix(bg.R, fill.R), Mix(bg.G, fill.G), Mix(bg.B, fill.B));
+            Assert.Equal((Color)ColorConverter.ConvertFromString(expectedCard), actual);
+            CheckContrast(Brush("TextPrimary"), actual);
+            CheckContrast(Brush("TextSecondary"), actual);
         }
 
         [Theory]

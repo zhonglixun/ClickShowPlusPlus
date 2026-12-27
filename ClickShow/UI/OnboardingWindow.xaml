@@ -41,14 +41,14 @@
                         <Grid>
                             <Border
                                 x:Name="Face"
-                                Background="{DynamicResource CardSurface}"
+                                Background="{DynamicResource SettingsCardFill}"
                                 CornerRadius="14"
                                 IsHitTestVisible="False" />
                             <Border
                                 x:Name="Bg"
                                 Padding="{TemplateBinding Padding}"
                                 Background="Transparent"
-                                BorderBrush="{DynamicResource CardBorder}"
+                                BorderBrush="{DynamicResource SettingsCardStroke}"
                                 BorderThickness="1"
                                 CornerRadius="14">
                                 <ContentPresenter
@@ -79,8 +79,8 @@
         <Style x:Key="OnboardingOptionCard" TargetType="Border">
             <Setter Property="Margin" Value="0,0,10,10" />
             <Setter Property="Padding" Value="12" />
-            <Setter Property="Background" Value="{DynamicResource CardSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsCardFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardStroke}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
         </Style>

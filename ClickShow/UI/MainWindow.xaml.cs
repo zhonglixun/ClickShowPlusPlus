@@ -569,7 +569,7 @@ namespace ClickShow
             Width = Math.Min(1120, Math.Max(MinWidth, SystemParameters.WorkArea.Width - 60));
             DataContext = this;
             SourceInitialized += OnSourceInitialized;
-            DwmHelper.AttachBackdrop(this, RootSurface, "ShellSurface");
+            DwmHelper.AttachBackdrop(this, RootSurface);
             Closing += OnClosing;
             Closed += OnClosed;
             StateChanged += OnStateChanged;
@@ -1776,12 +1776,9 @@ namespace ClickShow
             }
             RefreshSideButtonRow(1, SideButton1Status, SideButton1Record, SideButton1Clear, Setting.SideButton1Trigger);
             RefreshSideButtonRow(2, SideButton2Status, SideButton2Record, SideButton2Clear, Setting.SideButton2Trigger);
+            // Swap inputs, not the calibration targets. The diagram and each colour's
+            // glyph stay fixed (lower = X1, upper = X2), even when whole rows move.
             var swapped = Setting.SideButtonsSwapped;
-            if (SideButtonUpperBadge != null) SideButtonUpperBadge.Text = swapped ? "1" : "2";
-            if (SideButtonLowerBadge != null) SideButtonLowerBadge.Text = swapped ? "2" : "1";
-            if (ButtonOneGlyph != null) ButtonOneGlyph.Content = swapped ? "XButton2" : "XButton1";
-            if (ButtonTwoGlyph != null) ButtonTwoGlyph.Content = swapped ? "XButton1" : "XButton2";
-            // Move the entire editor, including its tab order. Never swap stored colours or enable flags.
             var first = swapped ? X2ColorRow : X1ColorRow;
             var second = swapped ? X1ColorRow : X2ColorRow;
             if (first?.Parent is StackPanel panel && second?.Parent == panel)

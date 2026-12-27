@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Tastenfarben</sys:String>
     <sys:String x:Key="layoutRemoveApp">Aus der Stummliste entfernen</sys:String>
     <sys:String x:Key="sideButtonsTitle">Seitentasten-Erkennung</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 sind Windows-Tastennummern; die physische Position oben/unten ist je nach Maus unterschiedlich. Zeichnen Sie einfach die tatsächlich genutzte Seitentaste auf; gängige Zurück-/Vorwärts-Kombinationen werden automatisch erkannt.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Im Bild ist X2 oben und X1 unten. Sind die Wellenfarben vertauscht, tauschen Sie X1 und X2. Zurück und Vorwärts werden automatisch erkannt. Andere Belegungen können Sie aufzeichnen.</sys:String>
     <sys:String x:Key="sideButtonX1">Seitentaste X1</sys:String>
     <sys:String x:Key="sideButtonX2">Seitentaste X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Automatisch erkennen</sys:String>

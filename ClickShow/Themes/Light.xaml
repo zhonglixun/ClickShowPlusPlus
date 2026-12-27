@@ -5,28 +5,18 @@
     <FontFamily x:Key="TextFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
 
-    <!-- DWM already tints the glass. Use a thin wash on the rail, a quieter
-         work surface and solid paper under controls and colour samples. -->
     <SolidColorBrush x:Key="Bg" Color="#F1F4F8" />
-    <!-- Opaque daylight on the window frame when the desktop is not visible. -->
-    <LinearGradientBrush x:Key="RestingSurface" StartPoint="0,0" EndPoint="0.90,0.86">
-        <GradientStop Offset="0" Color="#DFECFF" />
-        <GradientStop Offset="0.26" Color="#EBEDFC" />
-        <GradientStop Offset="0.48" Color="#F8FBFF" />
-        <GradientStop Offset="0.76" Color="#DEF2F5" />
-        <GradientStop Offset="1" Color="#EBEEFC" />
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="ShellSurface" Color="#1CF6F8FB" />
-    <SolidColorBrush x:Key="DialogSurface" Color="#78F1F4F8" />
-    <SolidColorBrush x:Key="ContentBg" Color="#86E9EFF6" />
-    <SolidColorBrush x:Key="TitleBarBg" Color="#20F8FAFD" />
+    <!-- Only in-window cards overlay Mica. Popups and colour samples need opaque backing. -->
+    <SolidColorBrush x:Key="RestingSurface" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="ShellSurface" Color="Transparent" />
+    <SolidColorBrush x:Key="SettingsCardFill" Color="#B3FFFFFF" />
+    <SolidColorBrush x:Key="SettingsCardStroke" Color="#0F000000" />
     <LinearGradientBrush x:Key="Surface" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#EEFFFFFF" />
         <GradientStop Offset="1" Color="#E4FFFFFF" />
     </LinearGradientBrush>
     <SolidColorBrush x:Key="CardSurface" Color="#FFFFFF" />
     <SolidColorBrush x:Key="CardEdge" Color="#181E385D" />
-    <SolidColorBrush x:Key="CardFoot" Color="#0A162E50" />
     <SolidColorBrush x:Key="SurfaceHighlight" Color="#EFFFFFFF" />
     <SolidColorBrush x:Key="PreviewSurface" Color="#D5DEEB" />
     <SolidColorBrush x:Key="SurfaceHover" Color="#F9FBFE" />
@@ -45,7 +35,6 @@
     <SolidColorBrush x:Key="AccentHover" Color="#1E6FF5" />
     <SolidColorBrush x:Key="AccentSoft" Color="#DFE9F8" />
     <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="SidebarBg" Color="#24F9FBFE" />
     <SolidColorBrush x:Key="SidebarBorder" Color="#19203858" />
     <SolidColorBrush x:Key="ChipBg" Color="#EDF1F7" />
     <SolidColorBrush x:Key="ChipBorder" Color="#14203858" />

@@ -45,12 +45,12 @@ In Settings, press <kbd>Ctrl+F</kbd> and search for `scroll`. Select a result wi
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-en.png"><img src="docs/demo/settings-light-en.png" width="100%" alt="Appearance settings with a light and dark preview"></picture>
 
-> The screenshot shows the inactive window’s static gradient. Activate the window on a supported Windows 11 PC with transparency enabled to see the desktop colors through the frosted background.
+> The screenshot shows the solid background of an inactive window. On supported Windows 11 PCs with transparency effects enabled, Mica brings your wallpaper colors into the active window.
 
 - **Light and dark profiles.** Under **Profiles → Follow system**, switch between **Light profile** and **Dark profile** to edit button colors without changing Windows themes. Classic or Glow applies globally. Ripple settings and effect switches you change in the guide apply to both profiles.
 - **Color previews.** Swatches show your chosen style. The picker keeps colors you confirm under **Recently used** until you quit. The scroll and trail menus show color samples and let you match the left button’s color.
 - **Reset only what you need.** Click a slider’s default marker to reset one value, or restore a single card. After importing settings or resetting everything, you have 10 seconds to select **Undo**.
-- **Side buttons.** Swap X1 and X2 if Back and Forward are reversed. If your mouse driver remaps a button, record the button or shortcut and save a rule for that app.
+- **Side buttons.** The diagram shows X2 above X1. If the ripple colors are reversed, swap X1 and X2. If your mouse driver remaps a button, record the button or shortcut and save a rule for that app.
 - **Fullscreen exceptions.** Hide effects in fullscreen, borderless fullscreen, or selected apps. Add your presentation app to the allowlist to keep effects visible even in fullscreen.
 - **Desktop notifications.** Use **General** to turn alerts for updates, unbound side buttons, and errors on or off. Pop-ups stay hidden in fullscreen or when Windows blocks notifications. In-app messages still appear in Settings.
 

@@ -53,7 +53,7 @@ namespace ClickShow.Utility
         /// Only the settings windows opt in. WindowChrome extends the frame;
         /// the root stays opaque until DWM has accepted a backdrop.
         /// </summary>
-        internal static void AttachBackdrop(Window window, Border surface, string tintKey = "DialogSurface")
+        internal static void AttachBackdrop(Window window, Border surface)
         {
             bool nativeBackdrop = false;
             // Activation changes the visible material, not DWM configuration.
@@ -62,7 +62,7 @@ namespace ClickShow.Utility
             void PaintSurface()
             {
                 surface.SetResourceReference(Border.BackgroundProperty,
-                    SurfaceKey(nativeBackdrop, window.IsActive, SystemParameters.HighContrast, tintKey));
+                    SurfaceKey(nativeBackdrop, window.IsActive, SystemParameters.HighContrast));
             }
 
             void Refresh()
@@ -94,8 +94,8 @@ namespace ClickShow.Utility
             window.Closed += (_, _) => App.WindowThemeChanged -= Refresh;
         }
 
-        internal static string SurfaceKey(bool nativeBackdrop, bool isActive, bool highContrast, string tintKey) =>
-            highContrast ? "Bg" : nativeBackdrop && isActive ? tintKey : "RestingSurface";
+        internal static string SurfaceKey(bool nativeBackdrop, bool isActive, bool highContrast) =>
+            highContrast ? "Bg" : nativeBackdrop && isActive ? "ShellSurface" : "RestingSurface";
 
         // True means that the WPF surface can safely expose the system material.
         internal static bool SetBackdrop(int build, bool transparency, bool highContrast, Func<int, int, bool> set)

@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">按键颜色</sys:String>
     <sys:String x:Key="layoutRemoveApp">从静默列表移除</sys:String>
     <sys:String x:Key="sideButtonsTitle">侧键识别</sys:String>
-    <sys:String x:Key="sideButtonsHint">侧键 X1 / X2 是 Windows 编号，物理上下位置因鼠标而异；点击录制后按实际要用的侧键即可。常见的返回 / 前进组合会自动识别。</sys:String>
+    <sys:String x:Key="sideButtonsHint">图中上键对应 X2，下键对应 X1。如果按出的波纹颜色反了，点「交换 X1 / X2」。返回和前进会自动识别，其他映射可以录制。</sys:String>
     <sys:String x:Key="sideButtonX1">侧键 X1</sys:String>
     <sys:String x:Key="sideButtonX2">侧键 X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">自动识别</sys:String>

@@ -29,8 +29,8 @@
         <Style x:Key="HighlightCard" TargetType="Border">
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="Padding" Value="14,12" />
-            <Setter Property="Background" Value="{DynamicResource CardSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+            <Setter Property="Background" Value="{DynamicResource SettingsCardFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardStroke}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
             <Style.Triggers>

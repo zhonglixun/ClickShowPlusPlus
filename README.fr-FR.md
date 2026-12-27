@@ -45,12 +45,12 @@ Dans les paramètres, appuyez sur <kbd>Ctrl+F</kbd> et cherchez « défilement �
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-fr-FR.png"><img src="docs/demo/settings-light-fr-FR.png" width="100%" alt="Paramètres d’apparence des effets de souris dans ClickShow++"></picture>
 
-> La capture montre le dégradé statique de la fenêtre inactive. Sur un PC Windows 11 compatible, activez les effets de transparence et passez la fenêtre au premier plan pour voir les couleurs du bureau à travers le verre dépoli.
+> La capture montre le fond uni de la fenêtre inactive. Sur un PC Windows 11 compatible, si les effets de transparence sont activés, Mica reprend les couleurs du papier peint dans la fenêtre active.
 
 - **Profils clair et sombre.** Dans **Profils → Suivre le système**, choisissez **Profil clair** ou **Profil sombre** pour modifier les couleurs des boutons sans changer le thème de Windows. Le style Classique ou Lueur est commun aux deux profils. Les réglages des ondes et les effets activés ou désactivés dans le guide s’appliquent aussi aux deux.
 - **Aperçu des couleurs.** Les échantillons reflètent le style choisi. Le sélecteur garde les couleurs validées dans « Utilisées récemment » jusqu’à la fermeture de l’application. Les menus de défilement et de traînée affichent les couleurs et permettent de suivre celle du bouton gauche.
 - **Réinitialisation ciblée.** Cliquez sur le repère de valeur par défaut d’un curseur pour rétablir une valeur, ou réinitialisez une seule carte. Après un import ou une réinitialisation complète, vous avez 10 secondes pour cliquer sur **Annuler**.
-- **Boutons latéraux.** Si Précédent et Suivant sont inversés, permutez X1 et X2. Si le pilote a réaffecté un bouton, enregistrez le bouton ou le raccourci et créez une règle par application.
+- **Boutons latéraux.** Sur le schéma, X2 est en haut et X1 en bas. Si les couleurs des ondes sont inversées, permutez X1 et X2. Si le pilote a réaffecté un bouton, enregistrez le bouton ou le raccourci et créez une règle par application.
 - **Exceptions en plein écran.** Masquez les effets en plein écran, même sans bordure, ou dans certaines applications. Ajoutez votre logiciel de présentation aux exceptions pour que les effets restent visibles.
 - **Notifications sur le bureau.** Dans **Général**, activez ou désactivez les alertes de mise à jour, de bouton latéral non attribué et d’erreur. Elles ne s’affichent pas en plein écran ni lorsque Windows bloque les notifications. Les messages dans les paramètres restent visibles.
 

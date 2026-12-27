@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Colori dei pulsanti</sys:String>
     <sys:String x:Key="layoutRemoveApp">Rimuovi dall’elenco delle app silenziate</sys:String>
     <sys:String x:Key="sideButtonsTitle">Rilevamento dei tasti laterali</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 sono numeri di tasto di Windows; la posizione fisica sopra/sotto varia in base al mouse. Registra premendo il tasto laterale che usi davvero; le comuni scorciatoie Indietro/Avanti vengono rilevate automaticamente.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Nella figura X2 è in alto e X1 in basso. Se i colori delle onde sono invertiti, inverti X1 e X2. Indietro e Avanti vengono rilevati automaticamente. Puoi registrare altre assegnazioni.</sys:String>
     <sys:String x:Key="sideButtonX1">Tasto laterale X1</sys:String>
     <sys:String x:Key="sideButtonX2">Tasto laterale X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Rilevamento automatico</sys:String>

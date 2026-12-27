@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Couleurs des boutons</sys:String>
     <sys:String x:Key="layoutRemoveApp">Retirer de la liste des applications en sourdine</sys:String>
     <sys:String x:Key="sideButtonsTitle">Détection des boutons latéraux</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 sont des numéros de boutons Windows ; leur position physique haut/bas varie selon la souris. Enregistrez en appuyant sur le bouton latéral que vous utilisez réellement ; les raccourcis Précédent/Suivant courants sont détectés automatiquement.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Le schéma indique X2 en haut et X1 en bas. Si les couleurs des ondes sont inversées, inversez X1 et X2. Précédent et Suivant sont détectés automatiquement. Vous pouvez enregistrer les autres associations.</sys:String>
     <sys:String x:Key="sideButtonX1">Bouton latéral X1</sys:String>
     <sys:String x:Key="sideButtonX2">Bouton latéral X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Détection automatique</sys:String>

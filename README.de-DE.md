@@ -45,12 +45,12 @@ Drücke in den Einstellungen <kbd>Ctrl+F</kbd> (Strg+F) und suche nach „Scroll
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-de-DE.png"><img src="docs/demo/settings-light-de-DE.png" width="100%" alt="ClickShow++ mit den Einstellungen für die Darstellung der Mauseffekte"></picture>
 
-> Der Screenshot zeigt den statischen Farbverlauf des inaktiven Fensters. Auf unterstützten Windows-11-Geräten schimmern bei eingeschalteten Transparenzeffekten im aktiven Fenster die Farben des Desktops durch.
+> Der Screenshot zeigt den einfarbigen Hintergrund des inaktiven Fensters. Auf unterstützten Windows-11-Geräten übernimmt Mica bei eingeschalteten Transparenzeffekten die Farben des Desktopbilds für das aktive Fenster.
 
 - **Helles und dunkles Profil.** Unter **Profile → System folgen** kannst du für **Helles Profil** und **Dunkles Profil** die Tastenfarben getrennt bearbeiten, ohne das Windows-Design zu ändern. Klassisch oder Leuchten gilt für beide Profile. Auch Änderungen an Wellen und Effektschaltern im Assistenten gelten für beide.
 - **Farbvorschau.** Die Farbmuster zeigen den gewählten Stil. Bestätigte Farben findest du bis zum Beenden der App unter „Zuletzt verwendet“. Die Menüs für Scrollen und Leuchtspur zeigen Farbmuster und bieten die Farbe der linken Maustaste an.
 - **Gezielt zurücksetzen.** Klicke auf die Standardmarkierung eines Schiebereglers oder setze eine einzelne Karte zurück. Nach einem Import oder dem Zurücksetzen aller Einstellungen hast du 10 Sekunden Zeit für **Rückgängig**.
-- **Seitentasten.** Sind Vor und Zurück vertauscht, tausche X1 und X2. Hat der Treiber eine Taste umbelegt, zeichne die Taste oder Tastenkombination auf und speichere eine Regel für die jeweilige App.
+- **Seitentasten.** In der Abbildung liegt X2 oben und X1 unten. Sind die Farben der Wellen vertauscht, tausche X1 und X2. Hat der Treiber eine Taste umbelegt, zeichne die Taste oder Tastenkombination auf und speichere eine Regel für die jeweilige App.
 - **Ausnahmen im Vollbild.** Blende Effekte im Vollbild, im randlosen Vollbild oder in bestimmten Apps aus. Setze deine Präsentationssoftware auf die Ausnahmeliste, damit die Effekte dort sichtbar bleiben.
 - **Desktop-Benachrichtigungen.** Unter **Allgemein** schaltest du Hinweise zu Updates, nicht zugewiesenen Seitentasten und Fehlern ein oder aus. Im Vollbild oder wenn Windows Benachrichtigungen blockiert, erscheinen keine Pop-ups. Hinweise im Einstellungsfenster bleiben sichtbar.
 

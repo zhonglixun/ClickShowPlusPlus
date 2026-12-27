@@ -45,12 +45,12 @@ Nelle impostazioni, premi <kbd>Ctrl+F</kbd> e cerca «scorrimento». Seleziona u
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-it-IT.png"><img src="docs/demo/settings-light-it-IT.png" width="100%" alt="Impostazioni dell’aspetto degli effetti del mouse in ClickShow++"></picture>
 
-> La schermata mostra la sfumatura statica della finestra inattiva. Sui PC Windows 11 compatibili con gli effetti di trasparenza attivi, i colori del desktop traspaiono dallo sfondo satinato quando la finestra è in primo piano.
+> La schermata mostra lo sfondo a tinta unita della finestra inattiva. Sui PC Windows 11 compatibili con gli effetti di trasparenza attivi, Mica riprende i colori dello sfondo del desktop nella finestra attiva.
 
 - **Profilo chiaro e scuro.** In **Profili → Segui il sistema**, scegli **Profilo chiaro** o **Profilo scuro** per modificare i colori dei pulsanti senza cambiare il tema di Windows. Lo stile Classico o Bagliore è comune a entrambi i profili. Anche le modifiche apportate nella guida alle onde e agli interruttori degli effetti valgono per entrambi.
 - **Anteprima dei colori.** I campioni riflettono lo stile scelto. Il selettore conserva i colori confermati in «Usati di recente» fino alla chiusura dell’app. Nei menu di scorrimento e scia puoi vedere i campioni e usare il colore del pulsante sinistro.
 - **Ripristino mirato.** Fai clic sul segno del valore predefinito di un cursore per ripristinare un valore, oppure ripristina una sola scheda. Dopo un’importazione o un ripristino completo hai 10 secondi per fare clic su **Annulla**.
-- **Pulsanti laterali.** Se Indietro e Avanti sono invertiti, scambia X1 e X2. Se il driver ha riassegnato un pulsante, registra il pulsante o la combinazione di tasti e salva una regola per l’app.
+- **Pulsanti laterali.** Nel disegno X2 è in alto e X1 in basso. Se i colori delle onde sono invertiti, scambia X1 e X2. Se il driver ha riassegnato un pulsante, registra il pulsante o la combinazione di tasti e salva una regola per l’app.
 - **Eccezioni a schermo intero.** Puoi nascondere gli effetti a schermo intero, anche senza bordi, o nelle app selezionate. Per mantenerli visibili durante una presentazione, aggiungi l’app alle eccezioni.
 - **Notifiche desktop.** In **Generale** puoi attivare o disattivare gli avvisi per aggiornamenti, pulsanti laterali non assegnati ed errori. Non compaiono a schermo intero o quando Windows blocca le notifiche. I messaggi nelle impostazioni restano visibili.
 

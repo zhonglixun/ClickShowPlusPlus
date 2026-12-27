@@ -270,7 +270,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- Keep the native drag area separate from the interactive title controls. -->
-                <Grid Grid.Row="0" Background="{DynamicResource TitleBarBg}">
+                <Grid Grid.Row="0" Background="Transparent">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -468,12 +468,8 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.ColumnSpan="2" Height="1" Margin="0,-1,0,0" VerticalAlignment="Top"
-                            Background="{DynamicResource SidebarBorder}" IsHitTestVisible="False" />
-
                     <!-- Navigation rail -->
-                    <Border Grid.Column="0" Background="{DynamicResource SidebarBg}" CornerRadius="0,0,0,7"
-                            BorderBrush="{DynamicResource SidebarBorder}" BorderThickness="0,0,1,0">
+                    <Border Grid.Column="0" Background="Transparent">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Width" Value="196" />
@@ -598,8 +594,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- Pages -->
-                    <Border Grid.Column="1" Background="{DynamicResource ContentBg}" CornerRadius="0,0,7,0" />
+                    <!-- Leave the same system backdrop visible between cards as on the rail. -->
                     <Grid Grid.Column="1" Background="Transparent">
                         <Grid x:Name="AppearancePage">
                             <Grid.RowDefinitions>

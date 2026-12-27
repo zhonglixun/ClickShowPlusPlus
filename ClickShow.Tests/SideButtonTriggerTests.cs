@@ -113,6 +113,45 @@ namespace ClickShow.Tests
         }
 
         [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void SameSideButtonSignalChangesRippleColorExactlyOncePerSwap(bool glow)
+        {
+            const int green = unchecked((int)0xFFB9FBC0), purple = unchecked((int)0xFFCDB4DB);
+            var setting = new AppSetting { EnableGlow = glow };
+            setting.Light.MouseButtonSettings[MouseButtons.XButton1].Color = "#FFB9FBC0";
+            setting.Light.MouseButtonSettings[MouseButtons.XButton2].Color = "#FFCDB4DB";
+            using var runtime = new ClickShowRuntime();
+
+            void Check(int backColor, int forwardColor)
+            {
+                runtime.ReplaceSetting(SettingsJson.Parse(MyJsonConverter.Serialize(setting)));
+                runtime.ApplySettings();
+                var style = new EffectStyle(runtime.Setting.Light, runtime.Setting.EnableGlow);
+                // Hold the device signals fixed. Never derive them from the swapped diagram.
+                foreach (var (source, arrow, browser, expected) in new[]
+                {
+                    (MouseButtons.XButton1, 0x25, 0xA6, backColor),
+                    (MouseButtons.XButton2, 0x27, 0xA7, forwardColor)
+                })
+                {
+                    var slot = runtime.MapNativeButton(source);
+                    Assert.Equal(slot, SideButtonTrigger.Resolve("", "", new[] { 0x12, arrow }, runtime.Setting.SideButtonsSwapped));
+                    Assert.Equal(slot, SideButtonTrigger.Resolve("", "", new[] { browser }, runtime.Setting.SideButtonsSwapped));
+                    Assert.Equal(source, runtime.PhysicalButtonForHold(slot));
+                    Assert.True(style.TryColor(slot, out var color));
+                    Assert.Equal(expected, color);
+                }
+            }
+
+            Check(green, purple);
+            setting.SwapSideButtons();
+            Check(purple, green);
+            setting.SwapSideButtons();
+            Check(green, purple);
+        }
+
+        [Theory]
         [InlineData(MouseButtons.XButton1, MouseButtons.XButton2)]
         [InlineData(MouseButtons.XButton2, MouseButtons.XButton1)]
         public void NativeHoldUsesOriginalPhysicalButtonUntilRelease(MouseButtons physical, MouseButtons logical)

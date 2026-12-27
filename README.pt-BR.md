@@ -45,12 +45,12 @@ Nas configurações, pressione <kbd>Ctrl+F</kbd> e procure “rolagem”. Seleci
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-pt-BR.png"><img src="docs/demo/settings-light-pt-BR.png" width="100%" alt="Configurações de aparência e prévia dos efeitos do ClickShow++"></picture>
 
-> A captura mostra o degradê estático da janela inativa. Em computadores compatíveis com Windows 11 e com a transparência ligada, as cores da área de trabalho aparecem por trás do vidro fosco quando a janela está ativa.
+> A captura mostra o fundo de cor sólida da janela inativa. Em computadores compatíveis com Windows 11 e com os efeitos de transparência ativados, o Mica reflete as cores do papel de parede na janela ativa.
 
 - **Perfis claro e escuro.** Em **Perfis → Seguir o sistema**, selecione **Perfil claro** ou **Perfil escuro** para editar as cores dos botões sem trocar o tema do Windows. O estilo Clássico ou Brilho vale para ambos. Os ajustes das ondas e os efeitos que você liga ou desliga no guia também valem para os dois perfis.
 - **Prévia das cores.** As amostras refletem o estilo escolhido. O seletor mantém as cores confirmadas em “Usadas recentemente” até você sair do aplicativo. Nos menus de rolagem e rastro, você pode ver as amostras e usar a cor do botão esquerdo.
 - **Restauração parcial.** Clique na marca de valor padrão do controle deslizante para restaurar um valor ou redefina só o cartão alterado. Após importar as configurações ou redefinir tudo, você tem 10 segundos para clicar em **Desfazer**.
-- **Botões laterais.** Se Voltar e Avançar estiverem invertidos, troque X1 e X2. Se o driver remapeou um botão, grave o botão ou o atalho e salve uma regra por aplicativo.
+- **Botões laterais.** Na ilustração, X2 fica em cima e X1 embaixo. Se as cores das ondas estiverem invertidas, troque X1 e X2. Se o driver remapeou um botão, grave o botão ou o atalho e salve uma regra por aplicativo.
 - **Exceções em tela cheia.** Oculte os efeitos em tela cheia, inclusive sem bordas, ou em aplicativos específicos. Para mantê-los durante uma apresentação, adicione o aplicativo à lista de exceções.
 - **Notificações da área de trabalho.** Em **Geral**, ative ou desative os avisos de atualizações, botões laterais não atribuídos e erros. Eles não aparecem em tela cheia nem quando o Windows bloqueia notificações. Os avisos dentro das configurações continuam visíveis.
 

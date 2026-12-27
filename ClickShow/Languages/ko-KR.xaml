@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">버튼 색상</sys:String>
     <sys:String x:Key="layoutRemoveApp">효과 숨김 목록에서 제거</sys:String>
     <sys:String x:Key="sideButtonsTitle">사이드 버튼 인식</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2는 Windows 버튼 번호이며 실제 위/아래 위치는 마우스마다 다릅니다. 실제로 사용할 사이드 버튼을 눌러 기록하면 되며, 일반적인 뒤로/앞으로 조합은 자동 인식합니다.</sys:String>
+    <sys:String x:Key="sideButtonsHint">그림에서 위쪽 버튼은 X2, 아래쪽 버튼은 X1입니다. 파동 색상이 반대로 나오면 X1과 X2를 교환하세요. 뒤로 가기와 앞으로 가기는 자동으로 인식하며, 다른 조합은 기록할 수 있습니다.</sys:String>
     <sys:String x:Key="sideButtonX1">사이드 버튼 X1</sys:String>
     <sys:String x:Key="sideButtonX2">사이드 버튼 X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">자동 인식</sys:String>

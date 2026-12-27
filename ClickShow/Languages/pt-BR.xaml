@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Cores dos botões</sys:String>
     <sys:String x:Key="layoutRemoveApp">Remover da lista de silêncio</sys:String>
     <sys:String x:Key="sideButtonsTitle">Detecção de botões laterais</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 são números de botões do Windows; a posição física acima/abaixo varia conforme o mouse. Grave pressionando o botão lateral que você realmente usa; os atalhos comuns Voltar/Avançar são detectados automaticamente.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Na imagem, X2 fica em cima e X1 embaixo. Se as cores das ondas estiverem invertidas, troque X1 e X2. Voltar e Avançar são detectados automaticamente. Você pode gravar outras combinações.</sys:String>
     <sys:String x:Key="sideButtonX1">Botão lateral X1</sys:String>
     <sys:String x:Key="sideButtonX2">Botão lateral X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Detecção automática</sys:String>

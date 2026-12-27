@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Цвета кнопок</sys:String>
     <sys:String x:Key="layoutRemoveApp">Удалить из списка отключения эффектов</sys:String>
     <sys:String x:Key="sideButtonsTitle">Распознавание боковых кнопок</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 — номера кнопок Windows; их физическое положение сверху/снизу зависит от мыши. Записывайте, нажав нужную боковую кнопку; стандартные сочетания «Назад/Вперёд» определяются автоматически.</sys:String>
+    <sys:String x:Key="sideButtonsHint">На схеме X2 сверху, X1 снизу. Если цвета волн перепутаны, поменяйте X1 и X2 местами. «Назад» и «Вперёд» распознаются автоматически. Другие сочетания можно записать.</sys:String>
     <sys:String x:Key="sideButtonX1">Боковая кнопка X1</sys:String>
     <sys:String x:Key="sideButtonX2">Боковая кнопка X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Автоопределение</sys:String>

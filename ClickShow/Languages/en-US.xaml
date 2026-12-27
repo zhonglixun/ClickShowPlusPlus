@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">Button colors</sys:String>
     <sys:String x:Key="layoutRemoveApp">Remove from silence list</sys:String>
     <sys:String x:Key="sideButtonsTitle">Side button detection</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1/X2 are Windows button numbers; their physical top/bottom position varies by mouse. Record by pressing the side button you actually use; common Back/Forward combos are detected automatically.</sys:String>
+    <sys:String x:Key="sideButtonsHint">The diagram shows X2 above X1. If the ripple colors are reversed, swap X1 and X2. Back and Forward are detected automatically. Record other mappings.</sys:String>
     <sys:String x:Key="sideButtonX1">Side button X1</sys:String>
     <sys:String x:Key="sideButtonX2">Side button X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Auto-detect</sys:String>

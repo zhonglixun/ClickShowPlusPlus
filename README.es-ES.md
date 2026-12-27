@@ -45,12 +45,12 @@ En los ajustes, pulsa <kbd>Ctrl+F</kbd> y busca «desplazamiento». Elige un res
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-es-ES.png"><img src="docs/demo/settings-light-es-ES.png" width="100%" alt="Ajustes de apariencia de los efectos del ratón en ClickShow++"></picture>
 
-> La captura muestra el degradado estático de la ventana inactiva. En equipos compatibles con Windows 11 y con la transparencia activada, al activar la ventana se aprecian los colores del escritorio a través del fondo esmerilado.
+> La captura muestra el fondo de color uniforme de la ventana inactiva. En equipos compatibles con Windows 11 y con los efectos de transparencia activados, Mica refleja los colores del fondo de escritorio en la ventana activa.
 
 - **Perfiles claro y oscuro.** En **Perfiles → Seguir el sistema**, elige **Perfil claro** o **Perfil oscuro** para editar los colores de los botones sin cambiar el tema de Windows. Clásico o Brillo se aplica a ambos perfiles, al igual que los ajustes de las ondas y los interruptores de efectos que cambies en la guía.
 - **Muestras de color.** Reflejan el estilo elegido. El selector conserva los colores confirmados en «Usados recientemente» hasta que sales de la aplicación. En los menús de la rueda y la estela puedes ver los colores y elegir el del botón izquierdo.
 - **Restablecer solo una parte.** Pulsa la marca del valor predeterminado de un deslizador o restablece una tarjeta entera. Tras importar ajustes o restablecerlos todos, tienes 10 segundos para pulsar **Deshacer**.
-- **Botones laterales.** Si Atrás y Adelante están invertidos, intercambia X1 y X2. Si el controlador ha reasignado un botón, graba el botón o la combinación de teclas y guarda una regla por aplicación.
+- **Botones laterales.** En el dibujo, X2 está arriba y X1 abajo. Si los colores de las ondas están invertidos, intercambia X1 y X2. Si el controlador ha reasignado un botón, graba el botón o la combinación de teclas y guarda una regla por aplicación.
 - **Excepciones a pantalla completa.** Oculta los efectos a pantalla completa, incluso sin bordes, o en aplicaciones concretas. Añade la aplicación de presentaciones a las excepciones para mantenerlos visibles.
 - **Notificaciones de escritorio.** En **General** puedes activar o desactivar los avisos de actualizaciones, botones laterales sin asignar y errores. No aparecen a pantalla completa ni si Windows bloquea las notificaciones. Los mensajes de los ajustes siguen visibles.
 

@@ -209,7 +209,7 @@
     <sys:String x:Key="layoutButtonColors">ボタンの色</sys:String>
     <sys:String x:Key="layoutRemoveApp">非表示対象から削除</sys:String>
     <sys:String x:Key="sideButtonsTitle">サイドボタン認識</sys:String>
-    <sys:String x:Key="sideButtonsHint">X1 / X2 は Windows のボタン番号で、上下の物理位置はマウスによって異なります。よく使う側を押して記録でき、一般的な「戻る / 進む」は自動認識します。</sys:String>
+    <sys:String x:Key="sideButtonsHint">図では上が X2、下が X1 です。波紋の色が逆なら X1 と X2 を入れ替えてください。「戻る」と「進む」は自動で認識します。その他の割り当ては記録できます。</sys:String>
     <sys:String x:Key="sideButtonX1">サイドボタン X1</sys:String>
     <sys:String x:Key="sideButtonX2">サイドボタン X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">自動認識</sys:String>

@@ -109,13 +109,12 @@
         <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
-    <!-- Keep the content on the native text layer. The one-pixel contact edge
-         replaces a full-size blurred render target for every scrolling card. -->
+    <!-- One fill only: an extra shadow plate underneath tints the entire translucent card. -->
     <Style x:Key="Card" TargetType="ContentControl">
         <Setter Property="Margin" Value="0,0,0,12" />
         <Setter Property="Padding" Value="18,15" />
-        <Setter Property="Background" Value="{DynamicResource CardSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource CardEdge}" />
+        <Setter Property="Background" Value="{DynamicResource SettingsCardFill}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardStroke}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -125,20 +124,12 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
-                    <Grid>
-                        <Border Margin="1,2,1,-1" Background="{DynamicResource CardFoot}"
-                                CornerRadius="14" IsHitTestVisible="False" />
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14">
-                            <Grid>
-                                <Border BorderBrush="{DynamicResource SurfaceHighlight}" BorderThickness="0,1,0,0"
-                                        CornerRadius="13" IsHitTestVisible="False" />
-                                <ContentPresenter Margin="{TemplateBinding Padding}"
-                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                            </Grid>
-                        </Border>
-                    </Grid>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14">
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

@@ -132,8 +132,9 @@
                             ClipToBounds="True"
                             CornerRadius="10">
                             <Grid>
-                                <!-- Only behind the readout: match the 237 grey used for text contrast in UpdateVisuals. -->
+                                <!-- A solid backing keeps the readout legible over transparent swatches. -->
                                 <Border
+                                    x:Name="ReadoutBacking"
                                     Width="{Binding ActualWidth, ElementName=PreviewHex}"
                                     Height="{Binding ActualHeight, ElementName=PreviewHex}"
                                     HorizontalAlignment="Center"

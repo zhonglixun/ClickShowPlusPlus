@@ -50,18 +50,18 @@ namespace ClickShow.Utility
                 || All.Any(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
         }
 
-        // A switch or slider needs 3:1 against its surface, not 4.5:1 against white text.
-        internal static (Color Control, Color Ink, Color Wash, Color Hover, Color Soft, Color Foreground)
+        // Keep the swatch intact. Glyphs, text on a solid face and text on a tint have different contrast budgets.
+        internal static (Color Control, Color Action, Color Ink, Color Wash, Color Hover, Color Soft)
             ForInterface(Color accent, Color background, Color face, bool light)
         {
             var control = ReadableOn(accent, light ? background : face, light, 3);
-            var whiteText = 1.05 >= 4.5 * (Luminance(control) + 0.05);
-            var foreground = whiteText ? Colors.White : Colors.Black;
-            var hover = ReadableOn(Blend(control, light ? Colors.Black : Colors.White, 0.10), foreground, whiteText);
             var soft = Blend(control, background, light ? 0.90 : 0.85);
-            var ink = ReadableOn(ReadableOn(control, soft, light), face, light);
+            control = ReadableOn(control, soft, light, 3);
+            var action = ReadableOn(control, face, light);
+            var ink = ReadableOn(action, soft, light);
+            var hover = Shade(control, light, 0.10);
             var wash = Color.FromArgb((byte)(light ? 24 : 36), control.R, control.G, control.B);
-            return (control, ink, wash, hover, soft, foreground);
+            return (control, action, ink, wash, hover, soft);
         }
 
         private static Color ReadableOn(Color accent, Color surface, bool light, double ratio = 4.5)
@@ -76,15 +76,33 @@ namespace ClickShow.Utility
             }
 
             if (Readable(accent)) return accent;
-            var edge = light ? Colors.Black : Colors.White;
             double low = 0, high = 1;
             for (int i = 0; i < 10; i++)
             {
                 double mid = (low + high) / 2;
-                if (Readable(Blend(accent, edge, mid))) high = mid;
+                if (Readable(Shade(accent, light, mid))) high = mid;
                 else low = mid;
             }
-            return Blend(accent, edge, high);
+            return Shade(accent, light, high);
+        }
+
+        // Shift HSL lightness, but cap chroma growth so a near-white custom colour stays neutral.
+        private static Color Shade(Color color, bool darker, double amount)
+        {
+            double min = Math.Min(color.R, Math.Min(color.G, color.B));
+            double max = Math.Max(color.R, Math.Max(color.G, color.B));
+            double lightness = (min + max) / 2;
+            double target = lightness + ((darker ? 0 : 255) - lightness) * amount;
+            double range = Math.Min(lightness, 255 - lightness);
+            double scale = range == 0 ? 0 : Math.Min(1.25, Math.Min(target, 255 - target) / range);
+            byte Shift(byte channel) => (byte)Math.Round(target + (channel - lightness) * scale);
+            return Color.FromRgb(Shift(color.R), Shift(color.G), Shift(color.B));
+        }
+
+        internal static SolidColorBrush PreviewForeground(Color color, Color backing)
+        {
+            var sample = Blend(backing, color, color.A / 255d);
+            return 1.05 >= 4.5 * (Luminance(sample) + 0.05) ? Brushes.White : Brushes.Black;
         }
 
         internal static double Luminance(Color color)

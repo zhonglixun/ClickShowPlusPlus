@@ -75,6 +75,62 @@ namespace ClickShow.Tests
                 SideButtonTrigger.Resolve("11+4B", "", new[] { 0x11, 0x4B }, swapAuto: true));
         }
 
+        [Theory]
+        [InlineData("", "")]
+        [InlineData("X1", "X2")]
+        [InlineData("X1", "")]
+        [InlineData("11+4B", "")]
+        [InlineData("11+4B", "X2")]
+        [InlineData("11+4B", "11+51")]
+        public void SwapSurvivesReloadAndMovesTriggersNotColours(string first, string second)
+        {
+            var setting = new AppSetting { SideButton1Trigger = first, SideButton2Trigger = second };
+            setting.Light.MouseButtonSettings[MouseButtons.XButton1].Color = "#FF123456";
+            setting.Dark.MouseButtonSettings[MouseButtons.XButton2].IsEnabled = false;
+            setting.SideButtonRules.Add(new SideButtonRule { Side = 1, Process = "game.exe", Trigger = "11+50" });
+            setting.SwapSideButtons();
+            var loaded = SettingsJson.Parse(MyJsonConverter.Serialize(setting));
+            Assert.True(loaded.SideButtonsSwapped);
+            Assert.Equal((second, first), (loaded.SideButton1Trigger, loaded.SideButton2Trigger));
+            Assert.Equal("#FF123456", loaded.Light.MouseButtonSettings[MouseButtons.XButton1].Color);
+            Assert.False(loaded.Dark.MouseButtonSettings[MouseButtons.XButton2].IsEnabled);
+            Assert.Equal(1, Assert.Single(loaded.SideButtonRules).Side);
+            loaded.SwapSideButtons();
+            Assert.False(loaded.SideButtonsSwapped);
+            Assert.Equal((first, second), (loaded.SideButton1Trigger, loaded.SideButton2Trigger));
+        }
+
+        [Fact]
+        public void SwappedAutoMappingChecksTheDestinationForAnExplicitRecording()
+        {
+            var setting = new AppSetting { SideButton1Trigger = "11+4B" };
+            setting.SwapSideButtons();
+            MouseButtons? Resolve(params int[] keys) => SideButtonTrigger.Resolve(
+                setting.SideButton1Trigger, setting.SideButton2Trigger, keys, setting.SideButtonsSwapped);
+            Assert.Equal(MouseButtons.XButton2, Resolve(0x11, 0x4B));
+            Assert.Equal(MouseButtons.XButton1, Resolve(0x12, 0x27));
+            Assert.Null(Resolve(0x12, 0x25));
+        }
+
+        [Theory]
+        [InlineData(MouseButtons.XButton1, MouseButtons.XButton2)]
+        [InlineData(MouseButtons.XButton2, MouseButtons.XButton1)]
+        public void NativeHoldUsesOriginalPhysicalButtonUntilRelease(MouseButtons physical, MouseButtons logical)
+        {
+            using var runtime = new ClickShowRuntime();
+            // Older profiles could contain an opposite recording with both flags unset.
+            runtime.ReplaceSetting(new AppSetting { SideButton1Trigger = "X2" });
+            runtime.ApplySettings();
+            Assert.Equal(logical, runtime.MapNativeButton(physical));
+            Assert.Equal(physical, runtime.PhysicalButtonForHold(logical));
+            runtime.ApplyNativeSideButton(physical, default, true);
+            runtime.ReplaceSetting(new AppSetting());
+            runtime.ApplySettings();
+            Assert.Equal(physical, runtime.PhysicalButtonForHold(logical));
+            runtime.ApplyNativeSideButton(physical, default, false);
+            Assert.Equal(logical, runtime.PhysicalButtonForHold(logical));
+        }
+
         [Fact]
         public void NativeSwap_MapsPhysicalSideButtonsToSelectedLogicalSides()
         {

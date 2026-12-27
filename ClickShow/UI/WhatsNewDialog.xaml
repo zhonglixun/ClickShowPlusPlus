@@ -146,7 +146,7 @@
                                             Height="12"
                                             Margin="1,4,14,0"
                                             VerticalAlignment="Top"
-                                            Background="{DynamicResource AccentInk}"
+                                            Background="{DynamicResource AccentControl}"
                                             CornerRadius="1.5" />
                                         <StackPanel Grid.Column="1">
                                             <TextBlock

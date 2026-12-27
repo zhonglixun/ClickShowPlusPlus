@@ -78,6 +78,7 @@ namespace ClickShow
         private EffectRenderer _effects;
         private MessageThread _input;
         private MouseHook.RawSideButtonMonitor _rawSideButtons;
+        private volatile bool _swapSideButtons;
         private volatile bool _menuOpen, _captureArmed;
         private bool _dirty;
         private readonly DispatcherTimer _saveDelay = new(DispatcherPriority.Background)
@@ -101,6 +102,8 @@ namespace ClickShow
         private MenuItem _updateMenuItem;
         private Separator _updateMenuSeparator;
         private bool _trayPauseRipples;
+        // Zero = up, otherwise a raw chord or the physical X button that started the press.
+        private const int RawChord = 1;
         private readonly int[] _sideButtonDownSource = new int[2];
         private readonly object _sideButtonGate = new object();
         private UnknownSideButtonChord _pendingUnknownChord;
@@ -299,6 +302,8 @@ namespace ClickShow
                 LoadAutoStartStatus();
             }
             _effects = new EffectRenderer(previewOnly);
+            _effects.SetButtonDownProvider(button =>
+                (_rawSideButtons?.IsDown(button) ?? false) || CursorHelper.IsMouseButtonDown(PhysicalButtonForHold(button)));
             if (previewOnly)
             {
                 ApplySettings();
@@ -339,10 +344,7 @@ namespace ClickShow
                     _setting?.SideButton1Trigger,
                     _setting?.SideButton2Trigger,
                     ContextRulesSnapshot(),
-                    _setting?.SideButtonSwapNative == true,
-                    _setting?.SideButtonSwapOrder == true);
-                _effects?.SetButtonDownProvider(button =>
-                    (_rawSideButtons?.IsDown(button) ?? false) || CursorHelper.IsMouseButtonDown(button));
+                    _swapSideButtons);
 
                 _mouseHook = new MouseHook.MouseHook();
                 _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
@@ -379,17 +381,16 @@ namespace ClickShow
 
             try
             {
+                _swapSideButtons = _setting.SideButtonsSwapped;
                 _effects?.Configure(_setting, TrayPauseRipples);
                 if (_input != null && !_disposed)
                 {
                     var trigger1 = _setting.SideButton1Trigger;
                     var trigger2 = _setting.SideButton2Trigger;
                     var rules = ContextRulesSnapshot();
-                    var swapNative = _setting.SideButtonSwapNative;
-                    var swapOrder = _setting.SideButtonSwapOrder;
                     _input.Invoke(() =>
                     {
-                        _rawSideButtons?.Configure(trigger1, trigger2, rules, swapNative, swapOrder);
+                        _rawSideButtons?.Configure(trigger1, trigger2, rules, _swapSideButtons);
                         if (_mouseHook != null)
                             _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
                     });
@@ -495,7 +496,7 @@ namespace ClickShow
                 && screenPoint.Y <= rect.Bottom;
         }
 
-        private void CreateTaskbarIcon()
+        private void CreateTrayMenu()
         {
             _trayMenu = new ContextMenu
             {
@@ -558,7 +559,11 @@ namespace ClickShow
                 RefreshTrayMenuState();
             };
             _trayMenu.Closed += (_, _) => _menuOpen = false;
+        }
 
+        private void CreateTaskbarIcon()
+        {
+            CreateTrayMenu();
             _taskbarIcon = new TaskbarIcon
             {
                 ContextMenu = _trayMenu,
@@ -997,6 +1002,17 @@ namespace ClickShow
 
         private bool _applyPending;
 
+        internal MouseButtons MapNativeButton(MouseButtons button) =>
+            MouseHook.RawSideButtonMonitor.MapNativeButton(button, _swapSideButtons);
+
+        internal MouseButtons PhysicalButtonForHold(MouseButtons button)
+        {
+            if (button is not (MouseButtons.XButton1 or MouseButtons.XButton2)) return button;
+            var source = (MouseButtons)Volatile.Read(ref _sideButtonDownSource[button == MouseButtons.XButton1 ? 0 : 1]);
+            // Changing the mapping mid-press must not redirect the watchdog or the release.
+            return source is MouseButtons.XButton1 or MouseButtons.XButton2 ? source : MapNativeButton(button);
+        }
+
         private void MouseHookOnMouseDown(object sender, MouseEventArgs e)
         {
             if (_menuOpen)
@@ -1015,8 +1031,7 @@ namespace ClickShow
                     _rawSideButtons.CaptureNative(e.Button);
                     return;
                 }
-                var mapped = _rawSideButtons?.MapNativeButton(e.Button) ?? e.Button;
-                ApplySideButtonEvent(mapped, e.Location, true, 3);
+                ApplyNativeSideButton(e.Button, e.Location, true);
                 return;
             }
             if (!CaptureArmed) _effects.Button(e.Button, e.Location, true);
@@ -1031,11 +1046,22 @@ namespace ClickShow
         {
             if (e.Button is MouseButtons.XButton1 or MouseButtons.XButton2)
             {
-                var mapped = _rawSideButtons?.MapNativeButton(e.Button) ?? e.Button;
-                ApplySideButtonEvent(mapped, e.Location, false, 3);
+                ApplyNativeSideButton(e.Button, e.Location, false);
                 return;
             }
             if (!_menuOpen && !CaptureArmed) _effects.Button(e.Button, e.Location, false);
+        }
+
+        internal void ApplyNativeSideButton(MouseButtons physical, Point point, bool down)
+        {
+            var target = MapNativeButton(physical);
+            if (!down)
+            {
+                if (_sideButtonDownSource[0] == (int)physical) target = MouseButtons.XButton1;
+                else if (_sideButtonDownSource[1] == (int)physical) target = MouseButtons.XButton2;
+                else return;
+            }
+            ApplySideButtonEvent(target, point, down, (int)physical);
         }
 
         private void ApplySideButtonEvent(MouseButtons button, Point point, bool down, int source)
@@ -1059,7 +1085,7 @@ namespace ClickShow
                 {
                     return;
                 }
-                _sideButtonDownSource[index] = source;
+                Volatile.Write(ref _sideButtonDownSource[index], source);
                 _effects?.Button(button, point, true);
             }
             else
@@ -1068,7 +1094,7 @@ namespace ClickShow
                 {
                     return;
                 }
-                _sideButtonDownSource[index] = 0;
+                Volatile.Write(ref _sideButtonDownSource[index], 0);
                 _effects?.Button(button, point, false);
             }
         }
@@ -1087,7 +1113,7 @@ namespace ClickShow
 
         private void RawSideButtonMonitor_ButtonEvent(MouseButtons button, bool down, int x, int y)
         {
-            ApplySideButtonEvent(button, new Point(x, y), down, 1);
+            ApplySideButtonEvent(button, new Point(x, y), down, RawChord);
         }
 
         private void RawSideButtonMonitor_Captured(int index, string trigger)

@@ -163,15 +163,10 @@ namespace ClickShow.MouseHook
             }
 
             var auto = MatchAuto(pressedKeys);
-            if (auto == MouseButtons.XButton1 && string.IsNullOrWhiteSpace(trigger1))
-            {
-                return swapAuto ? MouseButtons.XButton2 : auto;
-            }
-            if (auto == MouseButtons.XButton2 && string.IsNullOrWhiteSpace(trigger2))
-            {
-                return swapAuto ? MouseButtons.XButton1 : auto;
-            }
-            return null;
+            if (!auto.HasValue) return null;
+            var target = RawSideButtonMonitor.MapNativeButton(auto.Value, swapAuto);
+            var recording = target == MouseButtons.XButton1 ? trigger1 : trigger2;
+            return string.IsNullOrWhiteSpace(recording) ? target : null;
         }
 
         public static MouseButtons? ResolveContext(

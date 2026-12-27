@@ -74,7 +74,7 @@
         <Style x:Key="NavGlyph" TargetType="ContentControl" BasedOn="{StaticResource StudioGlyph}">
             <Setter Property="Width" Value="21" />
             <Setter Property="Height" Value="21" />
-            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            <Setter Property="Foreground" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsChecked, ElementName=LayoutRailToggle}" Value="False">
                     <Setter Property="HorizontalAlignment" Value="Center" />
@@ -218,7 +218,7 @@
             <Setter Property="Margin" Value="0,0,7,0" />
             <Setter Property="Width" Value="19" />
             <Setter Property="Height" Value="19" />
-            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            <Setter Property="Foreground" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding StackTabIcons}" Value="True">
                     <Setter Property="DockPanel.Dock" Value="Top" />
@@ -1532,7 +1532,7 @@
                                                         Style="{StaticResource SwitchCheckBox}" />
                                                 </Grid>
                                             </Border>
-                                            <Border Style="{StaticResource ColorTile}">
+                                            <Border x:Name="X1ColorRow" Style="{StaticResource ColorTile}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
@@ -1577,7 +1577,7 @@
                                                         Style="{StaticResource SwitchCheckBox}" />
                                                 </Grid>
                                             </Border>
-                                            <Border Style="{StaticResource ColorTile}">
+                                            <Border x:Name="X2ColorRow" Style="{StaticResource ColorTile}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
@@ -1692,7 +1692,7 @@
                                                                              Converter={StaticResource EnumSelection}, ConverterParameter={x:Static settings:ScrollFeedbackStyle.Push}}">
                                                                 <DockPanel>
                                                                     <Path Width="20" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                                          Stroke="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                                           StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                                           Data="M3,11.5 L8.9,5.7 Q10,4.6 11.1,5.7 L17,11.5" />
                                                                     <TextBlock Text="{DynamicResource scrollStylePush}" TextAlignment="Center"
@@ -1705,7 +1705,7 @@
                                                                              Converter={StaticResource EnumSelection}, ConverterParameter={x:Static settings:ScrollFeedbackStyle.DoubleArc}}">
                                                                 <DockPanel>
                                                                     <Path Width="20" Height="16" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                                          Stroke="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                                                           StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                                           Data="M3,8.5 L9,2.7 Q10,1.7 11,2.7 L17,8.5 M4.7,14 L9.2,9.6 Q10,8.8 10.8,9.6 L15.3,14" />
                                                                     <TextBlock Text="{DynamicResource scrollStyleDoubleArc}" TextAlignment="Center"
@@ -1833,7 +1833,7 @@
                                                                     <Setter Property="AutomationProperties.Name" Value="{DynamicResource scrollPreviewTest}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource Self}}" Value="True">
-                                                                            <Setter Property="Background" Value="{DynamicResource AccentControl}" />
+                                                                            <Setter Property="Background" Value="{DynamicResource AccentAction}" />
                                                                             <Setter Property="Foreground" Value="{DynamicResource AccentForeground}" />
                                                                             <Setter Property="AutomationProperties.Name" Value="{DynamicResource scrollPreviewStop}" />
                                                                         </DataTrigger>
@@ -1931,7 +1931,7 @@
                                                                          Converter={StaticResource EnumSelection}, ConverterParameter={x:Static settings:HoverDotShape.Solid}}">
                                                             <DockPanel>
                                                                 <Ellipse Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center"
-                                                                         Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                                         Fill="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                                                 <TextBlock Text="{DynamicResource hoverDotSolid}" VerticalAlignment="Center"
                                                                            TextAlignment="Center" TextWrapping="Wrap" />
                                                             </DockPanel>
@@ -1942,7 +1942,7 @@
                                                                          Converter={StaticResource EnumSelection}, ConverterParameter={x:Static settings:HoverDotShape.Hollow}}">
                                                             <DockPanel>
                                                                 <Ellipse Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center" StrokeThickness="1.8"
-                                                                         Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                                         Stroke="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                                                                 <TextBlock Text="{DynamicResource hoverDotHollow}" VerticalAlignment="Center"
                                                                            TextAlignment="Center" TextWrapping="Wrap" />
                                                             </DockPanel>
@@ -2726,7 +2726,7 @@
                                                     <RadioButton
                                                         x:Name="AccentTechBlue"
                                                         AutomationProperties.Name="{DynamicResource accentTechBlue}"
-                                                        Background="#3B82F6"
+                                                        Background="{DynamicResource Swatch.TechBlue}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2735,7 +2735,7 @@
                                                     <RadioButton
                                                         x:Name="AccentIndigo"
                                                         AutomationProperties.Name="{DynamicResource accentIndigo}"
-                                                        Background="#4F46E5"
+                                                        Background="{DynamicResource Swatch.Indigo}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2744,7 +2744,7 @@
                                                     <RadioButton
                                                         x:Name="AccentSky"
                                                         AutomationProperties.Name="{DynamicResource accentSky}"
-                                                        Background="#0EA5E9"
+                                                        Background="{DynamicResource Swatch.Sky}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2753,7 +2753,7 @@
                                                     <RadioButton
                                                         x:Name="AccentViolet"
                                                         AutomationProperties.Name="{DynamicResource accentViolet}"
-                                                        Background="#8B5CF6"
+                                                        Background="{DynamicResource Swatch.Violet}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2762,7 +2762,7 @@
                                                     <RadioButton
                                                         x:Name="AccentCoral"
                                                         AutomationProperties.Name="{DynamicResource accentCoral}"
-                                                        Background="#F9735B"
+                                                        Background="{DynamicResource Swatch.Coral}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2771,7 +2771,7 @@
                                                     <RadioButton
                                                         x:Name="AccentEmerald"
                                                         AutomationProperties.Name="{DynamicResource accentEmerald}"
-                                                        Background="#10B981"
+                                                        Background="{DynamicResource Swatch.Emerald}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2780,7 +2780,7 @@
                                                     <RadioButton
                                                         x:Name="AccentAmber"
                                                         AutomationProperties.Name="{DynamicResource accentAmber}"
-                                                        Background="#F59E0B"
+                                                        Background="{DynamicResource Swatch.Amber}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Style="{StaticResource AccentSwatch}"
@@ -2789,7 +2789,7 @@
                                                     <RadioButton
                                                         x:Name="AccentRose"
                                                         AutomationProperties.Name="{DynamicResource accentRose}"
-                                                        Background="#EC4899"
+                                                        Background="{DynamicResource Swatch.Rose}"
                                                         Checked="AccentRadio_Checked"
                                                         GroupName="Accent"
                                                         Margin="0"

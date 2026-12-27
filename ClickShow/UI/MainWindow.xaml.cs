@@ -1258,7 +1258,7 @@ namespace ClickShow
                 MouseButton.XButton2 => MouseButtons.XButton2,
                 _ => MouseButtons.Left
             };
-            effects.Button(button, PreviewPoint(e), down);
+            effects.Button(_runtime.MapNativeButton(button), PreviewPoint(e), down);
         }
 
         /// <summary>色块按钮：打开系统取色对话框修改对应颜色。</summary>
@@ -1392,7 +1392,7 @@ namespace ClickShow
                 HexError.Text = L("invalidHex");
                 HexError.Visibility = Visibility.Visible;
             }
-            box.BorderBrush = (Brush)FindResource("Danger");
+            box.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Danger");
             box.ToolTip = L("invalidHex");
         }
 
@@ -1735,20 +1735,7 @@ namespace ClickShow
             {
                 return;
             }
-            var hasRecorded = !string.IsNullOrWhiteSpace(Setting.SideButton1Trigger)
-                || !string.IsNullOrWhiteSpace(Setting.SideButton2Trigger);
-            if (hasRecorded)
-            {
-                var first = Setting.SideButton1Trigger;
-                Setting.SideButton1Trigger = Setting.SideButton2Trigger;
-                Setting.SideButton2Trigger = first;
-                Setting.SideButtonSwapNative = false;
-                Setting.SideButtonSwapOrder = false;
-            }
-            else
-            {
-                Setting.SideButtonSwapOrder = !Setting.SideButtonSwapOrder;
-            }
+            Setting.SwapSideButtons();
             _runtime.SaveSettings();
             RefreshSideButtonUi();
         }
@@ -1762,51 +1749,18 @@ namespace ClickShow
                     return;
                 }
                 _sideButtonCaptureIndex = 0;
-                Setting.SideButtonSwapOrder = false;
-                var native = string.Equals(e.Trigger, "X1", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(e.Trigger, "X2", StringComparison.OrdinalIgnoreCase);
-                if (native)
+                if (SideButtonTrigger.IsNativeButton(e.Trigger))
                 {
+                    Setting.SideButtonSwapOrder = false;
                     var physical = string.Equals(e.Trigger, "X1", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
-                    var token = physical == 1 ? "X1" : "X2";
-                    var swapped = e.Index == 1 ? physical == 2 : physical == 1;
-                    Setting.SideButtonSwapNative = swapped;
-                    if (swapped)
-                    {
-                        if (e.Index == 1)
-                        {
-                            if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
-                                Setting.SideButton2Trigger = "X1";
-                            Setting.SideButton1Trigger = "X2";
-                        }
-                        else
-                        {
-                            if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
-                                Setting.SideButton1Trigger = "X2";
-                            Setting.SideButton2Trigger = "X1";
-                        }
-                    }
-                    else if (e.Index == 1)
-                    {
-                        if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
-                            Setting.SideButton2Trigger = "";
-                        Setting.SideButton1Trigger = "X1";
-                    }
-                    else
-                    {
-                        if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
-                            Setting.SideButton1Trigger = "";
-                        Setting.SideButton2Trigger = "X2";
-                    }
+                    Setting.SideButtonSwapNative = e.Index != physical;
+                    if (e.Index == 1 && SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
+                        Setting.SideButton2Trigger = Setting.SideButtonSwapNative ? "X1" : "";
+                    if (e.Index == 2 && SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
+                        Setting.SideButton1Trigger = Setting.SideButtonSwapNative ? "X2" : "";
                 }
-                else if (e.Index == 1)
-                {
-                    Setting.SideButton1Trigger = e.Trigger;
-                }
-                else if (e.Index == 2)
-                {
-                    Setting.SideButton2Trigger = e.Trigger;
-                }
+                if (e.Index == 1) Setting.SideButton1Trigger = e.Trigger;
+                if (e.Index == 2) Setting.SideButton2Trigger = e.Trigger;
                 _runtime.SaveSettings();
                 RefreshSideButtonUi();
             });
@@ -1822,15 +1776,23 @@ namespace ClickShow
             }
             RefreshSideButtonRow(1, SideButton1Status, SideButton1Record, SideButton1Clear, Setting.SideButton1Trigger);
             RefreshSideButtonRow(2, SideButton2Status, SideButton2Record, SideButton2Clear, Setting.SideButton2Trigger);
-            var swappedIcon = Setting.SideButtonSwapOrder
-                || Setting.SideButtonSwapNative
-                || string.Equals(Setting.SideButton1Trigger, "X2", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(Setting.SideButton2Trigger, "X1", StringComparison.OrdinalIgnoreCase);
-            if (SideButtonUpperBadge != null) SideButtonUpperBadge.Text = swappedIcon ? "1" : "2";
-            if (SideButtonLowerBadge != null) SideButtonLowerBadge.Text = swappedIcon ? "2" : "1";
-            // The colour editor illustrates the same physical position as the setup diagram.
-            if (ButtonOneGlyph != null) ButtonOneGlyph.Content = swappedIcon ? "XButton2" : "XButton1";
-            if (ButtonTwoGlyph != null) ButtonTwoGlyph.Content = swappedIcon ? "XButton1" : "XButton2";
+            var swapped = Setting.SideButtonsSwapped;
+            if (SideButtonUpperBadge != null) SideButtonUpperBadge.Text = swapped ? "1" : "2";
+            if (SideButtonLowerBadge != null) SideButtonLowerBadge.Text = swapped ? "2" : "1";
+            if (ButtonOneGlyph != null) ButtonOneGlyph.Content = swapped ? "XButton2" : "XButton1";
+            if (ButtonTwoGlyph != null) ButtonTwoGlyph.Content = swapped ? "XButton1" : "XButton2";
+            // Move the entire editor, including its tab order. Never swap stored colours or enable flags.
+            var first = swapped ? X2ColorRow : X1ColorRow;
+            var second = swapped ? X1ColorRow : X2ColorRow;
+            if (first?.Parent is StackPanel panel && second?.Parent == panel)
+            {
+                var index = panel.Children.IndexOf(second);
+                if (panel.Children.IndexOf(first) > index)
+                {
+                    panel.Children.Remove(first);
+                    panel.Children.Insert(index, first);
+                }
+            }
             RefreshSideButtonRulesUi();
             RefreshSideButtonUnknownUi();
         }
@@ -1846,18 +1808,14 @@ namespace ClickShow
             var recordText = L(recording ? "cancelButton" : "sideButtonRecord");
             record.Content = recordText;
             AutomationProperties.SetName(record, recordText);
-            clear.IsEnabled = !recording
-                && (!string.IsNullOrWhiteSpace(trigger)
-                    || Setting?.SideButtonSwapNative == true
-                    || Setting?.SideButtonSwapOrder == true);
+            var swapped = Setting.SideButtonsSwapped;
+            clear.IsEnabled = !recording && (!string.IsNullOrWhiteSpace(trigger) || swapped);
             AutomationProperties.SetName(clear, L("sideButtonClear"));
-            var autoSwapped = string.IsNullOrWhiteSpace(trigger)
-                && (Setting?.SideButtonSwapOrder == true || Setting?.SideButtonSwapNative == true);
             status.Text = recording
                 ? L("sideButtonRecording")
                 : !string.IsNullOrWhiteSpace(trigger)
                     ? L("sideButtonStatusRecorded") + " " + SideButtonTrigger.FormatDisplay(trigger)
-                    : L(autoSwapped ? "sideButtonStatusAutoSwapped" : "sideButtonStatusAuto");
+                    : L(swapped ? "sideButtonStatusAutoSwapped" : "sideButtonStatusAuto");
         }
 
         private void RefreshSideButtonRulesUi()

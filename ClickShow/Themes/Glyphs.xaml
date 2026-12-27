@@ -34,7 +34,7 @@
         <Setter Property="StrokeEndLineCap" Value="Round" />
     </Style>
     <Style x:Key="GlyphDetail" TargetType="Path" BasedOn="{StaticResource GlyphLine}">
-        <Setter Property="Stroke" Value="{DynamicResource AccentInk}" />
+        <Setter Property="Stroke" Value="{DynamicResource AccentControl}" />
     </Style>
 
     <DataTemplate x:Key="Glyph.Rail">
@@ -153,7 +153,7 @@
     <DataTemplate x:Key="Glyph.Theme">
         <Canvas>
             <Path Style="{StaticResource GlyphLine}" Data="M21.5,12 A9.5,9.5 0 1 1 2.5,12 A9.5,9.5 0 1 1 21.5,12 Z M12,2.5 V21.5" />
-            <Path Fill="{DynamicResource AccentInk}" Data="M12,6 A6,6 0 0 1 12,18 Z" />
+            <Path Fill="{DynamicResource AccentControl}" Data="M12,6 A6,6 0 0 1 12,18 Z" />
         </Canvas>
     </DataTemplate>
     <DataTemplate x:Key="Glyph.FrameRate">

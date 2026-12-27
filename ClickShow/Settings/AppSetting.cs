@@ -636,6 +636,21 @@ namespace ClickShow.Settings
             }
         }
 
+        // Older profiles may record the opposite native button without setting the swap flag.
+        internal bool SideButtonsSwapped => SideButtonSwapOrder || SideButtonSwapNative
+            || string.Equals(SideButton1Trigger, "X2", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(SideButton2Trigger, "X1", StringComparison.OrdinalIgnoreCase);
+
+        internal void SwapSideButtons()
+        {
+            var swapped = !SideButtonsSwapped;
+            var native = MouseHook.SideButtonTrigger.IsNativeButton(SideButton1Trigger)
+                || MouseHook.SideButtonTrigger.IsNativeButton(SideButton2Trigger);
+            (SideButton1Trigger, SideButton2Trigger) = (SideButton2Trigger, SideButton1Trigger);
+            SideButtonSwapNative = native && swapped;
+            SideButtonSwapOrder = !native && swapped;
+        }
+
         /// <summary>按前台程序保存的侧键组合规则；优先于全局和自动映射。</summary>
         public List<SideButtonRule> SideButtonRules
         {

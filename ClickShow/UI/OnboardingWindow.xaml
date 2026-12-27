@@ -67,7 +67,7 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
-                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AccentInk}" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AccentControl}" />
                                 <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AccentWash}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -104,7 +104,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Data" Value="M 1,5 L 5,9 L 13,1" />
-            <Setter Property="Stroke" Value="{DynamicResource AccentInk}" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentControl}" />
             <Setter Property="StrokeThickness" Value="1.8" />
             <Setter Property="StrokeStartLineCap" Value="Round" />
             <Setter Property="StrokeEndLineCap" Value="Round" />

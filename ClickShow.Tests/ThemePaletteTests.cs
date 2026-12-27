@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Media;
 using System.Xml.Linq;
+using ClickShow.UI;
 using ClickShow.Utility;
 using Xunit;
 
@@ -124,6 +125,65 @@ namespace ClickShow.Tests
             var accent = light ? preset.Light : preset.Dark;
             var palette = AccentPalette.ForInterface(accent, Surface("Bg"), Surface("ControlFace"), light);
             Assert.Equal((Color)ColorConverter.ConvertFromString(expected), palette.Control);
+            Assert.Equal(accent, Surface("Accent"));
+            Assert.Equal(palette.Control, Surface("AccentControl"));
+            Assert.Equal(palette.Action, Surface("AccentAction"));
+            Assert.Equal(palette.Ink, Surface("AccentInk"));
+            Assert.Equal(palette.Soft, Surface("AccentSoft"));
+            Assert.Equal(palette.Wash, Surface("AccentWash"));
+            Assert.Equal(palette.Hover, Surface("AccentHover"));
+            Assert.Equal(light ? Colors.White : Colors.Black, Surface("AccentForeground"));
+            Assert.Equal("AccentControl", NoticeVisuals.ColorResourceKey(NoticeSeverity.Info));
+        }
+
+        [Fact]
+        public void PrimaryButtonsShareTheOriginalTypographyAndUseAReadableFill()
+        {
+            var styles = Theme("FluentStyles");
+            string Setter(string style, string property) => (string)styles[style].Elements()
+                .SingleOrDefault(e => (string)e.Attribute("Property") == property)?.Attribute("Value");
+            Assert.Equal("{StaticResource FluentButtonBase}", (string)styles["PrimaryButton"].Attribute("BasedOn"));
+            Assert.Equal("14", Setter("PrimaryButton", "FontSize") ?? Setter("FluentButtonBase", "FontSize"));
+            Assert.Equal("SemiBold", Setter("PrimaryButton", "FontWeight"));
+            Assert.Equal("{DynamicResource AccentAction}", Setter("PrimaryButton", "Background"));
+            Assert.Equal("{DynamicResource AccentForeground}", Setter("PrimaryButton", "Foreground"));
+        }
+
+        [Fact]
+        public void NavigationAndSegmentedChoicesShareTextAndGlyphColors()
+        {
+            var styles = Theme("FluentStyles");
+            foreach (var key in new[] { "NavItem", "SegItem" })
+                Assert.Equal("{StaticResource ChoiceItem}", (string)styles[key].Attribute("BasedOn"));
+
+            var selected = styles["ChoiceItem"].Descendants()
+                .Single(e => (string)e.Attribute("Property") == "IsChecked" && (string)e.Attribute("Value") == "True");
+            string Brush(string property) => (string)selected.Elements()
+                .Single(e => (string)e.Attribute("Property") == property).Attribute("Value");
+            Assert.Equal("{DynamicResource AccentInk}", Brush("Foreground"));
+            Assert.Equal("{DynamicResource AccentControl}", Brush("BorderBrush"));
+            Assert.Equal("{DynamicResource AccentControl}", (string)Theme("Glyphs")["GlyphDetail"]
+                .Elements().Single(e => (string)e.Attribute("Property") == "Stroke").Attribute("Value"));
+        }
+
+        [Theory]
+        [InlineData("#00000000", false)]
+        [InlineData("#FF151515", true)]
+        [InlineData("#FF3B82F6", false)]
+        [InlineData("#80FF00FF", false)]
+        [InlineData("#E0000000", true)]
+        public void PickerReadoutIncludesTheVisibleBacking(string value, bool white)
+        {
+            var color = (Color)ColorConverter.ConvertFromString(value);
+            var ink = AccentPalette.PreviewForeground(color, Color.FromRgb(237, 237, 237));
+            Assert.Equal(white ? Colors.White : Colors.Black, ink.Color);
+        }
+
+        [Fact]
+        public void NearNeutralCustomColorsStayNeutralWhenMadeReadable()
+        {
+            var palette = AccentPalette.ForInterface(Color.FromRgb(255, 254, 254), Colors.White, Colors.White, true);
+            Assert.InRange(Math.Abs(palette.Ink.R - palette.Ink.B), 0, 3);
         }
 
         [Theory]
@@ -140,8 +200,19 @@ namespace ClickShow.Tests
                 var palette = AccentPalette.ForInterface(accent, Surface("Bg"), Surface("ControlFace"), light);
                 CheckContrast(palette.Control, Surface("Bg"), 3);
                 CheckContrast(palette.Control, Surface("ControlFace"), 3);
-                CheckContrast(palette.Foreground, palette.Control);
-                CheckContrast(palette.Foreground, palette.Hover);
+                CheckContrast(palette.Control, palette.Soft, 3);
+                CheckContrast(palette.Hover, Surface("ControlFace"), 3);
+                CheckContrast(palette.Action, Surface("ControlFace"));
+                CheckContrast(palette.Action, Surface("AccentForeground"));
+                foreach (var state in new[] { "ControlHover", "ControlPressed" })
+                {
+                    var tint = Surface(state);
+                    byte Mix(byte channel, byte overlay) =>
+                        (byte)Math.Round(channel + (overlay - channel) * tint.A / 255d);
+                    var fill = palette.Action;
+                    CheckContrast(Surface("AccentForeground"), Color.FromRgb(
+                        Mix(fill.R, tint.R), Mix(fill.G, tint.G), Mix(fill.B, tint.B)));
+                }
                 CheckContrast(palette.Ink, palette.Soft);
                 CheckContrast(palette.Ink, Surface("ControlFace"));
                 CheckContrast(palette.Ink, Surface("CardSurface"));

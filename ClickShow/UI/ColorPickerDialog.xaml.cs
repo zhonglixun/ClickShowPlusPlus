@@ -113,12 +113,8 @@ namespace ClickShow.UI
             }
             var c = CurrentColor();
             Preview.Background = new SolidColorBrush(c);
-            var checker = 237.0;
-            var compositeR = (c.R * c.A + checker * (255 - c.A)) / 255.0;
-            var compositeG = (c.G * c.A + checker * (255 - c.A)) / 255.0;
-            var compositeB = (c.B * c.A + checker * (255 - c.A)) / 255.0;
-            var luma = (0.2126 * compositeR + 0.7152 * compositeG + 0.0722 * compositeB) / 255.0;
-            PreviewHex.Foreground = luma > 0.58 ? Brushes.Black : Brushes.White;
+            var backing = ((SolidColorBrush)ReadoutBacking.Background).Color;
+            PreviewHex.Foreground = AccentPalette.PreviewForeground(c, backing);
 
             var hueColor = FromHsv(_hue, 1, 1);
             HueLayer.Background = new SolidColorBrush(hueColor);

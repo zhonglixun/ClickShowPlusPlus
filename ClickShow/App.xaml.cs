@@ -370,6 +370,8 @@ namespace ClickShow
         {
             _isLightTheme = light;
             var theme = new ResourceDictionary { Source = new Uri($"Themes/{(light ? "Light" : "Dark")}.xaml", UriKind.Relative) };
+            foreach (var preset in AccentPalette.All)
+                theme["Swatch." + preset.Key] = Frozen(light ? preset.Light : preset.Dark);
             var dicts = Current.Resources.MergedDictionaries;
             if (dicts.Count >= 2)
             {
@@ -407,11 +409,11 @@ namespace ClickShow
 
             Current.Resources["Accent"] = Frozen(accent);
             Current.Resources["AccentControl"] = Frozen(palette.Control);
+            Current.Resources["AccentAction"] = Frozen(palette.Action);
             Current.Resources["AccentInk"] = Frozen(palette.Ink);
             Current.Resources["AccentWash"] = Frozen(palette.Wash);
             Current.Resources["AccentHover"] = Frozen(palette.Hover);
             Current.Resources["AccentSoft"] = Frozen(palette.Soft);
-            Current.Resources["AccentForeground"] = Frozen(palette.Foreground);
         }
 
         private static Color ParseAccentColor(string value, bool light)

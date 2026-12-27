@@ -102,10 +102,10 @@ namespace ClickShow.UI
                 {
                     GroupName = "OnboardingAccent",
                     Tag = preset.Key,
-                    Background = new SolidColorBrush(preset.Light),
                     Style = swatchStyle,
                     Margin = new Thickness(0, 0, 4, 6)
                 };
+                radio.SetResourceReference(Control.BackgroundProperty, "Swatch." + preset.Key);
                 radio.SetResourceReference(FrameworkElement.ToolTipProperty, preset.LabelKey);
                 AutomationProperties.SetName(radio, TryFindResource(preset.LabelKey) as string ?? preset.Key);
                 radio.Checked += AccentChoice_Checked;

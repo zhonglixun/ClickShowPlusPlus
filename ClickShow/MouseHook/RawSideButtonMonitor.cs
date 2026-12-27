@@ -101,7 +101,6 @@ namespace ClickShow.MouseHook
         private readonly string _ownProcessName = Process.GetCurrentProcess().ProcessName + ".exe";
         private string _trigger1 = "";
         private string _trigger2 = "";
-        private bool _swapNative;
         private bool _swapOrder;
         private int _captureButton;
         private int _down1;
@@ -160,7 +159,6 @@ namespace ClickShow.MouseHook
             string trigger1,
             string trigger2,
             IEnumerable<(int Side, string Process, string Trigger)> rules = null,
-            bool swapNative = false,
             bool swapOrder = false)
         {
             ReleaseAllActive();
@@ -168,7 +166,6 @@ namespace ClickShow.MouseHook
             trigger2 = (trigger2 ?? "").Trim();
             _trigger1 = SideButtonTrigger.TryParse(trigger1, out _) ? trigger1 : "";
             _trigger2 = SideButtonTrigger.TryParse(trigger2, out _) ? trigger2 : "";
-            _swapNative = swapNative;
             _swapOrder = swapOrder;
             _contextRules.Clear();
             if (rules != null)
@@ -191,9 +188,6 @@ namespace ClickShow.MouseHook
                 }
             }
         }
-
-        public MouseButtons MapNativeButton(MouseButtons physical) =>
-            MapNativeButton(physical, _swapNative || _swapOrder);
 
         internal static MouseButtons MapNativeButton(MouseButtons physical, bool swap) =>
             swap

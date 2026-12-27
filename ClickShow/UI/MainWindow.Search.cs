@@ -203,16 +203,16 @@ namespace ClickShow
                 {
                     Text = result.Title,
                     FontSize = 13,
-                    Foreground = (Brush)TryFindResource("TextPrimary"),
                     TextWrapping = TextWrapping.Wrap
                 };
+                titleBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
                 var sectionBlock = new TextBlock
                 {
                     Text = result.Section,
                     FontSize = 11.5,
-                    Margin = new Thickness(0, 2, 0, 0),
-                    Foreground = (Brush)TryFindResource("TextTertiary")
+                    Margin = new Thickness(0, 2, 0, 0)
                 };
+                sectionBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiary");
                 var content = new StackPanel();
                 content.Children.Add(titleBlock);
                 content.Children.Add(sectionBlock);
@@ -257,7 +257,6 @@ namespace ClickShow
 
         private void ApplySearchSelection()
         {
-            var hover = TryFindResource("ControlHover") as Brush ?? Brushes.Transparent;
             for (var i = 0; i < _searchResults.Count; i++)
             {
                 var result = _searchResults[i];
@@ -265,10 +264,14 @@ namespace ClickShow
                 {
                     continue;
                 }
-                result.Button.Background = i == _searchSelected ? hover : Brushes.Transparent;
                 if (i == _searchSelected)
                 {
+                    result.Button.SetResourceReference(Control.BackgroundProperty, "ControlHover");
                     result.Button.BringIntoView();
+                }
+                else
+                {
+                    result.Button.ClearValue(Control.BackgroundProperty);
                 }
             }
         }

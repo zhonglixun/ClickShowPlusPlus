@@ -37,12 +37,13 @@
     <SolidColorBrush x:Key="TextPrimary" Color="#192332" />
     <SolidColorBrush x:Key="TextSecondary" Color="#48586C" />
     <SolidColorBrush x:Key="TextTertiary" Color="#5B687C" />
-    <SolidColorBrush x:Key="Accent" Color="#0067C0" />
-    <SolidColorBrush x:Key="AccentInk" Color="#1559AF" />
-    <SolidColorBrush x:Key="AccentWash" Color="#160067C0" />
-    <SolidColorBrush x:Key="AccentControl" Color="#266DD4" />
-    <SolidColorBrush x:Key="AccentHover" Color="#005A9E" />
-    <SolidColorBrush x:Key="AccentSoft" Color="#1A0067C0" />
+    <SolidColorBrush x:Key="Accent" Color="#3B82F6" />
+    <SolidColorBrush x:Key="AccentInk" Color="#0A5EE9" />
+    <SolidColorBrush x:Key="AccentWash" Color="#183B82F6" />
+    <SolidColorBrush x:Key="AccentControl" Color="#3B82F6" />
+    <SolidColorBrush x:Key="AccentAction" Color="#1E6FF5" />
+    <SolidColorBrush x:Key="AccentHover" Color="#1E6FF5" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#DFE9F8" />
     <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SidebarBg" Color="#24F9FBFE" />
     <SolidColorBrush x:Key="SidebarBorder" Color="#19203858" />
@@ -72,7 +73,7 @@
     <SolidColorBrush x:Key="WindowButtonHover" Color="#0F000000" />
     <SolidColorBrush x:Key="WindowButtonPressed" Color="#1A000000" />
     <SolidColorBrush x:Key="Danger" Color="#C42B1C" />
-    <!-- 通知卡片的严重级别色。Info 使用用户强调色（AccentInk / AccentSoft）。 -->
+    <!-- 通知卡片的严重级别色。Info 使用用户强调色（AccentControl / AccentSoft）。 -->
     <SolidColorBrush x:Key="NoticeSuccess" Color="#0F7B0F" />
     <SolidColorBrush x:Key="NoticeSuccessSoft" Color="#190F7B0F" />
     <SolidColorBrush x:Key="NoticeWarning" Color="#B45309" />

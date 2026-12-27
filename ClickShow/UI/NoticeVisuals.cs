@@ -29,7 +29,7 @@ namespace ClickShow.UI
                 case NoticeSeverity.Error:
                     return "NoticeError";
                 default:
-                    return "AccentInk";
+                    return "AccentControl";
             }
         }
 

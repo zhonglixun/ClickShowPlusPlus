@@ -148,6 +148,9 @@ namespace ClickShow.Tests
             Assert.True(SettingsSearchCatalog.Matches("color", "Accent color"));
             Assert.True(SettingsSearchCatalog.Matches("颜色 滚轮", "滚轮反馈 提示颜色"));
             Assert.True(SettingsSearchCatalog.Matches("FRAME", "Frame rate"));
+            var focus = SettingsSearchCatalog.Entries.Single(e => e.Id == "focus");
+            Assert.Contains("focusFullScreenDim", focus.KeywordKeys);
+            Assert.True(SettingsSearchCatalog.Matches("置黑", string.Join(" ", focus.Aliases)));
             Assert.False(SettingsSearchCatalog.Matches("不存在", "滚轮反馈"));
             Assert.False(SettingsSearchCatalog.Matches("   ", "滚轮反馈"));
         }
@@ -160,7 +163,9 @@ namespace ClickShow.Tests
                 "restoreCardDefaults", "resetDone", "undoButton", "holdOptionsDisabledHint",
                 "rippleSizeFeelCompact", "rippleSizeFeelBalanced", "rippleSizeFeelBold",
                 "rippleDurationFeelQuick", "rippleDurationFeelNatural", "rippleDurationFeelCalm", "rippleDurationFeelSlow",
-                "recentColors",
+                "recentColors", "displayScope", "displayAll", "displayName", "displayHint",
+                "displayRequired", "displayMissing", "statusDisplay", "statusDisplaysMissing",
+                "focusFullScreenDim", "focusFullScreenHint",
                 "onboardingTitle", "onboardingStepIndicator", "onboardingStep1Title", "onboardingStep1Hint",
                 "onboardingClassicDesc", "onboardingGlowDesc", "onboardingStep2Title", "onboardingStep2Hint",
                 "onboardingStep3Title", "onboardingStep3Hint",

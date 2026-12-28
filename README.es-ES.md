@@ -1,5 +1,4 @@
-<h1 align="center">ClickShow++ — Efectos de clic y resaltado del cursor en Windows</h1>
-<p align="center"><strong>En una grabación o al compartir pantalla, las ondas muestran dónde haces clic, el anillo sigue el arrastre y las flechas indican hacia dónde te desplazas.</strong></p>
+<h1 align="center">ClickShow++ — Efectos de clic para Windows</h1>
 <p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++: un anillo azul sigue al puntero al arrastrar y se expande al soltar"></p>
 
 [简体中文](README.md) | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | **Español** | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
@@ -8,18 +7,26 @@
 
 ## Descarga e instalación
 
-Windows 10 (versión 1809 o posterior) o Windows 11, ambos de 64 bits (x64). **Para empezar, elige el instalador de la versión completa.** Incluye .NET. Para la versión portátil, descomprime el ZIP y ejecuta `ClickShow.exe`. Ambas usan `%APPDATA%\ClickShow\setting.json`.
+**¿No sabes qué descargar? Elige el instalador de la versión completa.** Ya incluye .NET. Si tienes instalado [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0), Lite ocupa menos y ofrece las mismas funciones.
 
-| Versión estable 3.2.0 | Instalador | Portátil |
-| --- | --- | --- |
-| Completa · .NET incluido | [64,0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0.exe) | [63,5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0.zip) |
-| Lite · requiere [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0-lite.exe) | [462 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0-lite.zip) |
+| 3.3.0 · Windows x64 | Instalador (.exe) | Portátil (.zip) |
+| --- | :---: | :---: |
+| Completa · .NET incluido | **[64,0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63,6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
+| Lite · sin .NET | [2,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+
+- **El instalador de Lite** comprueba si tienes el entorno de ejecución. Si no lo encuentra, pulsa **Sí** para abrir la página de descarga. Instálalo y vuelve a ejecutar el instalador de Lite.
+- **Versión portátil:** descomprime el ZIP y ejecuta `ClickShow.exe`. La versión instalada y la portátil comparten el archivo `%APPDATA%\ClickShow\setting.json`.
+
+Windows 10 (versión 1809 o posterior) o Windows 11, ambos de 64 bits (x64).
 
 ## Primeros pasos
 
-1. **Abre los ajustes.** Si eres nuevo, verás una guía de cuatro pasos: Clásico o Brillo, tema y color de acento de la interfaz, tamaño y ritmo de las ondas y efectos opcionales. Puedes omitirla y usar los ajustes recomendados. Para repetirla, ve a **General → Configuración → Volver a ejecutar la guía**.
+1. **Elige tus efectos.** La guía inicial tiene cuatro pasos: estilo (Clásico o Brillo), colores de la interfaz, tamaño y ritmo de las ondas y efectos opcionales. Para repetirla, ve a **General → Configuración → Volver a ejecutar la guía**.
 2. **Prueba los colores.** En **Apariencia**, pasa el puntero sobre una de las ocho paletas para ver las ondas de los cinco botones. Haz clic para aplicarla. Prueba a hacer clic, arrastrar y girar la rueda en la vista previa superior.
 3. **Cierra los ajustes.** Los efectos siguen activos. Haz clic con el botón derecho en el icono de ClickShow++ de la bandeja del sistema para volver a los ajustes o salir.
+
+> [!TIP]
+> Aunque puedes saltarte la guía y usar los ajustes recomendados, te aconsejo probarla. El tamaño de onda de **150** viene del ClickShow original. Elige un tamaño y una velocidad que te resulten cómodos y deja los detalles para después.
 
 ## Efectos del ratón
 
@@ -33,20 +40,40 @@ Windows 10 (versión 1809 o posterior) o Windows 11, ambos de 64 bits (x64). **P
 <td width="50%" valign="top"><img src="docs/demo/hover.gif" alt="Un marcador de color acompaña al puntero" width="100%"><br><strong>Puntero destacado</strong><br>Elige un círculo relleno o solo el contorno. Ajusta el tamaño, el color y el brillo para que destaque sobre el fondo.</td>
 </tr>
 <tr>
-<td colspan="2" valign="top"><img src="docs/demo/trail.gif" alt="Un puntero que se mueve rápido se funde en una estela de luz y vuelve a ser el cursor original al detenerse" width="100%"><br><strong>Estela de alta velocidad</strong><br>Los movimientos rápidos dejan una estela de luz. Con «Transformar el puntero», el cursor se funde con ella y recupera su forma al detenerse.</td>
+<td width="50%" valign="top"><img src="docs/demo/focus.gif" alt="Un halo plateado se cierra alrededor del puntero, lo sigue brevemente y se expande" width="100%"><br><strong>Foco del puntero (desactivado por defecto)</strong><br>Actívalo en «Escenas» y pulsa dos veces la tecla Ctrl izquierda. Un halo plateado sigue al puntero y se expande al hacer clic o tras 6 segundos sin mover el ratón.</td>
+<td width="50%" valign="top"><img src="docs/demo/double-click.gif" alt="Fusión · Floración · Lente" width="100%"><br><strong>Eco de doble clic (desactivado por defecto)</strong><br>Elige el efecto del segundo clic en «Apariencia → Onda de clic». De izquierda a derecha: Fusión, Floración y Lente.</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/demo/trail.gif" alt="Un puntero que se mueve rápido se funde en una estela de luz y vuelve a ser el cursor original al detenerse" width="100%"><br><strong>Estela de alta velocidad (desactivada por defecto)</strong><br>Los movimientos rápidos dejan una estela de luz. Con «Transformar el puntero», el cursor se funde con ella y recupera su forma al detenerse.</td>
 </tr>
 </table>
 
-> Los seis GIF se generaron con el motor de renderizado nativo de ClickShow++ 3.2.0, trayectorias programadas mediante scripts y fondos ilustrativos. Para reproducir el ritmo de las ondas de los cinco botones: tamaño **150**, duración **550 ms** y **Desacelerar (natural)**. **La estela está desactivada por defecto.**
+> Para conseguir el ritmo de los clics de la demostración, elige **Brillo**, tamaño **150**, duración **550 ms** y **Desacelerar (natural)**.
+>
+> ClickShow++ generó los GIF a partir de acciones programadas del ratón. Los movimientos y los fondos son ilustrativos.
+
+En pantallas grandes, prueba «Oscurecer toda la pantalla» (desactivado por defecto). Solo se oscurece la pantalla en la que está el puntero, excepto el interior del halo.
+
+Para activar el foco del puntero también puedes pulsar dos veces la tecla Ctrl derecha, agitar el ratón o definir un atajo. Las cuatro opciones se inspiran en [Find My Mouse de Microsoft PowerToys](https://learn.microsoft.com/es-es/windows/powertoys/mouse-utilities#find-my-mouse).
+
+> [!WARNING]
+> Si PowerToys usa el mismo gesto, pueden aparecer los dos halos a la vez. Elige gestos distintos o activa la localización del puntero en una sola aplicación.
 
 ## Ajustes útiles
 
-En los ajustes, pulsa <kbd>Ctrl+F</kbd> y busca «desplazamiento». Elige un resultado con ↑ o ↓ y pulsa <kbd>Enter</kbd> para ir al control, que se resaltará unos instantes.
+Busca en los ajustes con <kbd>Ctrl+F</kbd> o <kbd>/</kbd>. Selecciona un resultado para ir al ajuste, que se resaltará brevemente.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-es-ES.png"><img src="docs/demo/settings-light-es-ES.png" width="100%" alt="Ajustes de apariencia de los efectos del ratón en ClickShow++"></picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark-es-ES.png">
+  <img src="docs/demo/settings-light-es-ES.png" width="100%" alt="Ajustes de apariencia de los efectos del ratón en ClickShow++">
+</picture>
 
 > La captura muestra el fondo de color uniforme de la ventana inactiva. En equipos compatibles con Windows 11 y con los efectos de transparencia activados, Mica refleja los colores del fondo de escritorio en la ventana activa.
 
+- **Muestra lo que haces.** El atajo predeterminado <kbd>Ctrl+Alt+2</kbd> activa el **Modo presentación**. Junto al puntero verás el botón pulsado, los dobles clics, los arrastres y la dirección de la rueda. Púlsalo de nuevo para recuperar tu apariencia habitual.
+- **Pausa los efectos.** Por defecto, <kbd>Ctrl+Alt+1</kbd> activa y desactiva todos los efectos. Para que se reanuden solos, elige 10 o 30 minutos en **Escenas → Silencio temporal**.
+- **Solo en la pantalla de la presentación.** Si usas varias pantallas, selecciónalas en **Escenas → Pantallas con efectos**. También puedes guardar una apariencia distinta para cada aplicación.
+- **Menos distracciones.** El **Punto adaptable** aparece al mover el ratón, se desvanece al parar y deja paso a la onda al hacer clic.
 - **Perfiles claro y oscuro.** En **Perfiles → Seguir el sistema**, elige **Perfil claro** o **Perfil oscuro** para editar los colores de los botones sin cambiar el tema de Windows. Clásico o Brillo se aplica a ambos perfiles, al igual que los ajustes de las ondas y los interruptores de efectos que cambies en la guía.
 - **Muestras de color.** Reflejan el estilo elegido. El selector conserva los colores confirmados en «Usados recientemente» hasta que sales de la aplicación. En los menús de la rueda y la estela puedes ver los colores y elegir el del botón izquierdo.
 - **Restablecer solo una parte.** Pulsa la marca del valor predeterminado de un deslizador o restablece una tarjeta entera. Tras importar ajustes o restablecerlos todos, tienes 10 segundos para pulsar **Deshacer**.

@@ -35,6 +35,9 @@ namespace ClickShow.Settings
 
     public enum HoverDotShape { Solid, Hollow }
     public enum HoverDotEffect { Follow, Classic, Glow }
+    public enum FocusActivation { Shortcut, LeftCtrl, RightCtrl, Shake }
+    // Keep numeric IDs from the trial build; its retired style was 0.
+    public enum DoubleClickStyle { Chase = 1, Bloom, Lens }
 
     // Unknown styles from a newer export fall back locally, without losing either profile.
     internal sealed class AppearanceChoiceConverter<T> : JsonConverter<T> where T : struct, Enum
@@ -69,11 +72,15 @@ namespace ClickShow.Settings
     public class AppearanceSetting : INotifyPropertyChanged
     {
         private bool _enableClickCircle = true;
+        private bool _doubleClickEcho;
+        private DoubleClickStyle _doubleClickStyle = DoubleClickStyle.Chase;
         private bool _enableHoverDot = false;
+        private bool _adaptiveHover;
         private HoverDotShape _hoverDotShape;
         private HoverDotEffect _hoverDotEffect;
         private bool _enableTrail = false;
         private bool _enableTrailMorph = true;
+        private bool _enableTrailShaping;
         private string _trailColorMode = "Auto";
         private string _trailColor = "#FF3B82F6";
         private int _trailSpeed = 1000;
@@ -114,10 +121,45 @@ namespace ClickShow.Settings
             set { _enableClickCircle = value; OnPropertyChanged(); }
         }
 
+        public bool DoubleClickEcho
+        {
+            get => _doubleClickEcho;
+            set
+            {
+                if (_doubleClickEcho == value) return;
+                _doubleClickEcho = value;
+                OnPropertyChanged();
+            }
+        }
+
+        [JsonConverter(typeof(AppearanceChoiceConverter<DoubleClickStyle>))]
+        public DoubleClickStyle DoubleClickStyle
+        {
+            get => _doubleClickStyle;
+            set
+            {
+                var next = Enum.IsDefined(value) ? value : DoubleClickStyle.Chase;
+                if (_doubleClickStyle == next) return;
+                _doubleClickStyle = next;
+                OnPropertyChanged();
+            }
+        }
+
         public bool EnableHoverDot
         {
             get => _enableHoverDot;
             set { _enableHoverDot = value; OnPropertyChanged(); }
+        }
+
+        public bool AdaptiveHover
+        {
+            get => _adaptiveHover;
+            set
+            {
+                if (_adaptiveHover == value) return;
+                _adaptiveHover = value;
+                OnPropertyChanged();
+            }
         }
 
         [JsonConverter(typeof(AppearanceChoiceConverter<HoverDotShape>))]
@@ -166,6 +208,17 @@ namespace ClickShow.Settings
             {
                 if (_enableTrailMorph == value) return;
                 _enableTrailMorph = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool EnableTrailShaping
+        {
+            get => _enableTrailShaping;
+            set
+            {
+                if (_enableTrailShaping == value) return;
+                _enableTrailShaping = value;
                 OnPropertyChanged();
             }
         }
@@ -391,11 +444,15 @@ namespace ClickShow.Settings
             var copy = new AppearanceSetting
             {
                 EnableClickCircle = EnableClickCircle,
+                DoubleClickEcho = DoubleClickEcho,
+                DoubleClickStyle = DoubleClickStyle,
                 EnableHoverDot = EnableHoverDot,
+                AdaptiveHover = AdaptiveHover,
                 HoverDotShape = HoverDotShape,
                 HoverDotEffect = HoverDotEffect,
                 EnableTrail = EnableTrail,
                 EnableTrailMorph = EnableTrailMorph,
+                EnableTrailShaping = EnableTrailShaping,
                 TrailColorMode = TrailColorMode,
                 TrailColor = TrailColor,
                 TrailSpeed = TrailSpeed,
@@ -460,6 +517,25 @@ namespace ClickShow.Settings
         private bool _borderlessFullscreenHide = true;
         private bool _enableGlow = true;
         private bool _enableNotifications = true;
+        private bool _highContrastFeedback;
+        private string[] _targetDisplays = Array.Empty<string>();
+        internal const string DefaultToggleShortcut = "Ctrl+Alt+1";
+        internal const string DefaultPresentationShortcut = "Ctrl+Alt+2";
+        internal const string DefaultFocusShortcut = "Ctrl+Alt+3";
+        private string _toggleShortcut = DefaultToggleShortcut;
+        private string _presentationShortcut = DefaultPresentationShortcut;
+        private string _focusShortcut = DefaultFocusShortcut;
+        private bool _enableFocusBeacon;
+        private bool _focusFullScreenDim;
+        private FocusActivation _focusActivation = FocusActivation.LeftCtrl;
+        internal static IReadOnlyList<string> FocusColorModes { get; } = Array.AsReadOnly(new[]
+        {
+            "Silver", "Accent", "Left", "Middle", "Right", "XButton1", "XButton2", "Custom"
+        });
+        private string _focusColorMode = "Silver";
+        private string _focusColor = "";
+        private Dictionary<string, VisualProfile> _appProfiles = new(StringComparer.OrdinalIgnoreCase);
+        private VisualProfile _presentationProfile;
 
         /// <summary>是否显示桌面通知卡片（更新、未绑定侧键、后台错误等）。</summary>
         public bool EnableNotifications
@@ -483,6 +559,155 @@ namespace ClickShow.Settings
                 OnPropertyChanged();
             }
         }
+
+        public bool HighContrastFeedback
+        {
+            get => _highContrastFeedback;
+            set
+            {
+                if (_highContrastFeedback == value) return;
+                _highContrastFeedback = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>空数组表示所有显示器；指定的设备断开后仍保留选择。</summary>
+        public string[] TargetDisplays
+        {
+            get => _targetDisplays;
+            set
+            {
+                if (_targetDisplays == value) return;
+                _targetDisplays = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleShortcut
+        {
+            get => _toggleShortcut;
+            set
+            {
+                if (_toggleShortcut == value) return;
+                _toggleShortcut = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string PresentationShortcut
+        {
+            get => _presentationShortcut;
+            set
+            {
+                if (_presentationShortcut == value) return;
+                _presentationShortcut = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool EnableFocusBeacon
+        {
+            get => _enableFocusBeacon;
+            set
+            {
+                if (_enableFocusBeacon == value) return;
+                _enableFocusBeacon = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool FocusFullScreenDim
+        {
+            get => _focusFullScreenDim;
+            set
+            {
+                if (_focusFullScreenDim == value) return;
+                _focusFullScreenDim = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public FocusActivation FocusActivation
+        {
+            get => _focusActivation;
+            set
+            {
+                if (_focusActivation == value) return;
+                _focusActivation = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 切换到手势只释放注册，保留原组合键（包括用户主动清空的状态）。
+        public string FocusShortcut
+        {
+            get => _focusShortcut;
+            set
+            {
+                if (_focusShortcut == value) return;
+                _focusShortcut = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string FocusColorMode
+        {
+            get => _focusColorMode;
+            set
+            {
+                value = FocusColorModes.FirstOrDefault(mode =>
+                    string.Equals(mode, value, StringComparison.OrdinalIgnoreCase)) ?? value;
+                if (_focusColorMode == value) return;
+                _focusColorMode = value;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>切换聚焦颜色来源时保留上次自定义的颜色和透明度。</summary>
+        public string FocusColor
+        {
+            get => _focusColor;
+            set
+            {
+                if (_focusColor == value) return;
+                _focusColor = value;
+                OnPropertyChanged();
+            }
+        }
+
+        // 按键已在输入侧映射为逻辑键；即使该键的波纹关闭，也可以引用它的颜色。
+        internal string ResolveFocusColor(AppearanceSetting appearance, string mode) => mode switch
+        {
+            "Silver" => "#FFE6EAEE",
+            "Accent" => null,
+            "Custom" => FocusColor,
+            _ => Enum.TryParse<MouseButtons>(mode, out var key)
+                && appearance.MouseButtonSettings.TryGetValue(key, out var button) ? button.Color : null
+        };
+
+        public Dictionary<string, VisualProfile> AppProfiles
+        {
+            get => _appProfiles;
+            set
+            {
+                // JSON 反序列化创建的字典默认区分大小写，Windows 进程名不区分。
+                _appProfiles = value == null || value.Comparer == StringComparer.OrdinalIgnoreCase
+                    ? value : new Dictionary<string, VisualProfile>(value, StringComparer.OrdinalIgnoreCase);
+                OnPropertyChanged();
+            }
+        }
+
+        public VisualProfile PresentationProfile
+        {
+            get => _presentationProfile;
+            set
+            {
+                if (_presentationProfile == value) return;
+                _presentationProfile = value;
+                OnPropertyChanged();
+            }
+        }
+
         private int _frameRate;
         private string _accentColor = AccentPalette.DefaultKey;
         private string _customAccentColor = "#FF3B82F6";
@@ -723,6 +948,19 @@ namespace ClickShow.Settings
             {
                 EnableNotifications = EnableNotifications,
                 EnableGlow = EnableGlow,
+                HighContrastFeedback = HighContrastFeedback,
+                TargetDisplays = TargetDisplays.ToArray(),
+                ToggleShortcut = ToggleShortcut,
+                PresentationShortcut = PresentationShortcut,
+                EnableFocusBeacon = EnableFocusBeacon,
+                FocusFullScreenDim = FocusFullScreenDim,
+                FocusActivation = FocusActivation,
+                FocusShortcut = FocusShortcut,
+                FocusColorMode = FocusColorMode,
+                FocusColor = FocusColor,
+                AppProfiles = AppProfiles.ToDictionary(pair => pair.Key, pair => pair.Value.Clone(),
+                    StringComparer.OrdinalIgnoreCase),
+                PresentationProfile = PresentationProfile?.Clone(),
                 ProfileMode = ProfileMode,
                 UiThemeMode = UiThemeMode,
                 Language = Language,

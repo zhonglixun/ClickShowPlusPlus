@@ -48,8 +48,9 @@ namespace ClickShow.UI
             // Vary the input clock, not the number of frames in a small, slow-motion card.
             double duration = Math.Clamp(distance / (dpi * Math.Max(1200, options.Speed * 1.12)), .04, .44);
             int frame = (int)(local * PreviewHz);
-            if (bounds != _bounds || frame < _next - 1) Reset();
+            if (bounds != _bounds || frame < _next - 1 || _motion.Shaping != options.Shaping) Reset();
             _bounds = bounds;
+            Surface.GlintMode = options.Shaping ? 2 : 0;
 
             // Advance at input rate even if WPF drops frames or shows a still.
             while (_next <= frame)
@@ -62,6 +63,8 @@ namespace ClickShow.UI
                 Tip = new Point((int)Math.Round(bounds.Width * .12 + distance * p),
                     (int)Math.Round(bounds.Height * (.50 + .18 * Math.Cos(3 * Math.PI * p))));
                 _motion.Push(Tip, now, dpi, options.Speed, fade);
+                // Catch-up samples only drive the pose. Shape the one frame we actually draw.
+                _motion.Shaping = options.Shaping && _next > frame;
                 int count = _motion.Sample(_path, now, dpi, options.Length, fade, out _opacity);
                 double age = Math.Max(0, now - _motion.LastFast);
                 float energy = count > 1 ? (float)_motion.Energy * _opacity : 0;
@@ -78,15 +81,16 @@ namespace ClickShow.UI
                 }
             }
             if (!HasRibbon) return;
+            var path = _path.AsSpan(0, _motion.HeadingPath.Length);
             if (Morphed)
             {
-                Surface.DrawComet(_motion.HeadingPath, ink, cursor, _pose, bounds, _opacity, _energy, _acceleration);
+                Surface.DrawComet(path, ink, cursor, _pose, bounds, _opacity, _energy, _acceleration);
                 if (TrailOverlay.HasVisibleHead(Surface.Pixels, Surface.Bounds, Tip, ink.Width)) return;
                 _pose = default;
                 _comet.Clear();
                 Surface.ResetRotation();
             }
-            Surface.Draw(_motion.HeadingPath, ink, cursor.AnchorX, cursor.AnchorY, bounds,
+            Surface.Draw(path, ink, cursor.AnchorX, cursor.AnchorY, bounds,
                 _opacity, energy: _energy, acceleration: _acceleration);
         }
 

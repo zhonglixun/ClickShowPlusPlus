@@ -64,7 +64,7 @@ namespace ClickShow
             _showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings" + instanceSuffix);
             _runtime = new ClickShowRuntime();
             _notifications = new UI.NotificationCenter(
-                () => _runtime?.Setting?.EnableNotifications != false);
+                () => _runtime?.Setting?.EnableNotifications != false && _runtime?.Presenting != true);
             _runtime.NoticeRequested += Runtime_NoticeRequested;
             var setting = _runtime.LoadSetting(out var notice);
             _accentCode = setting.AccentColor;

@@ -12,6 +12,8 @@ namespace ClickShow.Entities
         public EffectStyle Style { get; init; }
         public int Color { get; init; }
         public float Handoff { get; init; }
+        public DoubleClickMotion Motion { get; init; }
+        public bool HoldOnly { get; init; }
         public Rectangle? Clip { get; init; }
         public NativeClickIndicator Ring { get; set; }
         // Snapshot the gesture origin once, on press. A drag that starts outside

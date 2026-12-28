@@ -339,6 +339,7 @@ namespace ClickShow.UI
             Step4TrailPreview.TrailSpeed = active.TrailSpeed;
             Step4TrailPreview.TrailFadeMs = active.TrailFadeMs;
             Step4TrailPreview.TrailMorph = active.EnableTrailMorph;
+            Step4TrailPreview.TrailShaping = active.EnableTrailShaping;
             Step4TrailPreview.Glow = _draft.EnableGlow;
         }
 

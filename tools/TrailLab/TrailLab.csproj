@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+    <Renderer>..\..\ClickShow\UI</Renderer>
+  </PropertyGroup>
+
+  <!-- 不引用产品项目：它的 PreBuild 会覆盖 app.manifest。只链接纯计算和光栅化代码。 -->
+  <ItemGroup>
+    <Compile Include="$(Renderer)\TrailMotion.cs;$(Renderer)\TrailCurve.cs;$(Renderer)\TrailFairing.cs;
+                      $(Renderer)\TrailSurface.cs;$(Renderer)\GlowMaterial.cs;
+                      $(Renderer)\CometMotion.cs;$(Renderer)\CursorField.cs"
+             Link="Renderer\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

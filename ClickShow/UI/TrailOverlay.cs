@@ -64,6 +64,8 @@ namespace ClickShow
             var options = DemoOptions(glow);
             var ink = TrailInk.Resolve(options, arrow, 1);
             var origin = new Point(-30000, -30000);
+            _motion.Shaping = options.Shaping;
+            _surface.GlintMode = options.Shaping ? 2 : 0;
             _motion.Push(new Point(origin.X - 30, origin.Y), now - .015, 1, options.Speed, .18);
             _motion.Push(origin, now, 1, options.Speed, .18);
             var count = _motion.Sample(_path, now, 1, options.Length, .18, out _);
@@ -168,6 +170,8 @@ namespace ClickShow
 
             var clip = preview.HasValue ? Rectangle.Intersect(_area, preview.Value) : _area;
             double fade = options.FadeMs / 1000.0;
+            _motion.Shaping = options.Shaping;
+            _surface.GlintMode = options.Shaping ? 2 : 0;
             foreach (var sample in samples)
             {
                 if (clip.Contains(sample.Point))

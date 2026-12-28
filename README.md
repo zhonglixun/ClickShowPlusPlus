@@ -1,6 +1,5 @@
-<h1 align="center">ClickShow++ — Windows 鼠标点击特效与光标高亮</h1>
-<p align="center"><strong>录屏、演示或共享屏幕时，用波纹标出点击，用光环跟踪拖动，用箭头指明滚动方向。</strong></p>
-<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="ClickShow++：按住拖动时蓝色光环跟随指针，松开后扩散"></p>
+<h1 align="center">ClickShow++ — Windows 鼠标点击特效</h1>
+<p align="center"><img src="docs/demo/motion.gif" width="100%" alt="按住拖动时，蓝色光环跟随指针，松开后扩散"></p>
 
 **简体中文** | [English](README.en-US.md) | [日本語](README.ja-JP.md) | [한국어](README.ko-KR.md) | [Español](README.es-ES.md) | [Français](README.fr-FR.md) | [Deutsch](README.de-DE.md) | [Português (Brasil)](README.pt-BR.md) | [Русский](README.ru-RU.md) | [Italiano](README.it-IT.md)
 
@@ -8,45 +7,73 @@
 
 ## 下载与安装
 
-支持 Windows 10 1809 及以上版本和 Windows 11（x64）。**初次使用，选完整版安装包**，无需另装 .NET。便携版解压后运行 `ClickShow.exe`。两种方式共用 `%APPDATA%\ClickShow\setting.json`。
+**不知道下哪个？选完整版安装包，装好就能用。** 如果电脑上已经装了 [.NET 8 桌面运行时（x64）](https://dotnet.microsoft.com/download/dotnet/8.0)，选 Lite 可以省点空间。两版功能一样。
 
-| 公开版 3.2.0 | 安装版 | 便携版 |
-| --- | --- | --- |
-| 完整版 · 自带 .NET | [64.0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0.exe) | [63.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0.zip) |
-| 精简版 · 需 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/download/dotnet/8.0) | [2.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0-lite.exe) | [462 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0-lite.zip) |
+| 3.3.0 · Windows x64 | 安装包（.exe） | 便携包（.zip） |
+| --- | :---: | :---: |
+| 完整版 · 自带 .NET | **[64.0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
+| Lite 精简版 · 不含 .NET | [2.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+
+- **Lite 安装包**会先检查运行时。没检测到时，点「是」打开下载页，装好运行时后再运行一次安装包。
+- **便携包**解压后运行 `ClickShow.exe`。安装版和便携版共用 `%APPDATA%\ClickShow\setting.json`。
+
+支持 Windows 10（1809 及以上）和 Windows 11，均为 x64。
 
 ## 第一次使用
 
-1. **第一次打开设置。** 新用户可通过四步引导选择「经典」或「凝光」、界面主题与强调色、波纹大小与节奏、附加效果。也可跳过，先用推荐设置。升级后想体验引导？打开「通用 → 配置文件 → 重新运行新手引导」。
-2. **先试再选。** 在「外观」里，把鼠标移到八套预设中的任意一套上，就能预览五键波纹，点击才应用。还可以在上方预览区试试点击、拖动和滚轮。
-3. **关掉窗口，保留特效。** 右键单击系统托盘里的 ClickShow++ 图标，可重新打开设置或退出程序。
+1. **跟着引导选效果。** 第一次打开设置时，分四步选好「经典」或「凝光」、界面配色、波纹大小与节奏，以及想开的附加效果。老用户想重新配一遍？打开「通用 → 配置文件 → 重新运行新手引导」。
+2. **先试再选。** 「外观」里有八套主题预设。鼠标移上去就能预览五个按键的波纹，点击才会应用。上方的预览区还可以试试点击、拖动和滚轮。
+3. **关掉窗口，特效还在。** 想重新打开设置或退出程序，右键点击系统托盘里的 ClickShow++ 图标。
+
+> [!TIP]
+> 虽然可以点「跳过并使用推荐设置」，我还是建议把引导走一遍。比如波纹大小，默认值 **150** 是从原版 ClickShow 沿用下来的，不一定适合你。先挑个看着舒服的大小和速度，其他细节以后再调。
 
 ## 鼠标动效一览
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/demo/clicks.gif" alt="左键、中键、右键和两颗侧键先后泛起不同颜色的波纹" width="100%"><br><strong>五键波纹</strong><br>左键、中键、右键和两颗侧键（X1、X2）各有自己的颜色，观众一眼就能分清。</td>
-<td width="50%" valign="top"><img src="docs/demo/hold.gif" alt="长按拖动时光环跟随指针，松手后扩散消失" width="100%"><br><strong>长按与拖动</strong><br>按住标题栏快速拖动窗口，光环跟得更紧，松手时从落点散开。可关闭「移动惯性」，也可在选择文字时隐藏光环。</td>
+<td width="50%" valign="top"><img src="docs/demo/clicks.gif" alt="五个鼠标按键依次泛起不同颜色的波纹" width="100%"><br><strong>五键波纹</strong><br>左键、中键、右键和两颗侧键（X1、X2）都可以单独配色。</td>
+<td width="50%" valign="top"><img src="docs/demo/hold.gif" alt="长按拖动时光环跟随指针，松手后扩散消失" width="100%"><br><strong>长按与拖动</strong><br>按住时光环轻轻呼吸，拖动时跟着指针走，松手后散开。可以关闭「移动惯性」，也可以在选择文字时隐藏光环。</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/demo/scroll.gif" alt="上下滚动时分别在光标上方和下方出现方向提示" width="100%"><br><strong>滚轮方向</strong><br>「轻推」或「双弧」出现在指针上方或下方。上下方向的起点可分别调整，移动距离相同。</td>
-<td width="50%" valign="top"><img src="docs/demo/hover.gif" alt="彩色浮标跟随光标移动" width="100%"><br><strong>鼠标浮标</strong><br>用实心圆或空心环突出指针。大小、颜色和光效都能调，浅色页面上也容易找到。</td>
+<td width="50%" valign="top"><img src="docs/demo/scroll.gif" alt="轻推和双弧分别演示向上和向下滚动" width="100%"><br><strong>滚轮方向</strong><br>向上滚，提示出现在指针上方；向下滚则在下方。有「轻推」和「双弧」两种样式。</td>
+<td width="50%" valign="top"><img src="docs/demo/hover.gif" alt="彩色浮标跟随指针移动" width="100%"><br><strong>鼠标浮标</strong><br>给指针加一个实心圆或空心环，大小、颜色和光效都能调。</td>
 </tr>
 <tr>
-<td colspan="2" valign="top"><img src="docs/demo/trail.gif" alt="高速移动时鼠标指针被拉成一条流光，停下后恢复为原来的箭头光标" width="100%"><br><strong>高速拖尾</strong><br>快速移动时留下一道光迹。开启光标变形后，指针会融入拖尾，停下时恢复原来的样子。</td>
+<td width="50%" valign="top"><img src="docs/demo/focus.gif" alt="银白光环向指针聚拢，随指针移动，最后向外散开" width="100%"><br><strong>凝光聚焦（默认关闭）</strong><br>在「场景」里开启后，轻按两次左 Ctrl。银白光环会聚拢到指针周围，跟着指针走。停稳 6 秒或点击鼠标，光环就会散开。</td>
+<td width="50%" valign="top"><img src="docs/demo/double-click.gif" alt="从左到右依次双击，展示追光合环、回吸绽放和柔弹透镜" width="100%"><br><strong>双击回响（默认关闭）</strong><br>在「外观 → 点击波纹」里给第二次点击选个动效。图中从左到右依次是「追光合环」「回吸绽放」「柔弹透镜」。</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/demo/trail.gif" alt="指针在快速移动时融入拖尾，停下后恢复原样" width="100%"><br><strong>高速拖尾（默认关闭）</strong><br>快速移动时留下一道流光。开启「光标变形」后，指针会融入拖尾，停下时恢复原来的样子。</td>
 </tr>
 </table>
 
-> 六张动图均由 ClickShow++ 3.2.0 原生渲染器按脚本轨迹生成，背景仅作示意。想试试五键波纹的节奏？把大小设为 **150**，时长设为 **550 毫秒**，扩散选「减速（自然）」。**高速拖尾默认关闭。**
+> 想试试动图里的点击节奏？选「凝光」，把波纹大小设为 **150**，动画时长设为 **550 毫秒**，扩散选「减速（自然）」。
+>
+> 动图由 ClickShow++ 原生渲染器按脚本生成，鼠标轨迹和背景仅作演示。
+
+在大屏幕上找不到指针时，可以打开「全屏压暗」（默认关闭）。只有指针所在的屏幕会变暗，光环内保持清晰。
+
+「凝光聚焦」也可以改用双按右 Ctrl、晃动鼠标或自定义快捷键。四种激活方式参考了 [Microsoft PowerToys 的「查找我的鼠标」](https://learn.microsoft.com/zh-cn/windows/powertoys/mouse-utilities#find-my-mouse)。
+
+> [!WARNING]
+> 如果 PowerToys 也用同一个手势定位鼠标，两个光环可能会一起出现。给它们选不同的手势，或只开启其中一个的鼠标定位功能即可。
 
 ## 常用设置
 
-在设置窗口按 <kbd>Ctrl+F</kbd>，试着搜「滚轮」。用 ↑ ↓ 选择结果，按 <kbd>Enter</kbd> 跳到对应选项，页面会短暂高亮它。
+在设置窗口按 <kbd>Ctrl+F</kbd> 或 <kbd>/</kbd> 搜索，选中结果后会跳到对应设置并短暂高亮。
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark.png"><img src="docs/demo/settings-light.png" width="100%" alt="ClickShow++ 外观设置，含动效风格切换与明暗预览区"></picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/demo/settings-dark.png">
+  <img src="docs/demo/settings-light.png" width="100%" alt="ClickShow++ 外观设置，含动效风格切换与明暗预览区">
+</picture>
 
 > 图中是窗口未激活时的纯色背景。在支持 Mica 的 Windows 11 设备上开启透明效果，激活窗口后，背景会映出桌面壁纸的色彩。
 
+- **录屏演示。** 默认按 <kbd>Ctrl+Alt+2</kbd> 开启「演示模式」，指针旁会标出按键、双击、拖动和滚动方向。再按一次，恢复日常外观。
+- **暂停特效。** 默认按 <kbd>Ctrl+Alt+1</kbd> 切换特效总开关。只想暂停一会儿，也可以在「场景 → 临时静默」里选 10 或 30 分钟，到时自动恢复。
+- **按屏幕或程序设置。** 多屏时，可以在「场景 → 特效显示范围」里只勾选演示屏。不同程序也可以用不同的外观。
+- **不想让浮标一直挡着内容？** 开启「自适应浮标」，移动时显示，停下后淡出，点击时给波纹让位。
 - **分开配色。** 在「配置方案 → 跟随系统」下，切换「浅色配置」和「深色配置」分别编辑按键颜色，不用切换 Windows 主题。「经典 / 凝光」全局共用；引导中改过的波纹参数和附加效果开关会同步到两套配置。
 - **预览颜色。** 色块会预览所选风格，取色器的「最近使用」保留本次运行中确认过的颜色。滚轮和拖尾的颜色菜单带有色样，选「跟随左键」即可同步配色。
 - **只恢复改过的地方。** 点滑块的默认值标记可恢复单项。想重置一组设置，点「恢复本卡片默认」。导入配置或全部重置后，10 秒内可点「撤销」。

@@ -7,7 +7,7 @@ using ClickShow.Utility;
 namespace ClickShow
 {
     internal readonly record struct TrailOptions(bool Enabled, int Speed, int Length, int FadeMs,
-        bool Automatic, int Argb, bool Morph = false, bool Glow = false);
+        bool Automatic, int Argb, bool Morph = false, bool Glow = false, bool Shaping = false);
 
     internal readonly record struct TrailInk(int Core, int Edge, float Width, bool Automatic = false, bool Glow = false)
     {
@@ -66,9 +66,9 @@ namespace ClickShow
 
         // Difference of unit tangents points *away* from the centre of curvature.
         // Share each offset between neighbours, keeping the hotspot fixed.
-        internal static Vector2 Offset(ReadOnlySpan<TrailVertex> path, int index, float width)
+        internal static Vector2 Offset(ReadOnlySpan<TrailVertex> path, int index, float width, int mode = 0)
         {
-            if (index <= 0 || index + 1 >= path.Length) return default;
+            if (mode == 1 || index <= 0 || index + 1 >= path.Length) return default;
             var p = path[index];
             var a = path[Math.Max(0, index - 2)];
             var b = path[Math.Min(path.Length - 1, index + 2)];
@@ -76,8 +76,17 @@ namespace ClickShow
             var outgoing = new Vector2(b.X - p.X, b.Y - p.Y);
             var normal = incoming / Math.Max(.001f, incoming.Length())
                        - outgoing / Math.Max(.001f, outgoing.Length());
-            return normal * (.15f * width * MathF.Sqrt(Math.Max(0, 1 - p.Fraction))
-                / Math.Max(.65f, normal.Length()));
+            float turn = normal.Length();
+            var offset = normal * (.15f * width * MathF.Sqrt(Math.Max(0, 1 - p.Fraction))
+                / Math.Max(.65f, turn));
+            if (mode == 2 && (turn is > 0 and < .28f or > 1.5f))
+            {
+                // Reuse the original tangents. Only attenuate ambiguous turns in the tail.
+                float fade = turn < .28f ? 1 - GlowMaterial.Smooth(.10f, .28f, turn)
+                    : GlowMaterial.Smooth(1.5f, 1.95f, turn);
+                offset *= 1 - fade * TrailFairing.TailWeight(path, index, 2.5f * width);
+            }
+            return offset;
         }
 
         internal static float Coverage(float distance, float radius, float dx, float dy,
@@ -108,6 +117,8 @@ namespace ClickShow
         private TrailInk? _ink;
         private byte[] _coverage = Array.Empty<byte>();
         private CursorField _cursorField;
+        // Independent of shaping for replay: 0 original, 1 centred, 2 stabilised.
+        public int GlintMode { get; set; }
         public byte[] Pixels { get; private set; } = Array.Empty<byte>();
         public Rectangle Bounds { get; private set; }
         internal void ResetRotation() => _cursorField?.ResetRotation();
@@ -132,7 +143,7 @@ namespace ClickShow
             if (visible.Width <= 0 || visible.Height <= 0) return false;
             if (!overRibbon) Prepare(visible);
             else if (!Bounds.Contains(visible)) return false;
-            var pixels = MemoryMarshal.Cast<byte, uint>(Pixels);
+            var pixels = MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan());
             for (int y = visible.Top; y < visible.Bottom; ++y)
             {
                 var src = image.Pixels.AsSpan((y - bounds.Top) * image.Width + visible.Left - bounds.Left,
@@ -244,7 +255,7 @@ namespace ClickShow
             int pad = _cursorField.HeadPadding(ink.Glow ? pose.Morph : 0);
             Draw(path, tail, cursor.AnchorX * pose.Pivot, cursor.AnchorY * pose.Pivot, clip,
                 opacity * pose.Ribbon, pad, energy, acceleration);
-            _cursorField.Blend(MemoryMarshal.Cast<byte, uint>(Pixels), Bounds, clip, tip, cursor, tail, pose,
+            _cursorField.Blend(MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan()), Bounds, clip, tip, cursor, tail, pose,
                 _palette, ink.Glow ? new TrailGlow(energy, acceleration).Power(0) : 0);
         }
 
@@ -292,7 +303,7 @@ namespace ClickShow
                 var b = path[i];
                 float dx = b.X - a.X, dy = b.Y - a.Y;
                 int steps = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(dx), Math.Abs(dy)) / 12));
-                var endShift = ink.Glow ? TrailGlow.Offset(path, i, ink.Width) : default;
+                var endShift = ink.Glow ? TrailGlow.Offset(path, i, ink.Width, GlintMode) : default;
                 var delta = steps == 1 ? endShift - shift : (endShift - shift) / steps;
                 float step = (b.Fraction - a.Fraction) / steps;
                 var span = new Vector2(dx / steps, dy / steps);
@@ -309,7 +320,7 @@ namespace ClickShow
                 }
                 shift = endShift;
             }
-            var pixels = MemoryMarshal.Cast<byte, uint>(Pixels);
+            var pixels = MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan());
             var levels = _coverage.AsSpan(0, w * h);
             pixels = pixels[..levels.Length];
             for (int i = 0; i < levels.Length; i++)

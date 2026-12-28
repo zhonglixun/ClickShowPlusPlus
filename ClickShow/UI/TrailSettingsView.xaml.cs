@@ -63,6 +63,7 @@ namespace ClickShow
             var modified = appearance != null && (
                 appearance.EnableTrail != defaults.EnableTrail
                 || appearance.EnableTrailMorph != defaults.EnableTrailMorph
+                || appearance.EnableTrailShaping != defaults.EnableTrailShaping
                 || !string.Equals(appearance.TrailColorMode, defaults.TrailColorMode, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(appearance.TrailColor, defaults.TrailColor, StringComparison.OrdinalIgnoreCase)
                 || appearance.TrailSpeed != defaults.TrailSpeed
@@ -80,6 +81,7 @@ namespace ClickShow
             var defaults = new AppearanceSetting();
             appearance.EnableTrail = defaults.EnableTrail;
             appearance.EnableTrailMorph = defaults.EnableTrailMorph;
+            appearance.EnableTrailShaping = defaults.EnableTrailShaping;
             appearance.TrailColorMode = defaults.TrailColorMode;
             appearance.TrailColor = defaults.TrailColor;
             appearance.TrailSpeed = defaults.TrailSpeed;

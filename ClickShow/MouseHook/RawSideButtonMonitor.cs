@@ -15,7 +15,8 @@ namespace ClickShow.MouseHook
     /// Watches Raw Input from mouse keyboard collections. Many gaming mice expose
     /// remapped side buttons as keyboard chords from a sibling HID collection;
     /// the low-level mouse hook never sees those. Matching is restricted to the
-    /// mouse's keyboard collection so the same keys on a real keyboard are ignored.
+    /// mouse's keyboard collection. For pointer location a real keyboard only
+    /// reports the Ctrl side or an interruption, never the other key's identity.
     /// </summary>
     internal sealed class RawSideButtonMonitor : IDisposable
     {
@@ -27,6 +28,8 @@ namespace ClickShow.MouseHook
         private const uint RIDEV_INPUTSINK = 0x00000100;
         private const uint RIDEV_DEVNOTIFY = 0x00002000;
         private const uint RI_KEY_BREAK = 0x01;
+        private const uint RI_KEY_E0 = 0x02;
+        private const uint RI_KEY_E1 = 0x04;
 
         private static readonly Regex VidPidRegex = new(
             @"VID_[0-9A-F]{4}&PID_[0-9A-F]{4}",
@@ -110,6 +113,7 @@ namespace ClickShow.MouseHook
         public event Action<MouseButtons, bool, int, int> ButtonEvent;
         public event Action<int, string> Captured;
         public event Action<string, string> UnknownChord;
+        internal Action<Keys, bool, IntPtr> ControlInput { get; set; }
 
         public RawSideButtonMonitor()
         {
@@ -346,14 +350,25 @@ namespace ClickShow.MouseHook
             {
                 RefreshDevices();
                 _mouseKeyboards.TryGetValue(device, out result);
+                // Built-in keyboards without a USB ID shouldn't force a device scan on every key.
+                _mouseKeyboards[device] = result;
             }
             return result;
         }
+
+        // Only Ctrl needs an identity. All other keys merely interrupt a pending double tap.
+        internal static Keys ControlKey(Keys key, ushort flags) => (flags & RI_KEY_E1) != 0 ? Keys.None : key switch
+        {
+            Keys.ControlKey => (flags & RI_KEY_E0) == 0 ? Keys.LControlKey : Keys.RControlKey,
+            Keys.LControlKey or Keys.RControlKey => key,
+            _ => Keys.None
+        };
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             if (msg == WM_INPUT_DEVICE_CHANGE)
             {
+                ControlInput?.Invoke(Keys.None, false, IntPtr.Zero);
                 RefreshDevices();
                 handled = true;
                 return IntPtr.Zero;
@@ -381,17 +396,22 @@ namespace ClickShow.MouseHook
                     return IntPtr.Zero;
                 }
                 var header = Marshal.PtrToStructure<RAWINPUTHEADER>(buffer);
-                if (header.dwType != 1 || !IsMouseKeyboard(header.hDevice))
+                if (header.dwType != 1 || received < headerSize + Marshal.SizeOf<RAWKEYBOARD>())
                 {
                     return IntPtr.Zero;
                 }
+                bool mouse = IsMouseKeyboard(header.hDevice);
+                if (!mouse && ControlInput == null) return IntPtr.Zero;
                 var keyboard = Marshal.PtrToStructure<RAWKEYBOARD>(IntPtr.Add(buffer, (int)headerSize));
+                bool down = (keyboard.Flags & RI_KEY_BREAK) == 0;
+                ControlInput?.Invoke(mouse ? Keys.None : ControlKey((Keys)keyboard.VKey, keyboard.Flags), down, header.hDevice);
+                if (!mouse) return IntPtr.Zero;
                 var vk = SideButtonTrigger.NormalizeKey(keyboard.VKey);
                 if (vk <= 0 || vk > 0xFE)
                 {
                     return IntPtr.Zero;
                 }
-                if ((keyboard.Flags & RI_KEY_BREAK) != 0)
+                if (!down)
                 {
                     OnKeyUp(header.hDevice, vk);
                 }

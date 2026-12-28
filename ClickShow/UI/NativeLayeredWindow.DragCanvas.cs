@@ -61,9 +61,16 @@ namespace ClickShow
                     image.Slice(y * stride, ring.Width).CopyTo(pixels.Slice((ring.Y + y) * _width + ring.X, ring.Width));
 
                 var dirty = Rectangle.Union(_previous, ring);
+                _previous = ring;
+                return Upload(hwnd, _dc, _bounds, blend, rebase, dirty);
+            }
+
+            internal static unsafe bool Upload(IntPtr hwnd, IntPtr dc, Rectangle bounds, BlendFunction blend,
+                bool rebase, Rectangle dirty)
+            {
                 var dirtyRect = new NativeRect { Left = dirty.Left, Top = dirty.Top, Right = dirty.Right, Bottom = dirty.Bottom };
-                var origin = new NativePoint(_bounds.X, _bounds.Y);
-                var size = new NativeSize(_width, _height);
+                var origin = new NativePoint(bounds.X, bounds.Y);
+                var size = new NativeSize(bounds.Width, bounds.Height);
                 var zero = new NativePoint(0, 0);
                 var info = new LayerUpdate
                 {
@@ -73,10 +80,9 @@ namespace ClickShow
                     // can accept the call and apply alpha but keep the previous
                     // pixels on screen. Only the destination position is optional.
                     Dimensions = &size,
-                    SourceDc = _dc, Source = &zero, Blend = &blend, Flags = ULW_ALPHA,
+                    SourceDc = dc, Source = &zero, Blend = &blend, Flags = ULW_ALPHA,
                     Dirty = rebase ? null : &dirtyRect
                 };
-                _previous = ring;
                 return UpdateLayeredWindowIndirect(hwnd, &info);
             }
 

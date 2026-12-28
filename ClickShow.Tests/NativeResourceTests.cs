@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Forms;
 using ClickShow;
+using ClickShow.Settings;
 using Xunit;
 
 namespace ClickShow.Tests
@@ -262,6 +265,183 @@ namespace ClickShow.Tests
                 ring.MoveHold(next, 1, 135, 2.3);
                 ring.Tick(2.3);
                 Assert.Null(Field<object>(window, "_dragCanvas"));
+            });
+        }
+
+        [Fact]
+        public void FullScreenSpotlightMovesOneWindowBetweenDisplaysAndClearsItOnExit()
+        {
+            RunSta(() =>
+            {
+                using var beacon = new FocusBeacon();
+                var a = new Rectangle(-26001, -25000, 1001, 719);
+                var b = new Rectangle(a.Right, a.Top, 781, 923);
+                NativeLayeredWindow Mask() => Field<NativeLayeredWindow>(beacon, "_screen");
+                beacon.Trigger(0, true);
+                Assert.True(beacon.Render(a.Location, 1, -1, .3, false, a, false));
+                Assert.Null(Mask());
+                Assert.True(beacon.Render(a.Location, 1, -1, .4, false, a, true));
+                var hwnd = Field<IntPtr>(Mask(), "_hwnd");
+                Assert.Equal(a, Bounds(hwnd));
+                Assert.True(beacon.Render(new(a.Right - 1, a.Bottom - 1), 1, -1, .5, false, a, true));
+                var bits = Field<IntPtr>(Mask(), "_bits");
+                Assert.Equal(Color.Black.ToArgb(), Marshal.ReadInt32(bits));
+                Assert.Equal(0, Marshal.ReadInt32(bits, (a.Width * a.Height - 1) * 4));
+                Assert.True(beacon.Render(b.Location, 1.5, -1, .6, false, b, true));
+                Assert.Equal(b, Bounds(hwnd));
+                Assert.True(beacon.Render(b.Location, 1.5, -1, .7, false, b, false));
+                Assert.Null(Mask());
+                Assert.False(IsWindowVisible(hwnd));
+                Assert.True(beacon.Render(b.Location, 1.5, -1, .8, false, b, true));
+                hwnd = Field<IntPtr>(Mask(), "_hwnd");
+                beacon.DismissOnClick(b.Location, .9);
+                Assert.False(beacon.Render(b.Location, 1.5, -1, 1.5, false, b, true));
+                Assert.False(IsWindowVisible(hwnd));
+                Assert.Null(Mask());
+            });
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void HeldRingUsesTheCurrentDisplayOnMoveAndReleaseButKeepsItsPreviewClip(bool glow)
+        {
+            RunSta(() =>
+            {
+                var style = new EffectStyle(new AppearanceSetting { IndicatorSize = 135 }, glow);
+                var a = new Rectangle(-25400, -25000, 400, 400);
+                var b = new Rectangle(-25000, -25000, 400, 400);
+                var left = new Point(-25002, -24900);
+                var right = new Point(-24998, -24900);
+                using var ring = new NativeClickIndicator();
+                var window = Field<NativeLayeredWindow>(ring, "_window");
+                ring.Begin(left, 1, style, -1, 0, true, null, displayClip: a);
+                ring.MoveHold(right, 1, 135, .4, b);
+                ring.Tick(.4);
+                Assert.False(ring.IsPreview);
+                Assert.Equal(b, Field<Rectangle?>(ring, "_clip"));
+                Assert.Equal(glow ? b : (Rectangle?)null, window.Clip);
+                ring.ReleaseAt(left, 1, 135, .41, a);
+                Assert.Equal(a, Field<Rectangle?>(ring, "_clip"));
+                Assert.Equal(glow ? a : (Rectangle?)null, window.Clip);
+                ring.Begin(left, 1, style, -1, 1, true, a);
+                ring.MoveHold(right, 1, 135, 1.4, b);
+                Assert.True(ring.IsPreview);
+                Assert.Equal(a, Field<Rectangle?>(ring, "_clip"));
+            });
+        }
+
+        private static void ButtonEdge(EffectRenderer renderer, MouseButtons key, Point point, bool down, double time) =>
+            typeof(EffectRenderer).GetMethod(down ? "Press" : "Release", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(renderer, down ? new object[] { key, point, time, new IntPtr(42), false, Keys.None }
+                                       : new object[] { key, point, time, new IntPtr(42) });
+
+        [Theory]
+        [InlineData(MouseButtons.Left, true, true)]
+        [InlineData(MouseButtons.Right, false, true)]
+        [InlineData(MouseButtons.Middle, true, false)]
+        [InlineData(MouseButtons.XButton1, false, false)]
+        [InlineData(MouseButtons.XButton2, true, true)]
+        public void FocusDismissalReplacesOnlyOneTapAndDoesNotSeedAnEcho(MouseButtons key, bool glow, bool hold)
+        {
+            using var renderer = new EffectRenderer();
+            Field<Utility.MessageThread>(renderer, "_owner").Invoke(() =>
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var beacon = new FocusBeacon();
+                typeof(EffectRenderer).GetField("_beacon", flags).SetValue(renderer, beacon);
+                var style = new EffectStyle(new AppearanceSetting { DoubleClickEcho = true, EnableHoldFeedback = hold }, glow);
+                typeof(EffectRenderer).GetField("_style", flags).SetValue(renderer, style);
+                var rings = Field<List<NativeClickIndicator>>(renderer, "_rings");
+                var point = new Point(-26000, -26000);
+                double step = Math.Min(.02, SystemInformation.DoubleClickTime / 8000d);
+                void Edge(bool down, double time) => ButtonEdge(renderer, key, point, down, time);
+
+                beacon.Trigger(0, followUntilIdle: true);
+                Edge(true, 1);
+                Assert.Empty(rings);
+                Edge(false, 1 + step);
+                Assert.Empty(rings);
+                Assert.True(beacon.Active);
+                Edge(true, 1 + 2 * step);
+                Edge(false, 1 + 3 * step);
+                var next = Assert.Single(rings);
+                Assert.Null(Field<DoubleClickMotion>(next, "_motion"));
+                Edge(true, 1 + 4 * step);
+                Edge(false, 1 + 5 * step);
+                Assert.NotNull(Field<DoubleClickMotion>(next, "_motion"));
+
+                if (!hold) return;
+                foreach (var ring in rings) ring.Tick(2);
+                beacon.Trigger(2, followUntilIdle: true);
+                Edge(true, 2.1);
+                renderer.SetButtonDownProvider(_ => true);
+                typeof(EffectRenderer).GetMethod("ProcessPresses", flags).Invoke(renderer,
+                    new object[] { point, new IntPtr(42), 2.5, false });
+                Assert.Single(rings, ring => !ring.IsIdle);
+                Edge(false, 2.6);
+            });
+        }
+
+        [Theory]
+        [InlineData(DoubleClickStyle.Chase, true, true, false)]
+        [InlineData(DoubleClickStyle.Chase, true, true, true)]
+        [InlineData(DoubleClickStyle.Bloom, false, true, true)]
+        [InlineData(DoubleClickStyle.Lens, true, false, true)]
+        [InlineData(DoubleClickStyle.Lens, false, false, true)]
+        public void DoubleClicksUseTheSelectedNativeRingsAndClearThemOnReuse(
+            DoubleClickStyle choice, bool glow, bool hold, bool enabled)
+        {
+            using var renderer = new EffectRenderer();
+            Field<Utility.MessageThread>(renderer, "_owner").Invoke(() =>
+            {
+                // Drive the real edge handlers in one dispatcher turn, far offscreen, with no hooks.
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                var style = new EffectStyle(new AppearanceSetting
+                {
+                    DoubleClickEcho = enabled, DoubleClickStyle = choice, EnableHoldFeedback = hold
+                }, glow);
+                typeof(EffectRenderer).GetField("_style", flags).SetValue(renderer, style);
+                var rings = Field<List<NativeClickIndicator>>(renderer, "_rings");
+                var point = new Point(-26000, -26000);
+                double step = Math.Min(.02, SystemInformation.DoubleClickTime / 8000d);
+                void Edge(bool down, double time) => ButtonEdge(renderer, MouseButtons.Left, point, down, time);
+                Edge(true, 0);
+                Edge(false, step);
+                Assert.False(Assert.Single(rings).IsIdle);
+                Edge(true, 2 * step);
+                Edge(false, 3 * step);
+                Assert.Equal(2, rings.Count);
+                var motion = Field<DoubleClickMotion>(rings[1], "_motion");
+                if (enabled) Assert.Equal(choice, motion.Style);
+                else Assert.Null(motion);
+                Assert.Same(motion, Field<DoubleClickMotion>(rings[0], "_motion"));
+                foreach (var ring in rings) ring.Tick(3 * step + .07);
+                if (enabled && !glow && choice == DoubleClickStyle.Lens)
+                {
+                    var lens = Field<RectangleF>(rings[1], "_ellipse");
+                    Assert.True(lens.Width > lens.Height);
+                }
+                foreach (var ring in rings)
+                {
+                    ring.Tick(1);
+                    Assert.True(ring.IsIdle);
+                }
+                Edge(true, 2);
+                Edge(false, 2 + step);
+                Assert.Null(Field<DoubleClickMotion>(rings[0], "_motion"));
+                Assert.Equal(2d, rings[0].TapStart);
+                if (hold)
+                {
+                    Edge(true, 2 + 2 * step);
+                    renderer.SetButtonDownProvider(_ => true);
+                    typeof(EffectRenderer).GetMethod("ProcessPresses", flags).Invoke(renderer,
+                        new object[] { point, new IntPtr(42), 2.4, false });
+                    Edge(false, 2.5);
+                    Assert.Null(Field<DoubleClickMotion>(rings[1], "_motion"));
+                    Assert.True(rings[1].NeedsFrame);
+                }
+                foreach (var ring in rings) ring.Tick(3);
             });
         }
 

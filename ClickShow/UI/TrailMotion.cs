@@ -61,9 +61,10 @@ namespace ClickShow
         private readonly TrailVertex[] _path = new TrailVertex[TrailFairing.Segments + 1];
         private int _pathCount;
 
-        // Rotation and the rendered ribbon share a single centreline.
+        // Rotation always uses the original fit, including its arc-length fractions.
         internal ReadOnlySpan<TrailVertex> HeadingPath => _path.AsSpan(0, _pathCount);
         internal Point Latest => Back(0).Point;
+        public bool Shaping { get; set; }
         public bool Active { get; private set; }
         public double Energy => _energy;
         public double LastFast => _lastFast;
@@ -195,7 +196,8 @@ namespace ClickShow
             }
             var buffer = _path.AsSpan(0, Math.Min(_path.Length, output.Length));
             _pathCount = TrailCurve.Fit(_history.AsSpan(0, count), buffer, tip, dpi, limit, _travel);
-            HeadingPath.CopyTo(output);
+            if (Shaping) TrailFairing.ShapeTail(HeadingPath, output, (float)dpi);
+            else HeadingPath.CopyTo(output);
             return _pathCount;
         }
     }

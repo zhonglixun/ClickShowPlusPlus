@@ -3,9 +3,7 @@ using System.Numerics;
 
 namespace ClickShow
 {
-    // A local, symmetric filter rather than an integral of fitted directions.
-    // Every vertex is a convex combination of nearby measured positions: even an
-    // exact reversal cannot invent a side to turn towards. No previous frame state.
+    // Local, symmetric filters on the distance grid. No previous frame state.
     internal static class TrailFairing
     {
         internal const int Segments = (int)(240 * TrailMotion.MaxStretch / 4) + 1;
@@ -18,6 +16,46 @@ namespace ClickShow
             for (int j = 1; j <= radius; j++)
                 p += (points[i - j] + points[i + j]) * (radius + 1 - j);
             return p / ((radius + 1) * (radius + 1));
+        }
+
+        // Protect the leading quarter, the two neighbours used by the glint, and
+        // one more knot for interpolation. A returning tail can also cross the tip.
+        internal static float TailWeight(ReadOnlySpan<TrailVertex> path, int i, float clearance)
+        {
+            if (i < 2 * Radius || i + 4 >= path.Length || path[i - 3].Fraction <= .25f) return 0;
+            float dx = path[i].X - path[0].X, dy = path[i].Y - path[0].Y;
+            float squared = clearance * clearance;
+            return CometPose.Smooth(.25f, .45f, path[i - 3].Fraction)
+                * CometPose.Smooth(squared, 2 * squared, dx * dx + dy * dy);
+        }
+
+        // Only move the drawing copy. Keep the original taper, energy and heading.
+        internal static void ShapeTail(ReadOnlySpan<TrailVertex> path, Span<TrailVertex> output, float dpi)
+        {
+            static Vector2 V(TrailVertex p) => new(p.X, p.Y);
+            path.CopyTo(output);
+            for (int i = 2 * Radius; i + 4 < path.Length; i++)
+            {
+                float weight = TailWeight(path, i, 48 * dpi);
+                if (weight == 0) continue;
+                int r = Math.Min(Radius, (path.Length - 1 - i) / 2);
+                var p = V(path[i]);
+                var before = p - V(path[i - 2 * r]);
+                var after = V(path[i + 2 * r]) - p;
+                float alignment = 2 * Vector2.Dot(before, after);
+                if (alignment <= 0) continue;
+                weight *= CometPose.Smooth(.35f, .85f, alignment / (before.LengthSquared() + after.LengthSquared()));
+                if (weight == 0) continue;
+                var chord = before + after;
+                var normal = new Vector2(-chord.Y, chord.X) / chord.Length();
+                // Two symmetric differences at r and 2r cancel quadratic curvature.
+                float near = Vector2.Dot(normal, (V(path[i - r]) - p) + (V(path[i + r]) - p));
+                float shift = (4 * near - Vector2.Dot(normal, after - before)) / 16;
+                if (shift * near <= 0) continue;
+                float limit = Math.Min(.5f * Math.Abs(near), 2 * dpi);
+                p += normal * (weight * Math.Clamp(shift, -limit, limit));
+                output[i] = new(p.X, p.Y, path[i].Fraction);
+            }
         }
 
         internal static int Write(ReadOnlySpan<Vector2> points, Span<TrailVertex> output, float end)

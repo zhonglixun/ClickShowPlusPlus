@@ -28,13 +28,44 @@
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
-        <utility:StringToBrushConverter x:Key="StringToBrush" />
         <utility:EffectSwatchBrushConverter x:Key="EffectSwatchBrush" />
         <utility:ContentWidthConverter x:Key="ContentWidth" />
         <local:EnumSelectionConverter x:Key="EnumSelection" />
 
         <Style x:Key="PreferenceTitle" TargetType="TextBlock" BasedOn="{StaticResource CardTitle}">
             <Setter Property="FontSize" Value="14" />
+        </Style>
+
+        <Style x:Key="DisplayOption" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusVisual}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="6,5">
+                            <DockPanel>
+                                <Border x:Name="Box" Width="16" Height="16" Margin="0,0,9,0" CornerRadius="4"
+                                        BorderThickness="1" BorderBrush="{DynamicResource TextTertiary}">
+                                    <Path x:Name="Mark" Data="M 2,7 L 5.5,10.5 L 12,3.5" Visibility="Hidden"
+                                          Stroke="{DynamicResource AccentForeground}" StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Border>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource ControlHover}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentAction}" />
+                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentAction}" />
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style x:Key="SoftPanel" TargetType="Border">
@@ -90,9 +121,16 @@
                         Canvas.Top="1"
                         Width="22"
                         Height="22"
-                        Fill="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, Converter={StaticResource StringToBrush}}"
                         Stroke="{DynamicResource CardBorderStrong}"
-                        StrokeThickness="1" />
+                        StrokeThickness="1">
+                        <Ellipse.Fill>
+                            <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
+                                <Binding Path="DataContext.Editing.HoverDotFill" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                <Binding Path="DataContext.Editing.HoverDotEffect" RelativeSource="{RelativeSource AncestorType=Window}" />
+                            </MultiBinding>
+                        </Ellipse.Fill>
+                    </Ellipse>
                     <Path
                         Data="M8.5,7.5 L18,11.5 L14.1,13.1 L12.5,17 Z"
                         Fill="#FFFFFFFF"
@@ -147,9 +185,24 @@
             </Style.Triggers>
         </Style>
 
+        <DataTemplate x:Key="SceneGlyph">
+            <Viewbox Width="22" Height="22">
+                <Canvas Width="24" Height="24">
+                    <Rectangle Canvas.Left="2.5" Canvas.Top="4" Width="19" Height="13" RadiusX="3.2" RadiusY="3.2"
+                               Fill="{DynamicResource AccentWash}" Stroke="{DynamicResource AccentControl}" StrokeThickness="1.6" />
+                    <Path Stroke="{DynamicResource TextPrimary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M12,17.5 V20.5 M8.5,20.5 H15.5" />
+                    <Path Fill="{DynamicResource AccentControl}" Data="M10,7.3 L15.4,10.5 10,13.7 Z" />
+                </Canvas>
+            </Viewbox>
+        </DataTemplate>
         <DataTemplate x:Key="LayoutRipplesGlyph">
             <ContentControl Style="{StaticResource StudioGlyph}" Width="22" Height="22"
                             HorizontalAlignment="Center" ContentTemplate="{StaticResource Glyph.Ripple}" />
+        </DataTemplate>
+        <DataTemplate x:Key="LayoutPowerGlyph">
+            <ContentControl Style="{StaticResource StudioGlyph}" Width="22" Height="22"
+                            HorizontalAlignment="Center" ContentTemplate="{StaticResource Glyph.Power}" />
         </DataTemplate>
 
         <Style x:Key="LayoutQuickSwitch" TargetType="CheckBox" BasedOn="{StaticResource SwitchCheckBox}">
@@ -161,23 +214,21 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="CheckBox">
-                                <Border x:Name="BackgroundPanel" CornerRadius="6" Background="Transparent"
-                                        BorderThickness="1" BorderBrush="Transparent">
+                                <Border x:Name="BackgroundPanel" CornerRadius="10" Background="Transparent">
                                     <ContentPresenter x:Name="Glyph" VerticalAlignment="Center" HorizontalAlignment="Center"
                                                       Opacity="0.56" />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource SurfaceHover}" />
+                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource ControlHover}" />
                                         <Setter TargetName="Glyph" Property="Opacity" Value="1" />
                                     </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource AccentSoft}" />
-                                        <Setter TargetName="BackgroundPanel" Property="BorderBrush" Value="{DynamicResource AccentControl}" />
+                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource AccentWash}" />
                                         <Setter TargetName="Glyph" Property="Opacity" Value="1" />
                                     </Trigger>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource SurfacePressed}" />
+                                        <Setter TargetName="BackgroundPanel" Property="Background" Value="{DynamicResource ControlPressed}" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -256,7 +307,7 @@
 
     </Window.Resources>
 
-    <Grid x:Name="RootLayout">
+    <Grid x:Name="RootLayout" Focusable="True" KeyboardNavigation.IsTabStop="False" FocusVisualStyle="{x:Null}">
         <Border
             x:Name="RootSurface"
             Background="{DynamicResource RestingSurface}"
@@ -365,7 +416,7 @@
                                         MinHeight="30"
                                         Padding="0"
                                         VerticalContentAlignment="Center"
-                                        AutomationProperties.AcceleratorKey="Ctrl+F"
+                                        AutomationProperties.AcceleratorKey="Ctrl+F, /"
                                         AutomationProperties.Name="{DynamicResource searchPlaceholder}"
                                         Background="Transparent"
                                         BorderThickness="0"
@@ -374,11 +425,32 @@
                                         TextChanged="SettingsSearch_TextChanged"
                                         WindowChrome.IsHitTestVisibleInChrome="True" />
                                 </Grid>
-                                <Border Grid.Column="2" Margin="4,0,6,0" Padding="6,1" VerticalAlignment="Center"
-                                        CornerRadius="5" Background="{DynamicResource ChipBg}" IsHitTestVisible="False"
-                                        Visibility="{Binding Visibility, ElementName=SettingsSearchPlaceholder}">
-                                    <TextBlock Text="Ctrl + F" FontSize="11" Foreground="{DynamicResource TextTertiary}" />
-                                </Border>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="4,0,6,0"
+                                            VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding Text, ElementName=SettingsSearchBox}" Value="" />
+                                                        <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=SettingsSearchHost}" Value="True" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <StackPanel.Resources>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Padding" Value="6,1" />
+                                            <Setter Property="CornerRadius" Value="5" />
+                                            <Setter Property="Background" Value="{DynamicResource ChipBg}" />
+                                        </Style>
+                                    </StackPanel.Resources>
+                                    <Border><TextBlock Text="Ctrl + F" FontSize="11" Foreground="{DynamicResource TextTertiary}" /></Border>
+                                    <Border Margin="4,0,0,0"><TextBlock Text="/" FontSize="11" Foreground="{DynamicResource TextTertiary}" /></Border>
+                                </StackPanel>
                                 <Button
                                     x:Name="SettingsSearchClear"
                                     Grid.Column="2"
@@ -498,6 +570,16 @@
                                     </Grid>
                                 </RadioButton>
 
+                                <RadioButton x:Name="NavScenes" GroupName="Nav" Tag="Scenes"
+                                             Checked="Nav_Checked" Style="{StaticResource LayoutNav}"
+                                             AutomationProperties.Name="{DynamicResource navScenes}">
+                                    <Grid>
+                                        <ContentControl Style="{StaticResource NavGlyph}" ContentTemplate="{StaticResource SceneGlyph}" />
+                                        <TextBlock Margin="32,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                   Text="{DynamicResource navScenes}"
+                                                   Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}" />
+                                    </Grid>
+                                </RadioButton>
                                 <RadioButton x:Name="NavSilence" GroupName="Nav" Tag="Silence"
                                              Checked="Nav_Checked" Style="{StaticResource LayoutNav}"
                                              AutomationProperties.Name="{DynamicResource secSilence}">
@@ -550,6 +632,20 @@
 
                             <StackPanel Grid.Row="2">
                                 <Border Height="1" Margin="6,0,6,10" Background="{DynamicResource SidebarBorder}" />
+                                <DockPanel Margin="0,3" ToolTip="{DynamicResource statusDetails}">
+                                    <CheckBox x:Name="DesktopEffectsQuickSwitch" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                              AutomationProperties.Name="{DynamicResource allEffects}"
+                                              AutomationProperties.HelpText="{DynamicResource statusDetails}"
+                                              IsChecked="{Binding DesktopEffectsEnabled, Mode=TwoWay}"
+                                              ContentTemplate="{StaticResource LayoutPowerGlyph}"
+                                              Style="{StaticResource LayoutQuickSwitch}" />
+                                    <DockPanel Margin="8,0,6,0" Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}">
+                                        <ContentControl Width="24" Height="24" Focusable="False" VerticalAlignment="Center"
+                                                        ContentTemplate="{StaticResource LayoutPowerGlyph}" />
+                                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimary}" Text="{DynamicResource allEffects}" />
+                                    </DockPanel>
+                                </DockPanel>
                                 <DockPanel Margin="0,3">
                                     <CheckBox x:Name="RipplesSwitch" DockPanel.Dock="Right" VerticalAlignment="Center"
                                               AutomationProperties.Name="{DynamicResource showRipples}"
@@ -567,18 +663,33 @@
                                 <DockPanel Margin="0,3">
                                     <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center"
                                               AutomationProperties.Name="{Binding HoverDotSidebarLabel}"
-                                              IsChecked="{Binding Editing.EnableHoverDot, Mode=TwoWay}" Tag="{Binding Editing.HoverDotFill}"
+                                              IsChecked="{Binding Editing.EnableHoverDot, Mode=TwoWay}"
                                               ContentTemplate="{StaticResource HoverDotGlyphTemplate}"
                                               Style="{StaticResource LayoutQuickSwitch}" />
                                     <DockPanel Margin="8,0,6,0" Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}">
                                         <ContentControl Width="24" Height="24" Focusable="False" VerticalAlignment="Center"
-                                                        Tag="{Binding Editing.HoverDotFill}" ContentTemplate="{StaticResource HoverDotGlyphTemplate}" />
+                                                        ContentTemplate="{StaticResource HoverDotGlyphTemplate}" />
                                         <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13"
                                                    Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"
                                                    Text="{Binding HoverDotSidebarLabel}" />
                                     </DockPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.2.0"
+                                <DockPanel Margin="0,3">
+                                    <CheckBox x:Name="PresentationQuickSwitch" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                              AutomationProperties.Name="{DynamicResource presentMode}"
+                                              AutomationProperties.HelpText="{DynamicResource presentHint}"
+                                              ToolTip="{DynamicResource presentHint}"
+                                              IsChecked="{Binding PresentationMode, Mode=TwoWay}"
+                                              ContentTemplate="{StaticResource SceneGlyph}"
+                                              Style="{StaticResource LayoutQuickSwitch}" />
+                                    <DockPanel Margin="8,0,6,0" Visibility="{Binding IsChecked, ElementName=LayoutRailToggle, Converter={StaticResource LayoutBooleanVisibility}}">
+                                        <ContentControl Width="24" Height="24" Focusable="False" VerticalAlignment="Center"
+                                                        ContentTemplate="{StaticResource SceneGlyph}" />
+                                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimary}" Text="{DynamicResource presentMode}" />
+                                    </DockPanel>
+                                </DockPanel>
+                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.3.0"
                                            Foreground="{DynamicResource TextTertiary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -655,17 +766,8 @@
 
                             <Grid Grid.Row="1" Style="{StaticResource LayoutPinned}">
                                 <Border MaxWidth="1040" Margin="24,0" DataContext="{Binding Editing}"
-                                        BorderThickness="1" CornerRadius="14" SnapsToDevicePixels="True">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderStrong}" />
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentControl}" />
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
+                                        BorderBrush="{DynamicResource CardBorder}" BorderThickness="1"
+                                        CornerRadius="14" SnapsToDevicePixels="True">
                                     <Grid x:Name="PreviewArea" Background="Transparent" ClipToBounds="True" Cursor="Arrow"
                                           AutomationProperties.Name="{DynamicResource layoutPreviewHint}"
                                           MouseDown="PreviewArea_MouseDown" MouseUp="PreviewArea_MouseUp">
@@ -1011,6 +1113,39 @@
                                             </Grid>
 
                                             <Border Height="1" Margin="0,15,0,13" Background="{DynamicResource CardBorder}" />
+                                            <DockPanel x:Name="DoubleEchoRow" Margin="0,0,0,12" IsEnabled="{Binding EnableClickCircle}">
+                                                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                          IsChecked="{Binding DoubleClickEcho, Mode=TwoWay}"
+                                                          AutomationProperties.Name="{DynamicResource doubleEcho}" />
+                                                <StackPanel>
+                                                    <TextBlock x:Name="DoubleEchoLabel" Style="{StaticResource FieldLabel}" Text="{DynamicResource doubleEcho}" />
+                                                    <TextBlock Style="{StaticResource SmallHint}" Text="{DynamicResource doubleEchoHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <local:SegmentedBar Margin="0,0,0,12" IsEnabled="{Binding EnableClickCircle}"
+                                                                Visibility="{Binding DoubleClickEcho, Converter={StaticResource LayoutBooleanVisibility}}"
+                                                                AutomationProperties.LabeledBy="{Binding ElementName=DoubleEchoLabel}">
+                                                <UniformGrid Columns="3">
+                                                    <RadioButton GroupName="DoubleClickStyle" Style="{StaticResource SegItem}"
+                                                                 AutomationProperties.Name="{DynamicResource echoChase}"
+                                                                 IsChecked="{Binding DoubleClickStyle, Mode=TwoWay, Converter={StaticResource EnumSelection},
+                                                                     ConverterParameter={x:Static settings:DoubleClickStyle.Chase}}">
+                                                        <TextBlock Text="{DynamicResource echoChase}" TextAlignment="Center" TextWrapping="Wrap" />
+                                                    </RadioButton>
+                                                    <RadioButton GroupName="DoubleClickStyle" Style="{StaticResource SegItem}"
+                                                                 AutomationProperties.Name="{DynamicResource echoBloom}"
+                                                                 IsChecked="{Binding DoubleClickStyle, Mode=TwoWay, Converter={StaticResource EnumSelection},
+                                                                     ConverterParameter={x:Static settings:DoubleClickStyle.Bloom}}">
+                                                        <TextBlock Text="{DynamicResource echoBloom}" TextAlignment="Center" TextWrapping="Wrap" />
+                                                    </RadioButton>
+                                                    <RadioButton GroupName="DoubleClickStyle" Style="{StaticResource SegItem}"
+                                                                 AutomationProperties.Name="{DynamicResource echoLens}"
+                                                                 IsChecked="{Binding DoubleClickStyle, Mode=TwoWay, Converter={StaticResource EnumSelection},
+                                                                     ConverterParameter={x:Static settings:DoubleClickStyle.Lens}}">
+                                                        <TextBlock Text="{DynamicResource echoLens}" TextAlignment="Center" TextWrapping="Wrap" />
+                                                    </RadioButton>
+                                                </UniformGrid>
+                                            </local:SegmentedBar>
                                             <Grid x:Name="HoldFeedbackRow">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -1902,9 +2037,17 @@
                                                     Width="24"
                                                     Height="24"
                                                     Margin="0,0,8,0"
-                                                    ContentTemplate="{StaticResource HoverDotGlyphTemplate}"
-                                                    Tag="{Binding HoverDotFill}" />
+                                                    ContentTemplate="{StaticResource HoverDotGlyphTemplate}" />
                                                 <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource secHoverDot}" />
+                                            </DockPanel>
+                                            <DockPanel x:Name="AdaptiveHoverRow" Margin="0,12,0,0" IsEnabled="{Binding EnableHoverDot}">
+                                                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                          IsChecked="{Binding AdaptiveHover, Mode=TwoWay}"
+                                                          AutomationProperties.Name="{DynamicResource adaptiveHover}" />
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource adaptiveHover}" />
+                                                    <TextBlock Style="{StaticResource SmallHint}" Text="{DynamicResource adaptiveHoverHint}" />
+                                                </StackPanel>
                                             </DockPanel>
                                             <Grid x:Name="DotShapeRow" Margin="0,12,0,0">
                                                 <Grid.ColumnDefinitions>
@@ -2009,6 +2152,7 @@
                                                             <MultiBinding Converter="{StaticResource EffectSwatchBrush}">
                                                                 <Binding Path="HoverDotFill" />
                                                                 <Binding Path="DataContext.Setting.EnableGlow" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                                                <Binding Path="HoverDotEffect" />
                                                             </MultiBinding>
                                                         </Button.Background>
                                                     </Button>
@@ -2053,6 +2197,209 @@
                                 </StackPanel>
                             </ScrollViewer>
 
+                        </Grid>
+
+                        <Grid x:Name="ScenesPage" Visibility="Collapsed">
+                            <ScrollViewer x:Name="ScenesScroll" HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto" FocusVisualStyle="{x:Null}">
+                                <StackPanel x:Name="ScenesContent" MaxWidth="1040" Margin="24,14,24,16" HorizontalAlignment="Center"
+                                            Width="{Binding ViewportWidth, ElementName=ScenesScroll, Converter={StaticResource ContentWidth}}">
+                                    <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource sceneTitle}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                                    <ContentControl x:Name="SceneStatusCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <CheckBox x:Name="DesktopEffectsSwitch" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                          AutomationProperties.Name="{DynamicResource allEffects}"
+                                                          AutomationProperties.HelpText="{DynamicResource statusDetails}"
+                                                          IsChecked="{Binding DesktopEffectsEnabled, Mode=TwoWay}" />
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Power}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource allEffects}" />
+                                            </DockPanel>
+                                            <TextBlock Margin="29,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource statusDetails}" />
+                                            <TextBlock x:Name="SceneStatusText" Margin="29,4,0,0" Style="{StaticResource SmallHint}"
+                                                       AutomationProperties.Name="{DynamicResource sceneStatus}" />
+                                            <StackPanel x:Name="DisplayRow" Visibility="Collapsed" Margin="29,14,0,0">
+                                                <WrapPanel>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,10,0" Text="{DynamicResource displayScope}" />
+                                                    <Button x:Name="DisplayAllButton" Style="{StaticResource SubtleLinkButton}"
+                                                            Click="DisplayAll_Click" AutomationProperties.Name="{DynamicResource displayAll}">
+                                                        <TextBlock Text="{DynamicResource displayAll}" TextWrapping="Wrap" />
+                                                    </Button>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="DisplayHint" Style="{StaticResource SmallHint}" Margin="0,2,0,5" />
+                                                <StackPanel x:Name="DisplayChoices" Margin="-6,0,0,0"
+                                                            AutomationProperties.Name="{DynamicResource displayScope}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="PresentationCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <CheckBox x:Name="PresentationSwitch" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                          AutomationProperties.Name="{DynamicResource presentMode}"
+                                                          IsChecked="{Binding PresentationMode, Mode=TwoWay}" />
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource SceneGlyph}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource presentMode}" />
+                                            </DockPanel>
+                                            <TextBlock Style="{StaticResource SmallHint}" Margin="29,4,0,0" Text="{DynamicResource presentHint}" />
+                                            <WrapPanel Margin="29,8,0,0">
+                                                <TextBlock x:Name="PresentationProfileLabel" Margin="0,4,12,0" Style="{StaticResource FieldLabel}" />
+                                                <Button Margin="0,4,8,0" Click="SavePresentation_Click" Content="{DynamicResource sceneSave}" />
+                                                <Button x:Name="ResetPresentationButton" Margin="0,4,0,0" Click="ResetPresentation_Click" Content="{DynamicResource sceneReset}" />
+                                            </WrapPanel>
+                                            <Border Margin="0,16,0,12" Height="1" Background="{DynamicResource CardBorder}" />
+                                            <DockPanel x:Name="ContrastRow">
+                                                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                          AutomationProperties.Name="{DynamicResource contrastFeedback}" IsChecked="{Binding Setting.HighContrastFeedback, Mode=TwoWay}" />
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource contrastFeedback}" />
+                                                    <TextBlock Style="{StaticResource SmallHint}" Text="{DynamicResource contrastHint}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="SceneHotkeysCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Keyboard}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource globalKeys}" />
+                                            </DockPanel>
+                                            <TextBlock Margin="29,4,0,4" Style="{StaticResource SmallHint}" Text="{DynamicResource keyHint}" />
+                                            <local:ShortcutEditor x:Name="ToggleChoice" Tag="{DynamicResource allEffects}" Margin="0,10,0,0" />
+                                            <local:ShortcutEditor x:Name="PresentChoice" Tag="{DynamicResource presentMode}" Margin="0,8,0,0" />
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="FocusRow" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <CheckBox x:Name="FocusSwitch" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                          AutomationProperties.Name="{DynamicResource focusBeacon}"
+                                                          IsChecked="{Binding Setting.EnableFocusBeacon, Mode=TwoWay}" />
+                                                <Button x:Name="FocusTryButton" DockPanel.Dock="Right" Style="{StaticResource SubtleLinkButton}" Margin="8,0,0,0"
+                                                        Visibility="{Binding Setting.EnableFocusBeacon, Converter={StaticResource LayoutBooleanVisibility}}"
+                                                        Content="{DynamicResource focusTry}" Click="FocusTry_Click" />
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Marker}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource focusBeacon}" />
+                                            </DockPanel>
+                                            <StackPanel Visibility="{Binding Setting.EnableFocusBeacon, Converter={StaticResource LayoutBooleanVisibility}}">
+                                                <Grid Margin="0,8,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="2*" MaxWidth="234" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,12,0" Text="{DynamicResource focusActivation}" />
+                                                    <ComboBox x:Name="FocusActivationChoice" Grid.Column="1"
+                                                              AutomationProperties.Name="{DynamicResource focusActivation}"
+                                                              AutomationProperties.HelpText="{Binding Text, ElementName=FocusHint}"
+                                                              SelectedValuePath="Tag" SelectedValue="{Binding Setting.FocusActivation, Mode=TwoWay}">
+                                                        <ComboBoxItem Tag="{x:Static settings:FocusActivation.LeftCtrl}" Content="{DynamicResource focusLeftCtrl}" />
+                                                        <ComboBoxItem Tag="{x:Static settings:FocusActivation.RightCtrl}" Content="{DynamicResource focusRightCtrl}" />
+                                                        <ComboBoxItem Tag="{x:Static settings:FocusActivation.Shake}" Content="{DynamicResource focusShake}" />
+                                                        <ComboBoxItem Tag="{x:Static settings:FocusActivation.Shortcut}" Content="{DynamicResource focusCustomShortcut}" />
+                                                    </ComboBox>
+                                                </Grid>
+                                                <local:ShortcutEditor x:Name="FocusChoice" Tag="{DynamicResource focusShortcutLabel}" Margin="0,8,0,0" />
+                                                <TextBlock x:Name="FocusHint" Style="{StaticResource SmallHint}" Margin="0,5,0,0" />
+                                                <TextBlock x:Name="FocusGestureHint" Style="{StaticResource SmallHint}" Margin="0,3,0,0"
+                                                           Text="{DynamicResource focusGestureHint}" />
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <TextBlock Margin="0,5,12,0" Style="{StaticResource FieldLabel}" Text="{DynamicResource focusColor}" />
+                                                    <ComboBox x:Name="FocusColorChoice" Width="216" Margin="0,5,8,0"
+                                                              AutomationProperties.Name="{DynamicResource focusColor}"
+                                                              SelectedValuePath="Mode" TextSearch.TextPath="Display"
+                                                              SelectionChanged="FocusColorChoice_Changed">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <DockPanel>
+                                                                    <Rectangle RadiusX="5" RadiusY="5" Width="18" Height="18" Margin="0,0,8,0"
+                                                                               Fill="{Binding Swatch}" VerticalAlignment="Center" />
+                                                                    <TextBlock VerticalAlignment="Center" Text="{Binding Display}" TextWrapping="Wrap" />
+                                                                </DockPanel>
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <Button x:Name="FocusColorButton" Click="FocusColor_Click" Margin="0,5,12,0" Padding="10,0"
+                                                            Style="{StaticResource GhostButton}" Content="{DynamicResource trailPickColor}"
+                                                            ToolTip="{DynamicResource trailPickerHint}" AutomationProperties.Name="{DynamicResource trailPickerHint}" />
+                                                </WrapPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox x:Name="FocusFullScreenSwitch" DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                              AutomationProperties.Name="{DynamicResource focusFullScreenDim}"
+                                                              AutomationProperties.HelpText="{DynamicResource focusFullScreenHint}"
+                                                              IsChecked="{Binding Setting.FocusFullScreenDim, Mode=TwoWay}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource focusFullScreenDim}" />
+                                                        <TextBlock Margin="0,2,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource focusFullScreenHint}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="SceneMuteCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Silence}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource timedMute}" />
+                                            </DockPanel>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <Button Margin="0,6,8,0" Content="{DynamicResource mute10}" Tag="10" Click="TimedMute_Click" />
+                                                <Button Margin="0,6,8,0" Content="{DynamicResource mute30}" Tag="30" Click="TimedMute_Click" />
+                                                <Button Margin="0,6,0,0" x:Name="ResumeMute" Content="{DynamicResource muteResume}" Click="TimedMute_Click" />
+                                            </WrapPanel>
+                                            <TextBlock Style="{StaticResource SmallHint}" Text="{DynamicResource mutePick}" Margin="0,12,0,4" />
+                                            <WrapPanel>
+                                                <ComboBox x:Name="MuteProcessChoice" Width="220" Margin="0,4,8,0" DisplayMemberPath="Label"
+                                                          AutomationProperties.Name="{DynamicResource mutePick}" DropDownOpened="MuteProcessChoice_Opened" />
+                                                <Button Margin="0,4,0,0" Content="{DynamicResource muteUntilExit}" Click="MuteUntilExit_Click" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="SceneAppsCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Profiles}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource sceneApps}" />
+                                            </DockPanel>
+                                            <TextBlock Style="{StaticResource SmallHint}" Margin="29,4,0,12" Text="{DynamicResource sceneAppsHint}" />
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="{DynamicResource sceneSave}" Click="SaveAppScene_Click" />
+                                                <TextBox x:Name="AppSceneName" MaxLength="255" AutomationProperties.Name="{DynamicResource sceneAppEmpty}"
+                                                         ToolTip="{DynamicResource sceneAppEmpty}" KeyDown="AppSceneName_KeyDown" />
+                                            </DockPanel>
+                                            <ItemsControl x:Name="SceneAppList">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,9,0,0">
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource SubtleLinkButton}" Margin="12,0,0,0"
+                                                                    Content="{DynamicResource sceneRemove}" Click="RemoveAppScene_Click" />
+                                                            <TextBlock Text="{Binding}" Style="{StaticResource FieldLabel}" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ContentControl>
+
+                                    <ContentControl x:Name="SceneShareCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Swatches}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" Text="{DynamicResource sceneShare}" />
+                                            </DockPanel>
+                                            <TextBlock Style="{StaticResource SmallHint}" Margin="29,4,0,8" Text="{DynamicResource scenePrivacy}" />
+                                            <WrapPanel Margin="29,0,0,0">
+                                                <Button Margin="0,4,8,0" Content="{DynamicResource visualExport}" Click="ExportVisual_Click" />
+                                                <Button Margin="0,4,0,0" Content="{DynamicResource visualImport}" Click="ImportVisual_Click" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+                                </StackPanel>
+                            </ScrollViewer>
                         </Grid>
 
                         <Grid x:Name="SilencePage" Visibility="Collapsed">
@@ -2534,7 +2881,7 @@
                                             <StackPanel>
                                                 <DockPanel>
                                                     <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Update}" />
-                                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}" Text="ClickShow++ 3.2.0" />
+                                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}" Text="ClickShow++ 3.3.0" />
                                                 </DockPanel>
                                                 <TextBlock
                                                     x:Name="UpdateSub"
@@ -3242,7 +3589,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v3.2.0" />
+                                                Text="v3.3.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

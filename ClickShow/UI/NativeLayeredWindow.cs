@@ -169,6 +169,24 @@ namespace ClickShow
             }
         }
 
+        internal unsafe bool PresentScreenShade(FocusBeacon.ScreenShade shade, FocusBeacon.ScreenShade previous)
+        {
+            lock (_sync)
+            {
+                if (_disposed) return false;
+                var bounds = shade.Bounds;
+                EnsureDib(bounds.Width, bounds.Height, createDrawingSurface: false);
+                if (_bits == IntPtr.Zero) return false;
+                var dirty = shade.Paint(new Span<uint>((void*)_bits, _bufferWidth * _bufferHeight), previous);
+                if (bounds == previous.Bounds && shade.Opacity == previous.Opacity)
+                {
+                    var blend = new BlendFunction { SourceConstantAlpha = shade.Opacity, AlphaFormat = AC_SRC_ALPHA };
+                    if (DragCanvas.Upload(_hwnd, _memoryDc, bounds, blend, false, dirty)) return true;
+                }
+                return PresentCore(bounds.X, bounds.Y, shade.Opacity);
+            }
+        }
+
         public bool PresentPixels(
             byte[] premultipliedBgra,
             int pixelWidth,

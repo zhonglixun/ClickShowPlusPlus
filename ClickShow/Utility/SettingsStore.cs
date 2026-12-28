@@ -176,7 +176,7 @@ namespace ClickShow.Utility
 
         public static AppSetting ImportFrom(string path) => SettingsJson.Parse(File.ReadAllText(path));
 
-        /// <summary>在换入或保存前完整检查两套外观，不修改对象，也不触发变更事件。</summary>
+        /// <summary>在换入或保存前完整检查设置及所有外观，不修改对象，也不触发变更事件。</summary>
         internal static void Validate(AppSetting setting)
         {
             ArgumentNullException.ThrowIfNull(setting);
@@ -185,7 +185,29 @@ namespace ClickShow.Utility
             Require(setting.Language == "" || Languages.Supported.Contains(setting.Language), nameof(setting.Language));
             Require(AccentPalette.IsKnown(setting.AccentColor), nameof(setting.AccentColor));
             ValidateColor(setting.CustomAccentColor, nameof(setting.CustomAccentColor));
+            Require(Enum.IsDefined(setting.FocusActivation), nameof(setting.FocusActivation));
+            Require(AppSetting.FocusColorModes.Contains(setting.FocusColorMode), nameof(setting.FocusColorMode));
+            if (setting.FocusColor != "" || setting.FocusColorMode == "Custom")
+                ValidateColor(setting.FocusColor, nameof(setting.FocusColor));
             Require(setting.FrameRate is 0 or (>= 30 and <= 120), nameof(setting.FrameRate));
+
+            const string displayPrefix = @"\\.\DISPLAY";
+            var displays = setting.TargetDisplays;
+            Require(displays is { Length: <= 64 }
+                && displays.Distinct(StringComparer.OrdinalIgnoreCase).Count() == displays.Length,
+                nameof(setting.TargetDisplays));
+            foreach (var display in displays)
+                Require(display is { Length: < 32 } && display.Length > displayPrefix.Length
+                    && display.StartsWith(displayPrefix, StringComparison.OrdinalIgnoreCase)
+                    && display.AsSpan(displayPrefix.Length).IndexOfAnyExcept("0123456789".AsSpan()) < 0,
+                    nameof(setting.TargetDisplays));
+
+            // 空串禁用；快捷键语法由注册端解析。
+            const int maxShortcutLength = 64;
+            Require(setting.ToggleShortcut is { Length: <= maxShortcutLength }, nameof(setting.ToggleShortcut));
+            Require(setting.PresentationShortcut is { Length: <= maxShortcutLength }, nameof(setting.PresentationShortcut));
+            Require(setting.FocusShortcut is { Length: <= maxShortcutLength }, nameof(setting.FocusShortcut));
+
             Require(SideButtonTrigger.IsValidStored(setting.SideButton1Trigger), nameof(setting.SideButton1Trigger));
             Require(SideButtonTrigger.IsValidStored(setting.SideButton2Trigger), nameof(setting.SideButton2Trigger));
             Require(setting.SideButtonRules != null && setting.SideButtonRules.Count <= 64,
@@ -226,23 +248,35 @@ namespace ClickShow.Utility
 
             ValidateAppearance(setting.Light, nameof(setting.Light));
             ValidateAppearance(setting.Dark, nameof(setting.Dark));
+            Require(setting.AppProfiles != null, nameof(setting.AppProfiles));
+            foreach (var (name, profile) in setting.AppProfiles)
+            {
+                Require(name is { Length: > 4 and <= 255 }
+                    && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                    && name.IndexOfAny(InvalidFileNameChars) < 0
+                    && !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(name)),
+                    nameof(setting.AppProfiles));
+                ValidateAppearance(profile?.Appearance, $"AppProfiles[{name}].Appearance");
+            }
+            if (setting.PresentationProfile != null)
+                ValidateAppearance(setting.PresentationProfile.Appearance, "PresentationProfile.Appearance");
         }
 
-        private static void ValidateAppearance(AppearanceSetting appearance, string path)
+        internal static void ValidateAppearance(AppearanceSetting appearance, string path)
         {
             Require(appearance != null, path);
             // 早期版本允许 10 px 浮标和 100–800 ms 波纹；范围比较也会拒绝 NaN 和无穷大。
             Require(appearance.IndicatorSize is >= 50 and <= 400, path + ".IndicatorSize");
             Require(appearance.HoverDotSize is >= 10 and <= 200, path + ".HoverDotSize");
             Require(appearance.RippleDurationMs is >= 100 and <= 800, path + ".RippleDurationMs");
+            Require(Enum.IsDefined(appearance.DoubleClickStyle), path + ".DoubleClickStyle");
             Require(appearance.ScrollUpStartDistance is >= 8 and <= 36, path + ".ScrollUpStartDistance");
             Require(appearance.ScrollDownStartDistance is >= 8 and <= 36, path + ".ScrollDownStartDistance");
             Require(appearance.ScrollTravelDistance is >= 4 and <= 30, path + ".ScrollTravelDistance");
             Require(RippleEasingFactory.Supported.Contains(appearance.RippleEasing), path + ".RippleEasing");
             Require(appearance.RipplePreset == "Custom" || RippleThemePresets.Ids.Contains(appearance.RipplePreset),
                 path + ".RipplePreset");
-            Require(appearance.ScrollFeedbackColorMode is "Left" or "Middle" or "Right" or "XButton1" or "XButton2" or "Custom",
-                path + ".ScrollFeedbackColorMode");
+            Require(IsButtonOrCustom(appearance.ScrollFeedbackColorMode), path + ".ScrollFeedbackColorMode");
             ValidateColor(appearance.ScrollFeedbackColor, path + ".ScrollFeedbackColor");
             Require(AppearanceSetting.TrailColorModes.Contains(appearance.TrailColorMode), path + ".TrailColorMode");
             ValidateColor(appearance.TrailColor, path + ".TrailColor");
@@ -263,6 +297,9 @@ namespace ClickShow.Utility
                 ValidateColor(button.Color, field + ".Color");
             }
         }
+
+        private static bool IsButtonOrCustom(string mode) =>
+            mode is "Left" or "Middle" or "Right" or "XButton1" or "XButton2" or "Custom";
 
         // WPF 画刷和原生效果均支持 #RRGGBB / #AARRGGBB。
         internal static bool IsValidColor(string color) =>

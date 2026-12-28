@@ -12,7 +12,7 @@ namespace ClickShow.Utility
     /// <summary>导入、启动和备份共用的格式识别与迁移。只有通过完整校验的配置才能返回。</summary>
     internal static class SettingsJson
     {
-        private static readonly JsonNodeOptions NodeOptions = new() { PropertyNameCaseInsensitive = true };
+        internal static readonly JsonNodeOptions NodeOptions = new() { PropertyNameCaseInsensitive = true };
         private static readonly string[] AppearanceFields = typeof(AppearanceSetting).GetProperties()
             .Where(property => property.CanWrite)
             .Select(property => property.Name)
@@ -27,7 +27,31 @@ namespace ClickShow.Utility
                     throw new InvalidDataException("Expected a ClickShow settings object.");
                 }
 
+                if (root[nameof(AppSetting.AppProfiles)] is JsonObject profiles)
+                {
+                    foreach (var pair in profiles)
+                        VisualProfile.ValidateJson(pair.Value);
+                }
+                if (root[nameof(AppSetting.PresentationProfile)] is { } presentation)
+                    VisualProfile.ValidateJson(presentation);
+
                 var setting = MyJsonConverter.Deserialize<AppSetting>(json);
+                if (!root.ContainsKey(nameof(AppSetting.TargetDisplays)) && root.TryGetPropertyValue("TargetDisplay", out var oldDisplay))
+                {
+                    var name = oldDisplay?.GetValue<string>() ?? throw new InvalidDataException("Invalid TargetDisplay.");
+                    if (name != "") setting.TargetDisplays = new[] { name };
+                }
+                if (!root.ContainsKey(nameof(AppSetting.FocusColorMode)) && !string.IsNullOrEmpty(setting.FocusColor))
+                    setting.FocusColorMode = "Custom";
+                // Only migrate the untouched preview trio, never individually edited or cleared keys.
+                if (!root.ContainsKey(nameof(AppSetting.FocusColor))
+                    && setting.ToggleShortcut == "Ctrl+Alt+F8" && setting.PresentationShortcut == "Ctrl+Alt+F9"
+                    && setting.FocusShortcut == "Ctrl+Alt+F10")
+                {
+                    setting.ToggleShortcut = AppSetting.DefaultToggleShortcut;
+                    setting.PresentationShortcut = AppSetting.DefaultPresentationShortcut;
+                    setting.FocusShortcut = AppSetting.DefaultFocusShortcut;
+                }
                 // Upgrades and legacy imports keep the look they were saved with.
                 if (!root.ContainsKey(nameof(AppSetting.EnableGlow))) setting.EnableGlow = false;
                 if (root.ContainsKey("Light") || root.ContainsKey("Dark"))

@@ -163,10 +163,17 @@ namespace ClickShow.Utility
 
         internal static bool ShouldSuppress(IntPtr hwnd, bool fullscreen, bool borderlessFullscreen,
             HashSet<string> silentApps, HashSet<string> whitelist = null)
+            => SuppressionReason(hwnd, fullscreen, borderlessFullscreen, silentApps, whitelist) != null;
+
+        internal static string ExecutableFor(IntPtr hwnd) =>
+            hwnd == IntPtr.Zero ? null : GetForegroundSnapshot(hwnd).ExecutableName;
+
+        internal static string SuppressionReason(IntPtr hwnd, bool fullscreen, bool borderlessFullscreen,
+            HashSet<string> silentApps, HashSet<string> whitelist)
         {
-            if (hwnd == IntPtr.Zero) return false;
+            if (hwnd == IntPtr.Zero) return null;
             var snapshot = GetForegroundSnapshot(hwnd);
-            return ShouldSuppress(
+            if (!ShouldSuppress(
                 snapshot.ProcessId == OwnProcessId,
                 snapshot.ProcessName,
                 snapshot.ExecutableName,
@@ -176,7 +183,10 @@ namespace ClickShow.Utility
                 fullscreen,
                 borderlessFullscreen,
                 silentApps,
-                whitelist);
+                whitelist)) return null;
+            if (snapshot.ProcessId == OwnProcessId) return "statusEditing";
+            return silentApps != null && snapshot.ProcessName != null && (silentApps.Contains(snapshot.ProcessName)
+                || silentApps.Contains(snapshot.ExecutableName)) ? "statusApp" : "statusFull";
         }
 
         internal static bool ShouldSuppress(

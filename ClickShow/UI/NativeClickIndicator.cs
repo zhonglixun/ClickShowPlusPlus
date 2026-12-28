@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using ClickShow.Settings;
 
 namespace ClickShow
 {
@@ -49,7 +50,10 @@ namespace ClickShow
         private double _endScale;
 
         public NativeClickIndicator() => _draw = Draw;
-        public bool IsPreview => _clip.HasValue;
+        private DoubleClickMotion _motion;
+        private bool _outer;
+        internal double? TapStart { get; set; }
+        public bool IsPreview { get; private set; }
         public bool IsIdle { get; private set; } = true;
         public double LastUse { get; private set; }
         public bool NeedsFrame => !IsIdle && (_phase == Phase.Expand || _settling
@@ -58,14 +62,18 @@ namespace ClickShow
 
         public void Begin(Point center, double dpi, EffectStyle style, int argb,
             double now, bool holding, Rectangle? clip, bool secondary = false, bool pressed = false,
-            float handoff = 0f)
+            float handoff = 0f, Rectangle? displayClip = null)
         {
-            _clip = clip;
+            IsPreview = clip.HasValue;
+            _clip = clip ?? displayClip;
+            _motion = null;
+            _outer = false;
+            TapStart = null;
             if (!style.Glow) _glow = null;
             else if (_glow == null) _glow = new GlowContour(argb);
             else if (_argb != argb) _glow.SetColor(argb);
             // Only the pixel path uses source cropping. Clear it when a pooled ring goes classic.
-            _window.Clip = style.Glow ? clip : null;
+            _window.Clip = style.Glow ? _clip : null;
             _argb = argb;
             _phase = pressed ? Phase.Press : holding ? Phase.Hold : Phase.Expand;
             _lastMotion = _contactStart = now;
@@ -154,18 +162,23 @@ namespace ClickShow
         private bool RedrawDue(double now) => NeedsFrame
             && (!_windowMoveMode || now - _lastMoveRender >= MoveModeRenderInterval - 0.000001);
 
-        public void MoveHold(Point point, double dpi, double sizeDip, double now)
-            => UpdateHold(point, dpi, sizeDip, now, releasing: false);
+        public void MoveHold(Point point, double dpi, double sizeDip, double now, Rectangle? displayClip = null)
+            => UpdateHold(point, dpi, sizeDip, now, displayClip, releasing: false);
 
-        public void ReleaseAt(Point point, double dpi, double sizeDip, double now)
+        public void ReleaseAt(Point point, double dpi, double sizeDip, double now, Rectangle? displayClip = null)
         {
-            UpdateHold(point, dpi, sizeDip, now, releasing: true);
+            UpdateHold(point, dpi, sizeDip, now, displayClip, releasing: true);
             Release(now);
         }
 
-        private void UpdateHold(Point point, double dpi, double sizeDip, double now, bool releasing)
+        private void UpdateHold(Point point, double dpi, double sizeDip, double now, Rectangle? displayClip, bool releasing)
         {
             if (_phase == Phase.Expand || IsIdle) return;
+            if (!IsPreview && _clip != displayClip)
+            {
+                _clip = displayClip;
+                if (_glow != null) _window.Clip = displayClip;
+            }
             bool wasAnimating = NeedsFrame;
             if (_glow != null && _phase == Phase.Hold && _inertia)
             {
@@ -199,7 +212,7 @@ namespace ClickShow
             // frames only shift the cached image, never submit a second HWND move.
             if (resized) _lastMoveRender = double.NegativeInfinity;
             if (releasing || RedrawDue(now)) return;
-            if (resized || (wasAnimating && !NeedsFrame) || (moved && IsPreview && _glow == null))
+            if (resized || (wasAnimating && !NeedsFrame) || (moved && _clip.HasValue && _glow == null))
                 Render(CurrentHold(now), ContactLight(now));
             else if (moved)
                 _window.Present(point.X - _buffer / 2, point.Y - _buffer / 2, _alpha, _windowMoveMode);
@@ -218,6 +231,24 @@ namespace ClickShow
             _lastMoveRender = now;
         }
 
+        private double VisibleScale(Pose pose) =>
+            pose.Scale * (1 - 2 * EvaluateStrokePixels(pose.Stroke, _dpi, pose.Scale) / _size);
+
+        internal void PairFirst(DoubleClickMotion motion, double now)
+        {
+            if (IsIdle || _phase != Phase.Expand || now >= _start + _duration) return;
+            var (pose, light) = Expansion(now);
+            motion.SetFirst(pose with { Scale = VisibleScale(pose) }, light);
+            _motion = motion;
+            _outer = true;
+        }
+
+        internal void PairSecond(DoubleClickMotion motion, double now)
+        {
+            motion.Release(now, VisibleScale(_from));
+            _motion = motion;
+        }
+
         public void Tick(double now)
         {
             if (!RedrawDue(now)) return;
@@ -229,20 +260,34 @@ namespace ClickShow
                 if (now - _contactStart >= .13) _handoff = 0;
                 Render(CurrentHold(now), ContactLight(now));
             }
+            else if (_motion != null && !(_outer && _motion.Style == DoubleClickStyle.Lens))
+            {
+                var frame = _motion.Sample(now, _outer);
+                if (frame.Pose.Alpha <= 0) Stop(now);
+                else Render(frame.Pose, frame.Light, paired: true);
+            }
             else if (elapsed >= _duration) Stop(now);
             else
             {
-                double p = elapsed / _duration;
-                double eased = EvaluateEasing(p);
-                var pose = Expand(_from, p, eased, _endScale);
-                if (_glow != null)
-                {
-                    var alpha = Math.Min(1, _from.Alpha + .18 * Math.Sin(Math.PI * p))
-                        * (.5 + .5 * Math.Cos(Math.PI * Math.Clamp((p - .1) / .9, 0, 1)));
-                    pose = pose with { Alpha = alpha, Stroke = _from.Stroke + (1.15 - _from.Stroke) * p };
-                }
-                Render(pose, _glow == null ? default : _releaseLight.Expand((float)p, (float)eased));
+                var (pose, light) = Expansion(now);
+                if (_outer) pose = pose with { Alpha = pose.Alpha * _motion.FirstFade(now) };
+                if (pose.Alpha <= 0) Stop(now);
+                else Render(pose, light);
             }
+        }
+
+        private (Pose, GlowContour.Light) Expansion(double now)
+        {
+            double p = Math.Max(0, now - _start) / _duration;
+            double eased = EvaluateEasing(p);
+            var pose = Expand(_from, p, eased, _endScale);
+            if (_glow != null)
+            {
+                var alpha = Math.Min(1, _from.Alpha + .18 * Math.Sin(Math.PI * p))
+                    * (.5 + .5 * Math.Cos(Math.PI * Math.Clamp((p - .1) / .9, 0, 1)));
+                pose = pose with { Alpha = alpha, Stroke = _from.Stroke + (1.15 - _from.Stroke) * p };
+            }
+            return (pose, _glow == null ? default : _releaseLight.Expand((float)p, (float)eased));
         }
 
         internal static double ClickEndScale(bool glow) => glow ? GlowClickEndScale : 1.0;
@@ -340,12 +385,12 @@ namespace ClickShow
         }
 
         private byte _alpha;
-        private void Render(Pose pose, GlowContour.Light light)
+        private void Render(Pose pose, GlowContour.Light light, bool paired = false)
         {
             var stroke = EvaluateStrokePixels(pose.Stroke, _dpi, pose.Scale);
             int alpha = (int)Math.Round((byte)(_argb >> 24) * Math.Clamp(pose.Alpha, 0, 1));
             _alpha = (byte)alpha;
-            var diameter = Math.Max(1f, (_size - stroke * 2) * (float)pose.Scale);
+            var diameter = Math.Max(1f, (paired ? _size : _size - stroke * 2) * (float)pose.Scale);
             var x = _center.X - _buffer / 2;
             var y = _center.Y - _buffer / 2;
             if (_glow != null)
@@ -357,8 +402,9 @@ namespace ClickShow
 
             _pen.Color = Color.FromArgb(255, Color.FromArgb(_argb));
             _pen.Width = stroke;
-            var offset = (_buffer - diameter) * .5f;
-            _ellipse = new RectangleF(offset, offset, diameter, diameter);
+            float stretch = .155f * light.Stretch * (light.Heading == 0 ? 1 : -1);
+            float width = diameter * (1 + stretch), height = diameter * (1 - stretch);
+            _ellipse = new RectangleF((_buffer - width) * .5f, (_buffer - height) * .5f, width, height);
             if (_clip is Rectangle clip)
             {
                 _localClip = clip;
@@ -370,7 +416,7 @@ namespace ClickShow
 
         private void Draw(Graphics graphics)
         {
-            if (IsPreview) graphics.SetClip(_localClip, CombineMode.Replace);
+            if (_clip.HasValue) graphics.SetClip(_localClip, CombineMode.Replace);
             graphics.DrawEllipse(_pen, _ellipse);
         }
     }

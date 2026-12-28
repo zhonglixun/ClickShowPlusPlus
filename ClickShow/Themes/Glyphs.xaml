@@ -54,6 +54,18 @@
             <Path Style="{StaticResource GlyphDetail}" Data="M19,3.5 V8.5 M16.5,6 H21.5" />
         </Canvas>
     </DataTemplate>
+    <DataTemplate x:Key="Glyph.Power">
+        <Canvas>
+            <Path Style="{StaticResource GlyphLine}" Data="M7.4,5.6 A8.5,8.5 0 1 0 16.6,5.6" />
+            <Path Style="{StaticResource GlyphDetail}" StrokeThickness="2.3" Data="M12,2.8 V11.8" />
+        </Canvas>
+    </DataTemplate>
+    <DataTemplate x:Key="Glyph.Keyboard">
+        <Canvas>
+            <Path Style="{StaticResource GlyphLine}" Data="M5,5 H19 Q22,5 22,8 V16 Q22,19 19,19 H5 Q2,19 2,16 V8 Q2,5 5,5 Z M6,9 h.2 M10,9 h.2 M14,9 h.2 M18,9 h.2 M6,12 h.2 M10,12 h.2 M14,12 h.2 M18,12 h.2" />
+            <Path Style="{StaticResource GlyphDetail}" Data="M9,15.5 H15" />
+        </Canvas>
+    </DataTemplate>
     <DataTemplate x:Key="Glyph.Silence">
         <Canvas>
             <Path Style="{StaticResource GlyphLine}" Data="M19.7,15 A8.9,8.9 0 1 1 9,4.3 A8.55,8.55 0 0 0 19.7,15 Z" />

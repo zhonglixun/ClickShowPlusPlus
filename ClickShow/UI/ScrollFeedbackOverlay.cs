@@ -82,6 +82,7 @@ namespace ClickShow
         internal bool Glow { get; set; }
         internal ScrollFeedbackStyle ScrollStyle { get; set; }
         internal Rectangle? Clip { get; set; }
+        internal Rectangle? DisplayClip { get; set; }
 
         internal void Prewarm()
         {
@@ -139,9 +140,9 @@ namespace ClickShow
                 if (_previous?.Motion.IsActive == true)
                 {
                     if (exit <= 0) _previous.Stop();
-                    else _previous.Paint(x, y, _dpi, nowSeconds, _outgoingGain * exit, ScrollStyle, Glow, Clip);
+                    else _previous.Paint(x, y, _dpi, nowSeconds, _outgoingGain * exit, ScrollStyle, Glow, Clip ?? DisplayClip);
                 }
-                if (_current.Paint(x, y, _dpi, nowSeconds, enter, ScrollStyle, Glow, Clip)) return true;
+                if (_current.Paint(x, y, _dpi, nowSeconds, enter, ScrollStyle, Glow, Clip ?? DisplayClip)) return true;
                 Stop();
                 return false;
             }

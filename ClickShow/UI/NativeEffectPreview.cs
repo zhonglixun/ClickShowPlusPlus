@@ -288,6 +288,7 @@ namespace ClickShow.UI
         public static readonly DependencyProperty TrailFadeMsProperty = Register(nameof(TrailFadeMs), 180);
         public static readonly DependencyProperty TrailAutomaticProperty = Register(nameof(TrailAutomatic), false);
         public static readonly DependencyProperty TrailMorphProperty = Register(nameof(TrailMorph), true);
+        public static readonly DependencyProperty TrailShapingProperty = Register(nameof(TrailShaping), false);
         public static readonly DependencyProperty ActiveProperty = Register(nameof(Active), true,
             FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault);
 
@@ -340,6 +341,7 @@ namespace ClickShow.UI
         public int TrailFadeMs { get => (int)GetValue(TrailFadeMsProperty); set => SetValue(TrailFadeMsProperty, value); }
         public bool TrailAutomatic { get => (bool)GetValue(TrailAutomaticProperty); set => SetValue(TrailAutomaticProperty, value); }
         public bool TrailMorph { get => (bool)GetValue(TrailMorphProperty); set => SetValue(TrailMorphProperty, value); }
+        public bool TrailShaping { get => (bool)GetValue(TrailShapingProperty); set => SetValue(TrailShapingProperty, value); }
         public bool Active { get => (bool)GetValue(ActiveProperty); set => SetValue(ActiveProperty, value); }
 
         public void Replay()
@@ -363,6 +365,7 @@ namespace ClickShow.UI
                 || e.Property == ScrollUpStartProperty || e.Property == ScrollTravelProperty
                 || e.Property == TrailColorHexProperty || e.Property == TrailLengthProperty
                 || e.Property == TrailAutomaticProperty || e.Property == TrailMorphProperty
+                || e.Property == TrailShapingProperty
                 || e.Property == TrailFadeMsProperty || e.Property == TrailSpeedProperty
                 || e.Property == ActiveProperty)
             {
@@ -429,7 +432,7 @@ namespace ClickShow.UI
             {
                 _trail ??= new TrailPlayback();
                 var options = new TrailOptions(true, TrailSpeed, (int)Math.Round(TrailLength), TrailFadeMs,
-                    TrailAutomatic, EffectColorMaterial.ParseArgb(TrailColorHex), TrailMorph, Glow);
+                    TrailAutomatic, EffectColorMaterial.ParseArgb(TrailColorHex), TrailMorph, Glow, TrailShaping);
                 _trail.Draw(this, dc, Seconds, options);
                 return;
             }

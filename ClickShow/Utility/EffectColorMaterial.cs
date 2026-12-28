@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
 using ClickShow;
+using ClickShow.Settings;
 
 namespace ClickShow.Utility
 {
@@ -66,13 +67,15 @@ namespace ClickShow.Utility
         }
     }
 
-    /// <summary>MultiBinding converter: configured colour + app Glow/Classic mode.</summary>
+    /// <summary>Configured colour, global style and optional marker override.</summary>
     public sealed class EffectSwatchBrushConverter : IMultiValueConverter
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
             var hex = values != null && values.Length > 0 ? values[0] as string : null;
             var glow = values != null && values.Length > 1 && values[1] is bool enabled && enabled;
+            if (values is [_, _, HoverDotEffect effect])
+                glow = EffectStyle.ResolveHoverGlow(effect, glow);
             return EffectColorMaterial.CreateBrush(hex, glow);
         }
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Runtime.InteropServices;
 
 namespace ClickShow.Utility
@@ -8,6 +10,14 @@ namespace ClickShow.Utility
     /// </summary>
     public static class MonitorHelper
     {
+        internal static Dictionary<string, Rectangle> ConnectedDisplays()
+        {
+            var result = new Dictionary<string, Rectangle>(StringComparer.OrdinalIgnoreCase);
+            foreach (var screen in System.Windows.Forms.Screen.AllScreens)
+                result[screen.DeviceName] = screen.Bounds;
+            return result;
+        }
+
         [DllImport("user32.dll")]
         private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
 
@@ -160,7 +170,7 @@ namespace ClickShow.Utility
         }
 
         /// <summary>
-        /// 返回该坐标所在显示器的工作区边界（物理像素，不含任务栏）。
+        /// 返回该坐标所在显示器的工作区边界（物理像素，默认不含任务栏）。
         /// 用于创建一个静止的透明覆盖窗口，让反馈元素在窗口内部移动，
         /// 同时避免覆盖任务栏、触发通知区重绘。
         /// </summary>
@@ -170,7 +180,8 @@ namespace ClickShow.Utility
             out int left,
             out int top,
             out int width,
-            out int height)
+            out int height,
+            bool includeTaskbar = false)
         {
             left = 0;
             top = 0;
@@ -195,10 +206,11 @@ namespace ClickShow.Utility
                     return false;
                 }
 
-                left = info.rcWork.Left;
-                top = info.rcWork.Top;
-                width = info.rcWork.Right - info.rcWork.Left;
-                height = info.rcWork.Bottom - info.rcWork.Top;
+                var bounds = includeTaskbar ? info.rcMonitor : info.rcWork;
+                left = bounds.Left;
+                top = bounds.Top;
+                width = bounds.Right - bounds.Left;
+                height = bounds.Bottom - bounds.Top;
                 return width > 0 && height > 0;
             }
             catch

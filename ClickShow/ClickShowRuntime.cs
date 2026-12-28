@@ -27,7 +27,7 @@ namespace ClickShow
     /// hook and desktop effects, and deliberately has no dependency on a
     /// settings window instance.
     /// </summary>
-    public sealed class ClickShowRuntime : IDisposable
+    public sealed partial class ClickShowRuntime : IDisposable
     {
         public sealed class UpdateProgressInfo
         {
@@ -138,7 +138,7 @@ namespace ClickShow
             set
             {
                 _captureArmed = value;
-                if (value) _effects?.CancelInput();
+                if (value) CancelInput();
             }
         }
         internal EffectRenderer Effects => _effects;
@@ -153,7 +153,7 @@ namespace ClickShow
                     return;
                 }
                 _trayPauseRipples = value;
-                _effects?.Configure(_setting, value);
+                ConfigureEffects();
                 RipplePauseChanged?.Invoke(this, EventArgs.Empty);
                 RefreshTrayTooltip();
             }
@@ -309,17 +309,15 @@ namespace ClickShow
                 ApplySettings();
                 return;
             }
-            _effects.MotionTrackingChanged += wants =>
+            _effects.MotionTrackingChanged += _ =>
             {
-                if (_disposed) return;
-                _input?.Post(() =>
-                {
-                    if (_mouseHook != null) _mouseHook.TrackMouseMove = wants;
-                });
+                if (!_disposed) _input?.Post(RefreshMouseTracking);
             };
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.DisplaySettingsChanging += OnDisplayChanging;
+            SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+            _shortcuts = new SceneShortcuts(OnShortcut);
             ApplySettings();
             CreateTaskbarIcon();
             if (!string.IsNullOrEmpty(startupNotice))
@@ -347,7 +345,7 @@ namespace ClickShow
                     _swapSideButtons);
 
                 _mouseHook = new MouseHook.MouseHook();
-                _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
+                ConfigureFocusInput();
                 _mouseHook.MouseDown += MouseHookOnMouseDown;
                 _mouseHook.MouseMove += MouseHookOnMouseMove;
                 _mouseHook.MouseUp += MouseHookOnMouseUp;
@@ -382,7 +380,8 @@ namespace ClickShow
             try
             {
                 _swapSideButtons = _setting.SideButtonsSwapped;
-                _effects?.Configure(_setting, TrayPauseRipples);
+                _shortcuts?.Apply(_setting);
+                ConfigureEffects();
                 if (_input != null && !_disposed)
                 {
                     var trigger1 = _setting.SideButton1Trigger;
@@ -391,8 +390,7 @@ namespace ClickShow
                     _input.Invoke(() =>
                     {
                         _rawSideButtons?.Configure(trigger1, trigger2, rules, _swapSideButtons);
-                        if (_mouseHook != null)
-                            _mouseHook.TrackMouseMove = _effects?.WantsMotionEvents == true;
+                        ConfigureFocusInput();
                     });
                 }
                 RefreshTrayTooltip();
@@ -426,11 +424,20 @@ namespace ClickShow
         }
 
         // Shell transitions can interrupt the input stream without a final mouse event.
-        private void OnSessionSwitch(object sender, SessionSwitchEventArgs e) => _effects?.CancelInput();
-        private void OnDisplayChanging(object sender, EventArgs e) => _effects?.CancelInput();
+        private void CancelInput()
+        {
+            _input?.Post(InterruptGestures);
+            _effects?.CancelInput();
+        }
+        private void OnSessionSwitch(object sender, SessionSwitchEventArgs e) => CancelInput();
+        private void OnDisplayChanging(object sender, EventArgs e) => CancelInput();
+        private void OnDisplayChanged(object sender, EventArgs e) => _ui.InvokeAsync(() =>
+        {
+            if (!_disposed) ApplySettings();
+        });
         private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
-            if (e.Mode == PowerModes.Suspend || e.Mode == PowerModes.Resume) _effects?.CancelInput();
+            if (e.Mode == PowerModes.Suspend || e.Mode == PowerModes.Resume) CancelInput();
         }
 
         public void Dispose()
@@ -444,6 +451,9 @@ namespace ClickShow
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             SystemEvents.DisplaySettingsChanging -= OnDisplayChanging;
+            SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+            _shortcuts?.Dispose();
+            EndMute();
             _updateDownloadCancellation?.Cancel();
             _updateDownloadCancellation?.Dispose();
             _updateDownloadCancellation = null;
@@ -548,6 +558,7 @@ namespace ClickShow
             _trayMenu.Items.Add(_updateMenuItem);
             _trayMenu.Items.Add(_updateMenuSeparator);
             _trayMenu.Items.Add(_openSettingsMenuItem);
+            AddSceneMenuItems();
             _trayMenu.Items.Add(_pauseMenuItem);
             _trayMenu.Items.Add(_hoverDotMenuItem);
             _trayMenu.Items.Add(new Separator());
@@ -555,7 +566,7 @@ namespace ClickShow
             _trayMenu.Opened += (_, _) =>
             {
                 _menuOpen = true;
-                _effects?.CancelInput();
+                CancelInput();
                 RefreshTrayMenuState();
             };
             _trayMenu.Closed += (_, _) => _menuOpen = false;
@@ -579,6 +590,12 @@ namespace ClickShow
             _taskbarIcon.TrayLeftMouseUp += (_, _) =>
                 System.Windows.Application.Current.Dispatcher.InvokeAsync(
                     () => ShowSettingsRequested?.Invoke(this, EventArgs.Empty));
+            _taskbarIcon.TrayMouseMove += (_, _) =>
+            {
+                if (Environment.TickCount64 < _nextTrayCheck) return;
+                _nextTrayCheck = Environment.TickCount64 + 300;
+                RefreshTrayTooltip();
+            };
             RefreshTrayTooltip();
             if (!SettingsStore.IsIsolatedDataDirectory) _ = CheckUpdateAvailabilityLaterAsync();
         }
@@ -590,13 +607,15 @@ namespace ClickShow
                 return;
             }
             _openSettingsMenuItem.Header = L("trayOpenSettings");
+            RefreshSceneMenu();
             _pauseMenuItem.Header = L("showRipples");
             _hoverDotMenuItem.Header = L("secHoverDot");
             _exitMenuItem.Header = L("trayExit");
             _pauseMenuItem.IsEnabled = HookStarted;
             _pauseMenuItem.IsChecked = !TrayPauseRipples;
-            _hoverDotMenuItem.IsEnabled = HookStarted;
-            _hoverDotMenuItem.IsChecked = Setting?.ActiveAppearance.EnableHoverDot == true;
+            var appearance = TrayAppearance;
+            _hoverDotMenuItem.IsEnabled = HookStarted && !Presenting && appearance == _effects?.Configured?.Default;
+            _hoverDotMenuItem.IsChecked = appearance?.Hover == true;
             _updateMenuItem.Visibility = AvailableUpdateVersion == null
                 ? Visibility.Collapsed
                 : Visibility.Visible;
@@ -616,14 +635,16 @@ namespace ClickShow
                 return;
             }
 
-            var appearance = Setting?.ActiveAppearance;
-            var hookReady = HookStarted;
+            var appearance = TrayAppearance;
+            var status = SceneStatus;
+            var hookReady = status is "statusReady" or "statusProfile" or "presentMode" or "statusPaused";
             var rippleOn = hookReady
                 && !TrayPauseRipples
-                && appearance?.EnableClickCircle == true;
-            var hoverDotOn = hookReady && appearance?.EnableHoverDot == true;
+                && appearance?.HasRipples == true;
+            var hoverDotOn = hookReady && appearance?.Hover == true;
             var newline = Environment.NewLine;
             var text = "ClickShow++"
+                + newline + L(status)
                 + newline + L("secRipple") + ": " + L(rippleOn ? "trayStateOn" : "trayStateOff")
                 + newline + L("secHoverDot") + ": " + L(hoverDotOn ? "trayStateOn" : "trayStateOff");
             if (text.Length > MaxNotifyIconTextLength)
@@ -635,7 +656,7 @@ namespace ClickShow
                 }
                 text = text.Substring(0, length).TrimEnd() + "…";
             }
-            _taskbarIcon.ToolTipText = text;
+            if (_taskbarIcon.ToolTipText != text) _taskbarIcon.ToolTipText = text;
         }
 
         private static string L(string key)
@@ -1015,6 +1036,7 @@ namespace ClickShow
 
         private void MouseHookOnMouseDown(object sender, MouseEventArgs e)
         {
+            InterruptGestures();
             if (_menuOpen)
             {
                 var point = e.Location;
@@ -1039,11 +1061,16 @@ namespace ClickShow
 
         private void MouseHookOnMouseMove(int x, int y)
         {
-            if (!_menuOpen && !CaptureArmed) _effects.Move(x, y);
+            if (_menuOpen || CaptureArmed) return;
+            if (_effects.WantsMotionEvents) _effects.Move(x, y);
+            // Only query button/modifier state on a completed shake, never at mouse polling rate.
+            if (_shake != null && !InputBlocked && _shake.Move(x, y, Environment.TickCount64)
+                && !MouseHeld && CursorHelper.Modifiers() == Keys.None) _effects.Focus();
         }
 
         private void MouseHookOnMouseUp(object sender, MouseEventArgs e)
         {
+            InterruptGestures();
             if (e.Button is MouseButtons.XButton1 or MouseButtons.XButton2)
             {
                 ApplyNativeSideButton(e.Button, e.Location, false);
@@ -1102,7 +1129,11 @@ namespace ClickShow
         public void BeginSideButtonCapture(int index)
         {
             if (_disposed) return;
-            _input?.Invoke(() => _rawSideButtons?.BeginCapture(index));
+            _input?.Invoke(() =>
+            {
+                InterruptGestures();
+                _rawSideButtons?.BeginCapture(index);
+            });
         }
 
         public void CancelSideButtonCapture()
@@ -1113,6 +1144,7 @@ namespace ClickShow
 
         private void RawSideButtonMonitor_ButtonEvent(MouseButtons button, bool down, int x, int y)
         {
+            InterruptGestures();
             ApplySideButtonEvent(button, new Point(x, y), down, RawChord);
         }
 
@@ -1209,6 +1241,7 @@ namespace ClickShow
 
         private void Scroll(MouseEventArgs e, bool vertical)
         {
+            InterruptGestures();
             if (!_menuOpen && !CaptureArmed) _effects.Scroll(vertical, e.Location, e.Delta);
         }
     }

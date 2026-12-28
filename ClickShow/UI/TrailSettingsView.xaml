@@ -74,6 +74,16 @@
                 </StackPanel>
             </DockPanel>
 
+            <DockPanel Margin="16,12,0,0" Visibility="{Binding EnableTrail, Converter={StaticResource TrailVisibility}}">
+                <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"
+                          AutomationProperties.Name="{DynamicResource trailShaping}"
+                          AutomationProperties.HelpText="{DynamicResource trailShapingHint}"
+                          IsChecked="{Binding EnableTrailShaping, Mode=TwoWay}" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource trailShaping}" />
+                    <TextBlock Margin="0,3,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource trailShapingHint}" />
+                </StackPanel>
+            </DockPanel>
             <Grid Margin="0,14,0,0" Visibility="{Binding EnableTrail, Converter={StaticResource TrailVisibility}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" MinWidth="104" MaxWidth="168" />

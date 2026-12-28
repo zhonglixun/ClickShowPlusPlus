@@ -1,250 +1,250 @@
 {
-  "version": "3.2.0",
-  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.2.0",
+  "version": "3.3.0",
+  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.3.0",
   "assets": [
     {
-      "name": "ClickShow-Setup-3.2.0.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0.exe",
-      "sha256": "F847681166BCBF9EDC550ABE4A2097D9DEE1C4F3BB02AD0EDF754B623095D062",
-      "size": 67095294
+      "name": "ClickShow-Setup-3.3.0.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe",
+      "sha256": "B42A3EB4F4E28DDD16620EB5DFA03BA6322DBFF9F985C95C46E5F243249AD9EB",
+      "size": 67157176
     },
     {
-      "name": "ClickShow-Setup-3.2.0-lite.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShow-Setup-3.2.0-lite.exe",
-      "sha256": "A66486DBC39E7270AF6680847CA5F37E99E0EAD216DA3B3DE6564E2A81D7B879",
-      "size": 2503810
+      "name": "ClickShow-Setup-3.3.0-lite.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe",
+      "sha256": "7AEB4EBF62D56B341CE98DD1CCBA09C6A46A0EF414E51F47A63A7C423A9AA086",
+      "size": 2553527
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.2.0.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0.zip",
-      "sha256": "941C984FE87D90B741BE994D5098ABFC0DE8279476C635D92337A8D76FE10AD5",
-      "size": 66610937
+      "name": "ClickShowPlusPlus-Portable-3.3.0.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip",
+      "sha256": "D68005BC981487EB70EB6AF0615BB4F1B7BB6FEF39C67B6F417ECA7297AFAC80",
+      "size": 66677995
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.2.0-lite.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.2.0/ClickShowPlusPlus-Portable-3.2.0-lite.zip",
-      "sha256": "DF36CB1178CAC1C526137BA4FCD73A3F65CCB97A22C9932B44E602348F34EA78",
-      "size": 472918
+      "name": "ClickShowPlusPlus-Portable-3.3.0-lite.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip",
+      "sha256": "A9BC3E613E106BDB6DC501FAAC3AD74EFD8D64DBC2A2266BE3A410DDF75FDA9E",
+      "size": 541004
     }
   ],
   "whatsNew": {
     "zh-CN": {
-      "title": "设置更好找，动效更好调",
-      "summary": "升级后沿用现有配置，不会自动打开新手引导。",
+      "title": "找回指针，让观众看清操作",
+      "summary": "凝光聚焦、双击回响和演示模式默认关闭，想用哪项就开哪项。",
       "highlights": [
         {
-          "title": "用 Ctrl+F 搜索设置",
-          "description": "输入「帧率」或「滚轮」，按回车就能跳到对应设置。该项会短暂高亮。"
+          "title": "凝光聚焦",
+          "description": "在「场景」中开启后，轻按两次左 Ctrl。银白光环会跟着指针走，停稳 6 秒或点击后散开。大屏幕上还可以开启「全屏压暗」。"
         },
         {
-          "title": "按卡片恢复默认",
-          "description": "可以单独恢复滚轮反馈，不影响拖尾。导入配置或整体重置后，还能在窗口底部点「撤销」。"
+          "title": "双击回响",
+          "description": "在「外观 → 点击波纹」里给第二次点击选一种动效。上方预览区可以直接双击，比较三种样式。"
         },
         {
-          "title": "用引导重新挑选动效",
-          "description": "在「通用」里点「重新运行新手引导」，先预览再决定。取消时保留原设置。"
+          "title": "录屏时标出鼠标操作",
+          "description": "按 Ctrl+Alt+2 切换演示模式，标出按键、拖动和滚动方向。按 Ctrl+Alt+1 可暂停或恢复全部特效。"
         },
         {
-          "title": "拖动窗口时更跟手",
-          "description": "修复了快速拖动标题栏时提示环明显滞后的问题。「移动惯性」仍按原设置生效。"
+          "title": "只在演示屏上显示",
+          "description": "在「场景」里勾选需要显示特效的屏幕，还可以为不同程序分别保存外观。"
         }
       ]
     },
     "en-US": {
-      "title": "Find and adjust settings faster",
-      "summary": "Your settings carry over. The setup guide is optional.",
+      "title": "Find your pointer and show what you do",
+      "summary": "Pointer spotlight, double-click echo and presentation mode are off by default.",
       "highlights": [
         {
-          "title": "Find settings with Ctrl+F",
-          "description": "Type “frame rate” or “scroll” and press Enter to jump to the highlighted setting."
+          "title": "Pointer spotlight",
+          "description": "Turn it on in Scenes and tap left Ctrl twice. A silver ring follows the pointer. Click or hold still for 6 seconds to dismiss it. On large displays, try dimming the entire screen."
         },
         {
-          "title": "Reset one card at a time",
-          "description": "Reset scroll feedback without changing the pointer trail. After an import or a full reset, Undo appears at the bottom."
+          "title": "Double-click echo",
+          "description": "In Appearance, choose an effect for the second click. Double-click in the preview above to compare the three styles."
         },
         {
-          "title": "Try a different style",
-          "description": "In General, select “Run setup guide again” to preview effects. Cancel to keep your current settings."
+          "title": "Show mouse actions while recording",
+          "description": "Press Ctrl+Alt+2 to toggle presentation mode. It labels clicks, drags and scrolling direction. Ctrl+Alt+1 pauses or resumes all effects."
         },
         {
-          "title": "Less lag when dragging windows",
-          "description": "The ring follows the pointer more closely as you drag a title bar. Your “Motion inertia” setting still applies."
+          "title": "Show effects only on selected displays",
+          "description": "In Scenes, choose the displays your audience can see. You can also save a different look for each app."
         }
       ]
     },
     "ja-JP": {
-      "title": "エフェクトの調整がもっと手軽に",
-      "summary": "更新後も今の設定を引き継ぎます。ガイドは自動では開きません。",
+      "title": "ポインターを見つけて、操作を伝える",
+      "summary": "ポインターライト、ダブルクリックの波紋、プレゼンモードは初期設定ではオフです。",
       "highlights": [
         {
-          "title": "Ctrl+F で設定を検索",
-          "description": "「フレームレート」などと入力して Enter キーを押すと、該当箇所に移動し、項目が強調表示されます。"
+          "title": "ポインターライト",
+          "description": "「シーン」でオンにして左 Ctrl を 2 回押すと、銀白色の光の輪がポインターを追いかけます。クリックするか、6 秒間動かさずにいると消えます。大画面では「画面全体を暗くする」も使えます。"
         },
         {
-          "title": "カードごとに既定値に戻す",
-          "description": "「スクロール表示」などを個別にリセットできます。設定のインポートや一括リセットは、画面下部の「元に戻す」で取り消せます。"
+          "title": "ダブルクリックの波紋",
+          "description": "「外観」で 2 回目のクリックに使うエフェクトを選べます。上のプレビューでダブルクリックして、3 種類を比べてみてください。"
         },
         {
-          "title": "ガイドでエフェクトを試す",
-          "description": "「全般」から「セットアップガイドをもう一度」を選んでプレビューできます。キャンセルすれば設定は変わりません。"
+          "title": "録画中の操作をわかりやすく",
+          "description": "Ctrl+Alt+2 でプレゼンモードを切り替え、クリック、ドラッグ、スクロール方向を表示できます。Ctrl+Alt+1 ですべてのエフェクトを一時停止・再開できます。"
         },
         {
-          "title": "ドラッグ中のリングの遅れを軽減",
-          "description": "ウィンドウを動かすとき、リングがポインターに素早く追従します。「移動の慣性」の設定はそのままです。"
+          "title": "表示する画面を選択",
+          "description": "「シーン」でプレゼン用の画面だけにエフェクトを表示できます。アプリごとに外観を保存することもできます。"
         }
       ]
     },
     "ko-KR": {
-      "title": "마우스 효과를 더 간편하게 조정하세요",
-      "summary": "업데이트 후에도 기존 설정이 유지됩니다.",
+      "title": "포인터를 쉽게 찾고 마우스 동작을 보여 주세요",
+      "summary": "포인터 조명, 더블 클릭 이중 물결, 발표 모드는 기본적으로 꺼져 있습니다.",
       "highlights": [
         {
-          "title": "Ctrl+F로 설정 검색",
-          "description": "‘프레임 속도’ 등을 입력하고 Enter 키를 누르세요. 해당 설정으로 바로 이동하고 항목이 강조 표시됩니다."
+          "title": "포인터 조명",
+          "description": "‘장면’에서 켠 다음 왼쪽 Ctrl 키를 두 번 누르면 은백색 고리가 포인터를 따라갑니다. 클릭하거나 6초간 움직이지 않으면 사라집니다. 큰 화면에서는 ‘화면 전체 어둡게’도 켤 수 있습니다."
         },
         {
-          "title": "카드별로 기본값 복원",
-          "description": "스크롤 피드백만 따로 초기화할 수 있습니다. 설정을 가져오거나 전체를 초기화하면 창 하단에 ‘실행 취소’가 표시됩니다."
+          "title": "더블 클릭 이중 물결",
+          "description": "‘모양’에서 두 번째 클릭의 효과를 선택하세요. 위쪽 미리 보기에서 더블 클릭해 세 가지 스타일을 비교할 수 있습니다."
         },
         {
-          "title": "설정 가이드에서 효과 미리 보기",
-          "description": "‘일반’에서 ‘설정 가이드 다시 실행’을 선택하세요. 미리 본 뒤 취소하면 기존 설정이 유지됩니다."
+          "title": "녹화할 때 마우스 동작 표시",
+          "description": "Ctrl+Alt+2로 발표 모드를 켜고 끄세요. 클릭한 버튼과 드래그, 스크롤 방향이 표시됩니다. Ctrl+Alt+1로 모든 효과를 일시 중지하거나 다시 켤 수 있습니다."
         },
         {
-          "title": "포인터를 더 빠르게 따라오는 링",
-          "description": "창을 끌 때 링이 포인터보다 늦게 움직이는 현상을 줄였습니다. ‘이동 관성’ 설정은 그대로 적용됩니다."
-        }
-      ]
-    },
-    "es-ES": {
-      "title": "Tus ajustes, más a mano",
-      "summary": "La actualización conserva tus ajustes sin abrir la guía.",
-      "highlights": [
-        {
-          "title": "Busca ajustes con Ctrl+F",
-          "description": "Escribe «desplazamiento» y pulsa Intro para ir al ajuste correspondiente. Lo verás resaltado."
-        },
-        {
-          "title": "Restablece una sola tarjeta",
-          "description": "Puedes restablecer la estela por separado. Si importas ajustes o los restableces todos, verás «Deshacer» en la barra inferior."
-        },
-        {
-          "title": "Prueba los efectos con la guía",
-          "description": "En «General», elige «Volver a ejecutar la guía» para probar otros estilos. Si cancelas, tus ajustes no cambian."
-        },
-        {
-          "title": "El anillo sigue mejor al puntero",
-          "description": "Al arrastrar una ventana, el anillo responde con menos retraso. Se respeta el ajuste «Inercia al mover»."
-        }
-      ]
-    },
-    "fr-FR": {
-      "title": "Ajustez vos effets plus facilement",
-      "summary": "La mise à jour conserve vos paramètres sans ouvrir le guide.",
-      "highlights": [
-        {
-          "title": "Rechercher un paramètre avec Ctrl+F",
-          "description": "Saisissez « défilement » et appuyez sur Entrée pour accéder directement au paramètre en surbrillance."
-        },
-        {
-          "title": "Réinitialiser une seule carte",
-          "description": "Réinitialisez la traînée séparément. Après un import ou une réinitialisation complète, « Annuler » apparaît en bas de la fenêtre."
-        },
-        {
-          "title": "Essayer les effets avec le guide",
-          "description": "Dans « Général », choisissez « Relancer le guide de configuration ». Si vous annulez, vos paramètres restent inchangés."
-        },
-        {
-          "title": "Un anneau plus réactif",
-          "description": "L’anneau suit mieux le pointeur quand vous déplacez une fenêtre. Le réglage « Inertie en mouvement » reste pris en compte."
+          "title": "발표 화면에만 효과 표시",
+          "description": "‘장면’에서 효과를 표시할 화면을 선택하세요. 앱마다 다른 모양을 저장할 수도 있습니다."
         }
       ]
     },
     "de-DE": {
-      "title": "Mauseffekte einfacher anpassen",
-      "summary": "Deine Einstellungen bleiben beim Update erhalten.",
+      "title": "Mauszeiger finden und Aktionen zeigen",
+      "summary": "Zeigerlicht, Doppelklick-Echo und Präsentationsmodus sind standardmäßig ausgeschaltet.",
       "highlights": [
         {
-          "title": "Mit Strg+F (Ctrl+F) suchen",
-          "description": "Gib „Bildrate“ ein und drücke die Eingabetaste. Du gelangst direkt zum hervorgehobenen Eintrag."
+          "title": "Zeigerlicht",
+          "description": "Unter „Szenen“ aktivieren und zweimal die linke Strg-Taste drücken. Ein silberner Ring folgt dem Zeiger. Ein Klick oder 6 Sekunden Stillstand blenden ihn aus. Bei Bedarf kannst du den ganzen Bildschirm abdunkeln."
         },
         {
-          "title": "Einzelne Karten zurücksetzen",
-          "description": "Die Mausspur lässt sich separat zurücksetzen. Nach einem Import oder einem vollständigen Reset erscheint unten „Rückgängig“."
+          "title": "Doppelklick-Echo",
+          "description": "Unter „Darstellung“ den Effekt für den zweiten Klick wählen. Per Doppelklick in der Vorschau lassen sich alle drei Stile vergleichen."
         },
         {
-          "title": "Effekte im Assistenten ausprobieren",
-          "description": "Wähle unter „Allgemein“ die Option „Einrichtungsassistent erneut starten“. Wenn du abbrichst, bleibt alles wie zuvor."
+          "title": "Mausaktionen bei Aufnahmen zeigen",
+          "description": "Strg+Alt+2 schaltet den Präsentationsmodus um. Er zeigt Maustasten, Ziehen und Scrollrichtung an. Strg+Alt+1 pausiert alle Effekte oder setzt sie fort."
         },
         {
-          "title": "Der Ring folgt dem Zeiger genauer",
-          "description": "Beim Verschieben eines Fensters reagiert der Ring schneller. Die Einstellung „Bewegungsträgheit“ gilt weiterhin."
+          "title": "Bildschirme auswählen",
+          "description": "Unter „Szenen“ lassen sich die Effekte auf den Präsentationsbildschirm beschränken und für jede App eigene Einstellungen zur Darstellung speichern."
         }
       ]
     },
-    "pt-BR": {
-      "title": "Ajuste os efeitos com mais facilidade",
-      "summary": "A atualização mantém suas configurações sem abrir o guia.",
+    "fr-FR": {
+      "title": "Repérez le pointeur et montrez vos gestes",
+      "summary": "Le halo du pointeur, l’écho du double clic et le mode présentation sont désactivés par défaut.",
       "highlights": [
         {
-          "title": "Pesquise com Ctrl+F",
-          "description": "Digite “taxa de quadros” e pressione Enter para ir direto à opção em destaque."
+          "title": "Halo du pointeur",
+          "description": "Activez-le dans « Scènes », puis appuyez deux fois sur Ctrl gauche. Un anneau argenté suit le pointeur jusqu’au prochain clic ou après 6 secondes d’immobilité. Vous pouvez aussi assombrir tout l’écran."
         },
         {
-          "title": "Restaure os padrões por cartão",
-          "description": "Você pode restaurar só o rastro do ponteiro. Após uma importação ou restauração completa, “Desfazer” aparece na barra inferior."
+          "title": "Écho du double clic",
+          "description": "Dans « Apparence », choisissez l’effet du second clic. Double-cliquez dans l’aperçu pour comparer les trois styles."
         },
         {
-          "title": "Experimente os efeitos no guia",
-          "description": "Em “Geral”, selecione “Executar o guia novamente” para visualizar os efeitos. Se cancelar, suas configurações não mudam."
+          "title": "Montrez vos gestes pendant l’enregistrement",
+          "description": "Ctrl+Alt+2 active ou désactive le mode présentation, qui indique les clics, les glissements et le sens du défilement. Ctrl+Alt+1 suspend ou rétablit tous les effets."
         },
         {
-          "title": "O anel acompanha melhor o ponteiro",
-          "description": "O anel responde com menos atraso ao arrastar uma janela. Sua escolha em “Inércia ao mover” continua valendo."
+          "title": "Choisissez les écrans à utiliser",
+          "description": "Dans « Scènes », limitez les effets à l’écran de présentation ou enregistrez une apparence différente pour chaque application."
         }
       ]
     },
-    "ru-RU": {
-      "title": "Настраивать эффекты стало проще",
-      "summary": "При обновлении ваши настройки сохраняются.",
+    "es-ES": {
+      "title": "Encuentra el puntero y muestra tus acciones",
+      "summary": "El foco del puntero, el eco de doble clic y el modo presentación están desactivados de forma predeterminada.",
       "highlights": [
         {
-          "title": "Поиск настроек с помощью Ctrl+F",
-          "description": "Введите «частота кадров» и нажмите Enter. Программа перейдёт к нужному параметру и подсветит его."
+          "title": "Foco del puntero",
+          "description": "Actívalo en «Escenas» y pulsa dos veces Ctrl izquierdo. Un anillo plateado sigue al puntero y desaparece al hacer clic o tras 6 segundos sin moverlo. También puedes oscurecer toda la pantalla."
         },
         {
-          "title": "Сброс настроек одной карточки",
-          "description": "Настройки следа указателя можно сбросить отдельно. После импорта или полного сброса внизу окна появится кнопка «Отменить»."
+          "title": "Eco de doble clic",
+          "description": "Elige el efecto del segundo clic en «Apariencia». Haz doble clic en la vista previa para comparar los tres estilos."
         },
         {
-          "title": "Попробуйте другие эффекты",
-          "description": "В разделе «Общие» выберите «Запустить мастер снова». Если закрыть мастер до завершения, настройки не изменятся."
+          "title": "Muestra las acciones del ratón al grabar",
+          "description": "Ctrl+Alt+2 alterna el modo presentación, que indica los clics, los arrastres y la dirección de desplazamiento. Ctrl+Alt+1 pausa o reanuda todos los efectos."
         },
         {
-          "title": "Кольцо точнее следует за указателем",
-          "description": "При перетаскивании окна кольцо меньше отстаёт от указателя. Настройка «Инерция движения» по-прежнему учитывается."
+          "title": "Elige las pantallas",
+          "description": "En «Escenas» puedes limitar los efectos a la pantalla de presentación y guardar una apariencia distinta para cada aplicación."
         }
       ]
     },
     "it-IT": {
-      "title": "Regolare gli effetti è più semplice",
-      "summary": "L’aggiornamento conserva le tue impostazioni.",
+      "title": "Trova il puntatore e mostra le tue azioni",
+      "summary": "L’alone luminoso, l’eco del doppio clic e la modalità presentazione sono disattivati per impostazione predefinita.",
       "highlights": [
         {
-          "title": "Cerca le impostazioni con Ctrl+F",
-          "description": "Digita «frequenza fotogrammi» e premi Invio per passare direttamente alla voce evidenziata."
+          "title": "Alone luminoso",
+          "description": "Attivalo in «Scene» e premi due volte Ctrl sinistro. Un anello argentato segue il puntatore e svanisce al clic o dopo 6 secondi di inattività. Puoi anche oscurare tutto lo schermo."
         },
         {
-          "title": "Ripristina una singola scheda",
-          "description": "Puoi ripristinare la scia del puntatore separatamente. Dopo un’importazione o un ripristino completo, trovi «Annulla» in basso."
+          "title": "Eco del doppio clic",
+          "description": "In «Aspetto» scegli l’effetto per il secondo clic. Fai doppio clic nell’anteprima per confrontare i tre stili."
         },
         {
-          "title": "Prova gli effetti con la guida",
-          "description": "In «Generale» scegli «Esegui di nuovo la guida». Se annulli dopo l’anteprima, le impostazioni restano invariate."
+          "title": "Mostra le azioni del mouse nelle registrazioni",
+          "description": "Ctrl+Alt+2 attiva o disattiva la modalità presentazione, che mostra clic, trascinamenti e direzione di scorrimento. Ctrl+Alt+1 sospende o riprende tutti gli effetti."
         },
         {
-          "title": "L’anello segue meglio il puntatore",
-          "description": "Quando trascini una finestra, l’anello risponde più rapidamente e rispetta l’impostazione «Inerzia in movimento»."
+          "title": "Scegli gli schermi",
+          "description": "In «Scene» puoi mostrare gli effetti solo sullo schermo della presentazione e salvare un aspetto diverso per ogni app."
+        }
+      ]
+    },
+    "pt-BR": {
+      "title": "Encontre o ponteiro e mostre suas ações",
+      "summary": "O destaque do ponteiro, o eco do clique duplo e o modo de apresentação vêm desativados.",
+      "highlights": [
+        {
+          "title": "Destaque do ponteiro",
+          "description": "Ative em “Cenas” e pressione o Ctrl esquerdo duas vezes. Um anel prateado acompanha o ponteiro e desaparece ao clicar ou após 6 segundos sem movimento. Você também pode escurecer a tela inteira."
+        },
+        {
+          "title": "Eco do clique duplo",
+          "description": "Em “Aparência”, escolha o efeito do segundo clique. Clique duas vezes na prévia para comparar os três estilos."
+        },
+        {
+          "title": "Mostre as ações do mouse ao gravar",
+          "description": "Ctrl+Alt+2 alterna o modo de apresentação, que indica cliques, arrastos e direção da rolagem. Ctrl+Alt+1 pausa ou retoma todos os efeitos."
+        },
+        {
+          "title": "Escolha as telas",
+          "description": "Em “Cenas”, você pode mostrar efeitos só na tela da apresentação e salvar um visual diferente para cada aplicativo."
+        }
+      ]
+    },
+    "ru-RU": {
+      "title": "Как найти указатель и показать действия мыши",
+      "summary": "Подсветка указателя, эхо двойного щелчка и режим презентации по умолчанию выключены.",
+      "highlights": [
+        {
+          "title": "Подсветка указателя",
+          "description": "Включите её в разделе «Сцены» и дважды нажмите левую клавишу Ctrl. Серебристое кольцо следует за указателем и исчезает при щелчке или через 6 секунд покоя. Можно также затемнить весь экран."
+        },
+        {
+          "title": "Эхо двойного щелчка",
+          "description": "В разделе «Внешний вид» выберите эффект для второго щелчка. Дважды щёлкните в области предпросмотра, чтобы сравнить три варианта."
+        },
+        {
+          "title": "Действия мыши при записи экрана",
+          "description": "Ctrl+Alt+2 переключает режим презентации. Он показывает нажатия кнопок, перетаскивание и направление прокрутки. Ctrl+Alt+1 приостанавливает или возобновляет все эффекты."
+        },
+        {
+          "title": "Выбор экранов",
+          "description": "В разделе «Сцены» можно оставить эффекты только на экране презентации и сохранить отдельное оформление для каждого приложения."
         }
       ]
     }

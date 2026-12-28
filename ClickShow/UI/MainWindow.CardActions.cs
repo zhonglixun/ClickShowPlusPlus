@@ -32,6 +32,8 @@ namespace ClickShow
             if (Editing == null) return;
             var defaults = new AppearanceSetting();
             Editing.EnableClickCircle = defaults.EnableClickCircle;
+            Editing.DoubleClickEcho = defaults.DoubleClickEcho;
+            Editing.DoubleClickStyle = defaults.DoubleClickStyle;
             Editing.IndicatorSize = defaults.IndicatorSize;
             Editing.RippleDurationMs = defaults.RippleDurationMs;
             Editing.RippleEasing = defaults.RippleEasing;
@@ -88,6 +90,7 @@ namespace ClickShow
             if (Editing == null) return;
             var defaults = new AppearanceSetting();
             Editing.EnableHoverDot = defaults.EnableHoverDot;
+            Editing.AdaptiveHover = defaults.AdaptiveHover;
             Editing.HoverDotShape = defaults.HoverDotShape;
             Editing.HoverDotEffect = defaults.HoverDotEffect;
             Editing.HoverDotSize = defaults.HoverDotSize;
@@ -213,6 +216,8 @@ namespace ClickShow
             {
                 RippleResetLink.Visibility = Changed(
                     editing.EnableClickCircle != defaults.EnableClickCircle
+                    || editing.DoubleClickEcho != defaults.DoubleClickEcho
+                    || editing.DoubleClickStyle != defaults.DoubleClickStyle
                     || editing.IndicatorSize != defaults.IndicatorSize
                     || editing.RippleDurationMs != defaults.RippleDurationMs
                     || !string.Equals(editing.RippleEasing, defaults.RippleEasing, StringComparison.OrdinalIgnoreCase)
@@ -244,6 +249,7 @@ namespace ClickShow
 
                 DotResetLink.Visibility = Changed(
                     editing.EnableHoverDot != defaults.EnableHoverDot
+                    || editing.AdaptiveHover != defaults.AdaptiveHover
                     || editing.HoverDotShape != defaults.HoverDotShape
                     || editing.HoverDotEffect != defaults.HoverDotEffect
                     || editing.HoverDotSize != defaults.HoverDotSize

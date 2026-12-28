@@ -38,6 +38,15 @@ namespace ClickShow.Utility
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int virtualKey);
 
+        internal static bool KeyDown(int key) => key != 0 && (GetAsyncKeyState(key) & 0x8000) != 0;
+
+        // Sample modifier state for mouse actions or Ctrl taps. Never collect typed text.
+        internal static Keys Modifiers() =>
+            (KeyDown((int)Keys.ControlKey) ? Keys.Control : 0)
+            | (KeyDown((int)Keys.ShiftKey) ? Keys.Shift : 0)
+            | (KeyDown((int)Keys.Menu) ? Keys.Alt : 0)
+            | (KeyDown((int)Keys.LWin) || KeyDown((int)Keys.RWin) ? Keys.LWin : 0);
+
         public static bool IsTextCursor()
         {
             try
@@ -69,7 +78,7 @@ namespace ClickShow.Utility
                 _ => 0
             };
 
-            return virtualKey != 0 && (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+            return KeyDown(virtualKey);
         }
     }
 }

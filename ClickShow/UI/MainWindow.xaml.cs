@@ -168,6 +168,7 @@ namespace ClickShow
 
         public string CurrentSectionLabel =>
             _currentSectionKey == "Silence" ? L("secSilence")
+            : _currentSectionKey == "Scenes" ? L("navScenes")
             : _currentSectionKey == "General" ? L("secGeneral")
             : L("navAppearance");
 
@@ -542,6 +543,7 @@ namespace ClickShow
             InitializeComponent();
             InitializeLayout();
             InitializeSearchBehavior();
+            InitializeShortcuts();
             _suppressRadioEvents = false;
             _suppressHexSync = false;
             AttachRuntimeEvents();
@@ -562,7 +564,11 @@ namespace ClickShow
                 _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
                 HidePresetHoverPreview();
             };
-            Activated += (_, _) => RefreshPreview(true);
+            Activated += (_, _) =>
+            {
+                RefreshPreview(true);
+                RefreshSceneStatus();
+            };
             // 自绘标题栏后窗口要能真正最大化，这里只限制初始尺寸，不再限制最大尺寸
             ApplyResponsiveMinimumSize();
             Height = Math.Min(800, Math.Max(MinHeight, SystemParameters.WorkArea.Height - 60));
@@ -578,6 +584,7 @@ namespace ClickShow
         private void AttachRuntimeEvents()
         {
             _runtime.SettingsChanged += Runtime_SettingsChanged;
+            _runtime.SceneChanged += Runtime_SceneChanged;
             _runtime.AutoStartChanged += Runtime_AutoStartChanged;
             _runtime.UpdateAvailabilityChanged += Runtime_UpdateAvailabilityChanged;
             _runtime.RipplePauseChanged += Runtime_RipplePauseChanged;
@@ -588,6 +595,7 @@ namespace ClickShow
         private void DetachRuntimeEvents()
         {
             _runtime.SettingsChanged -= Runtime_SettingsChanged;
+            _runtime.SceneChanged -= Runtime_SceneChanged;
             _runtime.AutoStartChanged -= Runtime_AutoStartChanged;
             _runtime.UpdateAvailabilityChanged -= Runtime_UpdateAvailabilityChanged;
             _runtime.RipplePauseChanged -= Runtime_RipplePauseChanged;
@@ -597,6 +605,7 @@ namespace ClickShow
 
         private void Runtime_SettingsChanged(object sender, EventArgs e)
         {
+            RefreshScenes();
             OnPropertyChanged(nameof(ScrollFeedbackBrush));
             OnPropertyChanged(nameof(RippleSizeSummary));
             OnPropertyChanged(nameof(RippleDurationSummary));
@@ -617,6 +626,7 @@ namespace ClickShow
 
         private void Runtime_RipplePauseChanged(object sender, EventArgs e)
         {
+            RefreshScenes();
             if (RipplesSwitch != null)
             {
                 RipplesSwitch.IsChecked = !_runtime.TrayPauseRipples;
@@ -748,6 +758,9 @@ namespace ClickShow
         }
 
         private const int WM_GETMINMAXINFO = 0x0024;
+        private const int WM_NCLBUTTONDOWN = 0x00A1;
+        private const int WM_NCRBUTTONDOWN = 0x00A4;
+        private const int WM_NCMBUTTONDOWN = 0x00A7;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NATIVE_RECT
@@ -805,9 +818,12 @@ namespace ClickShow
         private const int SM_CYSIZEFRAME = 33;
         private const int SM_CXPADDEDBORDER = 92;
 
-        /// <summary>无边框窗口最大化时贴合工作区，避免盖住任务栏或超出屏幕。</summary>
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            // WindowChrome 标题栏空白处不经过 WPF PreviewMouseDown。保留系统拖动和双击行为。
+            if (msg is WM_NCLBUTTONDOWN or WM_NCRBUTTONDOWN or WM_NCMBUTTONDOWN)
+                DismissSearch();
+
             if (msg != WM_GETMINMAXINFO)
             {
                 return IntPtr.Zero;
@@ -1495,7 +1511,7 @@ namespace ClickShow
 
         private void Nav_Checked(object sender, RoutedEventArgs e)
         {
-            if (AppearancePage == null || SilencePage == null || GeneralPage == null)
+            if (AppearancePage == null || ScenesPage == null || SilencePage == null || GeneralPage == null)
             {
                 return;
             }
@@ -1506,11 +1522,14 @@ namespace ClickShow
                 OnPropertyChanged(nameof(CurrentSectionLabel));
             }
             AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
+            ScenesPage.Visibility = tag == "Scenes" ? Visibility.Visible : Visibility.Collapsed;
             SilencePage.Visibility = tag == "Silence" ? Visibility.Visible : Visibility.Collapsed;
             GeneralPage.Visibility = tag == "General" ? Visibility.Visible : Visibility.Collapsed;
+            if (tag == "Scenes") RefreshScenes();
             if (tag != "Appearance") HidePresetHoverPreview();
 
-            var target = tag == "Silence" ? SilencePage : tag == "General" ? GeneralPage : AppearancePage;
+            var target = tag == "Silence" ? SilencePage : tag == "General" ? GeneralPage
+                : tag == "Scenes" ? ScenesPage : AppearancePage;
             target.BeginAnimation(OpacityProperty, null);
             target.Opacity = 1;
             if (IsLoaded && SystemParameters.ClientAreaAnimation)
@@ -1583,6 +1602,7 @@ namespace ClickShow
         private void OnClosed(object sender, EventArgs e)
         {
             _closed = true;
+            ActiveRecorder?.Cancel();
             HidePresetHoverPreview();
             ScrollDistancePreviewControl.Stop();
             PreviewArea.LayoutUpdated -= PreviewLayoutUpdated;

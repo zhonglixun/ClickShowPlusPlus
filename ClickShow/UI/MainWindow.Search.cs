@@ -32,6 +32,8 @@ namespace ClickShow
         {
             switch (page)
             {
+                case "Scenes":
+                    return L("navScenes");
                 case "Silence":
                     return L("secSilence");
                 case "General":
@@ -51,17 +53,16 @@ namespace ClickShow
                 }
             };
             SettingsSearchBox.GotKeyboardFocus += (_, _) => ReopenSearchResults();
-            // Escape can close the popup without moving focus out of the box.
-            SettingsSearchBox.PreviewMouseLeftButtonDown += (_, _) => ReopenSearchResults();
+            SettingsSearchHost.PreviewMouseLeftButtonDown += (_, _) =>
+            {
+                if (SettingsSearchClear.IsMouseOver) return;
+                if (!SettingsSearchBox.IsMouseOver) SettingsSearchBox.Focus();
+                ReopenSearchResults();
+            };
             PreviewMouseDown += (_, _) =>
             {
-                // OriginalSource can be a Run or another non-visual ContentElement.
-                if (SettingsSearchPopup?.IsOpen == true
-                    && !SettingsSearchHost.IsMouseOver
-                    && SettingsSearchPopup.Child?.IsMouseOver != true)
-                {
-                    SettingsSearchPopup.IsOpen = false;
-                }
+                if (!SettingsSearchHost.IsMouseOver && SettingsSearchPopup.Child?.IsMouseOver != true)
+                    DismissSearch();
             };
             SettingsSearchBox.LostKeyboardFocus += (_, _) =>
             {
@@ -75,6 +76,22 @@ namespace ClickShow
                     }
                 }));
             };
+        }
+
+        private bool TryFocusSearch()
+        {
+            if (_sideButtonCaptureIndex != 0 || _runtime.CaptureArmed || !SettingsSearchBox.Focus())
+                return false;
+            SettingsSearchBox.SelectAll();
+            ReopenSearchResults();
+            return true;
+        }
+
+        private void DismissSearch()
+        {
+            if (SettingsSearchPopup.IsOpen) SettingsSearchPopup.IsOpen = false;
+            // Keep keyboard shortcuts routed to the window when the click lands on empty space.
+            if (SettingsSearchHost.IsKeyboardFocusWithin) RootLayout.Focus();
         }
 
         private void ReopenSearchResults()
@@ -183,6 +200,7 @@ namespace ClickShow
                 {
                     continue;
                 }
+                if (target == DisplayRow && !ShowDisplayChoices(MonitorHelper.ConnectedDisplays())) continue;
                 matches.Add(new SearchResultView
                 {
                     Entry = entry,
@@ -282,10 +300,13 @@ namespace ClickShow
             {
                 return;
             }
-            SettingsSearchPopup.IsOpen = false;
+            DismissSearch();
             ClearSearchBox();
             switch (result.Entry.Page)
             {
+                case "Scenes":
+                    NavScenes.IsChecked = true;
+                    break;
                 case "Silence":
                     if (NavSilence != null) NavSilence.IsChecked = true;
                     break;

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using ClickShow.Entities;
 using ClickShow.Settings;
@@ -224,11 +225,15 @@ namespace ClickShow
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+            if (ActiveRecorder != null) return;
+            // Use the key before the IME turns it into localized punctuation.
+            var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+            var modifiers = Keyboard.Modifiers;
+            if ((key == Key.F && modifiers == ModifierKeys.Control)
+                || (key is Key.OemQuestion or Key.Divide && modifiers == ModifierKeys.None
+                    && Keyboard.FocusedElement is not (TextBoxBase or PasswordBox or ComboBox)))
             {
-                SettingsSearchBox?.Focus();
-                SettingsSearchBox?.SelectAll();
-                e.Handled = true;
+                e.Handled = TryFocusSearch();
                 return;
             }
             if (e.Key == Key.Escape && _runtime.CaptureArmed)

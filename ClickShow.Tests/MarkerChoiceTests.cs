@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Windows.Media;
 using ClickShow.Settings;
 using ClickShow.Utility;
 using Xunit;
@@ -19,6 +20,11 @@ namespace ClickShow.Tests
         public void DotCanOverrideEitherGlobalStyleWithoutChangingOtherEffects(
             bool global, HoverDotEffect effect, bool expectedGlow)
         {
+            var converter = new EffectSwatchBrushConverter();
+            var swatch = converter.Convert(new object[] { "#7F08ACEE", global, effect }, typeof(Brush), null, null);
+            var ripple = converter.Convert(new object[] { "#7F08ACEE", global }, typeof(Brush), null, null);
+            Assert.Equal(expectedGlow ? typeof(LinearGradientBrush) : typeof(SolidColorBrush), swatch.GetType());
+            Assert.Equal(global ? typeof(LinearGradientBrush) : typeof(SolidColorBrush), ripple.GetType());
             foreach (var shape in Enum.GetValues<HoverDotShape>())
             {
                 var appearance = new AppearanceSetting

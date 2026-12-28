@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -36,13 +35,22 @@ namespace ClickShow
         private HoverDotOverlay _dot;
         private HoverDotOverlay _previewDot;
         private bool _scrolling, _paused, _stopped;
-        private bool _silence, _fullscreen, _borderlessFullscreen;
+        private volatile EffectScene _scene;
+        internal EffectScene Configured { get; private set; }
+        private volatile string _lastSuppression;
+        internal string LastSuppression => _lastSuppression;
+        private readonly DoubleTap _desktopTaps = new(), _previewTaps = new();
+        private FocusBeacon _beacon;
+        private ActionBadge _badge;
+        private bool _badgePreview;
+        private MouseButtons _badgeDown;
+        private readonly Dictionary<MouseButtons, Rectangle> _badgeTaps = new();
+        private double _checkBadge;
+        private int _focusKey;
         private volatile bool _wantsMotionEvents;
         private volatile bool _holdTracking;
         private volatile DragPointer _drag;
         private WindowHelper.ForegroundMoveTracker _moveTracker;
-        private HashSet<string> _silentApps = new(StringComparer.OrdinalIgnoreCase);
-        private HashSet<string> _silentWhitelist = new(StringComparer.OrdinalIgnoreCase);
         private EffectStyle _style, _preview;
         private Rectangle _bounds;
         private IntPtr _previewWindow, _monitor;
@@ -73,13 +81,14 @@ namespace ClickShow
 
         private void RefreshMotionTracking()
         {
-            var wanted = _drag != null || _trackTrail || _style?.Hover == true || _preview?.Hover == true;
+            var wanted = _drag != null || _trackTrail || _style?.Hover == true || _preview?.Hover == true
+                || _scene is { Active: true, AppHover: true };
             if (_wantsMotionEvents == wanted) return;
             _wantsMotionEvents = wanted;
             MotionTrackingChanged?.Invoke(wanted);
         }
 
-        public void Configure(AppSetting setting, bool paused)
+        public void Configure(AppSetting setting, bool paused, bool enabled = true, bool presenting = false, bool muted = false)
         {
             int fps = setting.FrameRate;
             if (_previewOnly)
@@ -89,59 +98,78 @@ namespace ClickShow
                 Post(() => { _frameRate = fps; _nextMonitorCheck = 0; });
                 return;
             }
-            var style = EffectStyle.Capture(setting.ActiveAppearance, setting);
-            bool silence = setting.SilenceEnabled, fullscreen = setting.FullscreenHide,
-                borderless = setting.BorderlessFullscreenHide;
-            var apps = new HashSet<string>(setting.SilentProcesses.Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
-            var whitelist = new HashSet<string>(
-                setting.SilentWhitelist.Select(s => s.Trim()), StringComparer.OrdinalIgnoreCase);
+            var scene = new EffectScene(setting, enabled, presenting, muted);
+            Configured = scene;
+            _lastSuppression = null;
             Post(() =>
             {
-                if (_style != null && _style.Glow != style.Glow)
-                {
-                    _desktopLight.Reset();
-                    _previewLight.Reset();
-                    StopRings(true);
-                    StopRings(false);
-                    StopScroll();
-                }
-                if (_style?.Trail != style.Trail) _trail?.Clear();
-                _style = style;
-                if (_rings.Count == 0) _rings.Add(new NativeClickIndicator());
-                if (style.Scroll) _wheel.Prewarm();
+                if (!scene.Active || !scene.SameDisplays(_scene) || _scene.Presenting != presenting)
+                    Clear();
+                _scene = scene;
                 _frameRate = fps;
-                UpdateTrailTracking();
-                if (!_wheel.Clip.HasValue && _wheel.ScrollStyle != style.ScrollStyle) StopScroll();
                 _paused = paused;
-                _silence = silence;
-                _fullscreen = fullscreen;
-                _borderlessFullscreen = borderless;
-                _silentApps = apps;
-                _silentWhitelist = whitelist;
                 _nextMonitorCheck = 0;
-                if (style.Hover)
-                {
-                    _dot ??= new HoverDotOverlay();
-                    _dot.SetAppearance(style.HoverColor, style.HoverSize, style.HoverGlow, style.HoverShape);
-                    _dot.Prepare();
-                }
-                else
-                {
-                    _dot?.Dispose();
-                    _dot = null;
-                    _desktopLight.Reset();
-                }
-                if (!_wheel.Clip.HasValue && (paused || !style.Scroll)) StopScroll();
-                foreach (var key in Buttons)
-                {
-                    if (_presses.TryGetValue(key, out var press) && !press.Clip.HasValue
-                        && (paused || !style.TryColor(key, out _) || (press.Style.Hold && !style.Hold)))
-                        Cancel(key);
-                }
-                if (paused) StopRings(false);
+                if (!scene.Badges) ClearBadge();
+                if (scene.FocusMode == null) _beacon?.Clear();
+                ApplyStyle(scene.Active ? scene.ForWindow(SilenceChecker.GetForegroundWindowHandle()) : null);
                 Wake();
             });
         }
+
+        private void ApplyStyle(EffectStyle style)
+        {
+            if (_style?.Glow != style?.Glow || _style?.AdaptiveHover != style?.AdaptiveHover)
+            {
+                _desktopLight.Reset();
+                StopRings(false);
+            }
+            if (_style?.Trail != style?.Trail && _trail?.Previewing == false) _trail.Clear();
+            _style = style;
+            UpdateTrailTracking();
+            if (style != null && _rings.Count == 0) _rings.Add(new NativeClickIndicator());
+            if (style?.Scroll == true) _wheel.Prewarm();
+            if (!_wheel.Clip.HasValue && (_paused || style?.Scroll != true || _wheel.ScrollStyle != style.ScrollStyle))
+                StopScroll();
+            if (style?.Hover == true)
+            {
+                _dot ??= new HoverDotOverlay();
+                _dot.SetAppearance(style.HoverColor, style.HoverSize, style.HoverGlow, style.HoverShape);
+                _dot.Prepare();
+            }
+            else
+            {
+                _dot?.Dispose();
+                _dot = null;
+                _desktopLight.Reset();
+            }
+            foreach (var key in Buttons)
+            {
+                if (_presses.TryGetValue(key, out var press) && !press.Clip.HasValue
+                    && (_paused || style == null || !style.TryColor(key, out _) || (press.Style.Hold && !style.Hold)))
+                    Cancel(key);
+            }
+            if (_paused || style == null) StopRings(false);
+        }
+
+        private void SelectScene(IntPtr foreground)
+        {
+            if (_scene is not { Active: true }) return;
+            var style = _scene.ForWindow(foreground);
+            if (style == _style) return;
+            StopRings(false);
+            if (!_wheel.Clip.HasValue) StopScroll();
+            if (!_badgePreview) ClearBadge();
+            _desktopLight.Reset();
+            ApplyStyle(style);
+        }
+
+        internal void Focus(int hotKey = 0) => Post(() =>
+        {
+            if (_previewOnly || _scene?.FocusMode == null) return;
+            _focusKey = hotKey;
+            (_beacon ??= new FocusBeacon()).Trigger(Now, followUntilIdle: hotKey == 0);
+            Wake();
+        });
 
         public void SetPreview(IntPtr window, Rectangle bounds, EffectStyle style)
         {
@@ -181,13 +209,15 @@ namespace ClickShow
 
         private void UpdateTrailTracking()
         {
-            _trackTrail = _style?.Trail.Enabled == true || _preview?.Trail.Enabled == true;
+            bool appTrail = _scene is { Active: true, AppTrail: true };
+            _trackTrail = _style?.Trail.Enabled == true || _preview?.Trail.Enabled == true || appTrail;
             RefreshMotionTracking();
             if (_trackTrail)
             {
                 if (_trail == null && _frameRate == 0) _trailPacer = TrailFramePacer.Read();
                 _trail ??= new TrailOverlay();
-                _trail.SetMorphEnabled(_style?.Trail.Morph == true || _preview?.Trail.Morph == true,
+                _trail.SetMorphEnabled(_style?.Trail.Morph == true || _preview?.Trail.Morph == true
+                    || (appTrail && _scene.AppMorph),
                     (_style ?? _preview).Glow);
                 _trail.Prewarm();
             }
@@ -235,9 +265,11 @@ namespace ClickShow
             // Snapshot the cursor at the physical press. Reading it on the
             // renderer later would let a drag that crosses text cancel itself.
             bool textCursor = down && CursorHelper.IsTextCursor();
+            var modifiers = down && _scene is { Badges: true, Active: true } ? CursorHelper.Modifiers() : Keys.None;
             Post(() =>
             {
-                if (down) Press(key, point, time, foreground, textCursor);
+                SelectScene(foreground);
+                if (down) Press(key, point, time, foreground, textCursor, modifiers);
                 else Release(key, point, time, foreground);
             });
         }
@@ -252,14 +284,22 @@ namespace ClickShow
             var direction = WheelDirection(vertical, delta);
             var time = Now;
             var foreground = SilenceChecker.GetForegroundWindowHandle();
+            var modifiers = _scene is { Badges: true, Active: true } ? CursorHelper.Modifiers() : Keys.None;
             Post(() =>
             {
+                SelectScene(foreground);
                 if (_trail?.HasLanding == true) _trail.ReturnPointer(time);
                 bool preview = AtPreview(point);
                 var style = preview ? _preview : _style;
-                if (style?.Scroll != true || (!preview && (_paused || IsSilent(foreground)))
+                if ((!preview && BlockedInput(foreground, point)) || style == null
                     || !MonitorHelper.IsPointInWorkArea(point.X, point.Y)
                     || WindowHelper.IsTaskbarPoint(point.X, point.Y)) return;
+                if (_scene?.Badges == true)
+                {
+                    Badge(preview).Wheel(direction, modifiers, time);
+                    Wake();
+                }
+                if (!style.Scroll || (!preview && _paused)) return;
                 Rectangle? clip = preview ? _bounds : null;
                 if (_wheel.Clip != clip || _wheel.Glow != style.Glow || _wheel.ScrollStyle != style.ScrollStyle)
                     StopScroll();
@@ -286,6 +326,15 @@ namespace ClickShow
 
         private bool AtPreview(Point point) => _preview != null && _bounds.Contains(point)
             && WindowHelper.IsRootAtPoint(_previewWindow, point.X, point.Y);
+
+        private bool BlockedInput(IntPtr foreground, Point point)
+        {
+            string reason = _scene?.BlockReason(foreground, point);
+            // Only remember context restrictions outside settings, never a stale master/mute state.
+            if (reason != "statusEditing")
+                _lastSuppression = reason is "statusDisplay" or "statusApp" or "statusFull" ? reason : null;
+            return reason != null;
+        }
 
         private bool RenderTrail(ReadOnlySpan<TrailSample> samples, Point point, bool preview, bool silent, double now,
             IntPtr foreground)
@@ -322,43 +371,143 @@ namespace ClickShow
             if (dot == null || (!preview && silent)) return false;
             bool changing = false;
             var style = preview ? _preview : _style;
-            byte opacity = style.HoverGlow
-                ? (preview ? _previewLight : _desktopLight).Dot(point, _dpi, now, TrailLight(preview), out changing)
+            byte opacity = style.HoverGlow || style.AdaptiveHover
+                ? (preview ? _previewLight : _desktopLight).Dot(point, _dpi, now, TrailLight(preview), out changing,
+                    style.AdaptiveHover, _presses.Count != 0)
                 : (byte)255;
-            dot.MoveTo(point.X, point.Y, preview ? _bounds : null, opacity, _dpi);
+            if (opacity == 0) dot.Hide();
+            else dot.MoveTo(point.X, point.Y, preview ? _bounds : _scene?.DisplayClip(point), opacity, _dpi);
             return changing;
         }
 
-        private bool IsSilent(IntPtr foreground) => _silence &&
-            SilenceChecker.ShouldSuppress(
-                foreground, _fullscreen, _borderlessFullscreen, _silentApps, _silentWhitelist);
+        private ActionBadge Badge(bool preview)
+        {
+            if (_badgePreview != preview) ClearBadge();
+            _badgePreview = preview;
+            return _badge ??= new ActionBadge();
+        }
+
+        private void ClearBadge()
+        {
+            _badgeDown = MouseButtons.None;
+            _badgeTaps.Clear();
+            _badge?.Clear();
+        }
+
+        private bool RenderCues(Point point, bool preview, string blocked, double now)
+        {
+            if (_badge?.Active != true && _beacon?.Active != true) return false;
+            if (_badgePreview != preview || (!preview && blocked != null)) ClearBadge();
+            // Deliberately locating the pointer also works over our settings, never over a silenced app.
+            if (blocked != null && blocked != "statusEditing") _beacon?.Clear();
+            if (!MonitorHelper.TryGetMonitorBoundsForPoint(point.X, point.Y,
+                    out var x, out var y, out var width, out var height, includeTaskbar: true))
+            {
+                ClearBadge();
+                _beacon?.Clear();
+                return false;
+            }
+            var area = new Rectangle(x, y, width, height);
+            int accent = _style?.Accent ?? Color.DodgerBlue.ToArgb();
+            bool active = _beacon?.Active == true &&
+                _beacon.Render(point, _dpi, _style?.FocusColor ?? accent, now, CursorHelper.KeyDown(_focusKey),
+                    area, _scene?.FocusFullScreenDim == true);
+            if (_badge?.Active == true)
+            {
+                if (_badgeDown != MouseButtons.None)
+                {
+                    bool check = now >= _checkBadge;
+                    if (check) _checkBadge = now + .1;
+                    foreach (var button in Buttons)
+                    {
+                        if ((_badgeDown & button) == 0) continue;
+                        if (check && !_isButtonDown(button))
+                        {
+                            (preview ? _previewTaps : _desktopTaps).Clear();
+                            ReleaseBadge(button, now);
+                        }
+                        else if (_badgeTaps.TryGetValue(button, out var areaAtPress) && !areaAtPress.Contains(point))
+                        {
+                            _badgeTaps.Remove(button);
+                            (preview ? _previewTaps : _desktopTaps).Clear();
+                            _badge.Drag(button);
+                        }
+                    }
+                }
+                active |= _badge.Render(point, _dpi, accent, now,
+                    preview ? Rectangle.Intersect(area, _bounds) : area, _scene.Contrast);
+            }
+            return active;
+        }
+
+        private void ReleaseBadge(MouseButtons key, double now)
+        {
+            if ((_badgeDown & key) == 0) return;
+            _badgeDown &= ~key;
+            _badgeTaps.Remove(key);
+            _badge.Button(key, false, false, Keys.None, now);
+            Wake();
+        }
 
         internal static bool SuppressesHoldAtPress(bool preview, bool suppressText, bool textAtPress) =>
             !preview && suppressText && textAtPress;
 
         private void Press(MouseButtons key, Point point, double time, IntPtr foreground,
-            bool textAtPress)
+            bool textAtPress, Keys modifiers)
         {
+            bool dismissedFocus = _beacon?.DismissOnClick(point, time) == true;
             Cancel(key);
             bool preview = AtPreview(point);
+            var taps = preview ? _previewTaps : _desktopTaps;
+            if (dismissedFocus) taps.Clear();
             _textSelection.Press(key, textAtPress, preview);
             float incoming = TrailLight(preview);
             _trail?.ReturnPointer(time);
-            if (!preview && (_paused || IsSilent(foreground))) return;
+            if (!preview && BlockedInput(foreground, point)) return;
             var style = preview ? _preview : _style;
-            if (style == null || !style.TryColor(key, out int color)) return;
+            if (style == null) return;
+            double firstDown = taps.FirstDown;
+            bool twice = !dismissedFocus && (style.DoubleClickEcho || _scene?.Badges == true)
+                && taps.Press(key, point, foreground, time);
+            if (_scene?.Badges == true)
+            {
+                Badge(preview).Button(key, true, twice, modifiers, time);
+                _badgeDown |= key;
+                _badgeTaps[key] = DoubleTap.DragBounds(point);
+                _checkBadge = time + .1;
+                Wake();
+            }
+            // The focus wave replaces just this tap. A sustained press can still become a hold.
+            if ((dismissedFocus && !style.Hold) || (!preview && _paused) || !style.TryColor(key, out int color)) return;
             UpdateMonitor(point, time);
+            DoubleClickMotion motion = null;
+            if (twice && style.DoubleClickEcho)
+            {
+                motion = new DoubleClickMotion(style.DoubleClickStyle, time, style.Duration);
+                // A pooled surface may already have been reused by another press or preview.
+                foreach (var ring in _rings)
+                {
+                    if (ring.IsIdle || ring.IsPreview != preview || ring.TapStart != firstDown) continue;
+                    ring.PairFirst(motion, time);
+                    break;
+                }
+            }
             var state = new MouseButtonState
             {
                 Origin = point, Started = time, Dpi = _dpi, Style = style,
+                Motion = motion, HoldOnly = dismissedFocus,
                 Clip = preview ? _bounds : null, Color = color,
                 TextSelection = SuppressesHoldAtPress(preview, style.SuppressText, textAtPress),
-                Handoff = style.Glow || style.HoverGlow ? (preview ? _previewLight : _desktopLight)
+                Handoff = !dismissedFocus && (style.Glow || style.HoverGlow || style.AdaptiveHover) ? (preview ? _previewLight : _desktopLight)
                     .Contact(point, _dpi, time, incoming) : 0
             };
             _presses[key] = state;
-            if (!style.Hold) StartRing(state, point, time, false);
-            else if (style.Glow && !state.TextSelection)
+            if (!style.Hold)
+            {
+                var ring = StartRing(state, point, time, false);
+                if (motion != null) ring.PairSecond(motion, time);
+            }
+            else if (!state.HoldOnly && style.Glow && !state.TextSelection)
                 StartRing(state, point, time, false, pressed: true);
             Wake();
         }
@@ -370,16 +519,23 @@ namespace ClickShow
                 EndWindowDrag();
                 _textSelection.Release(key);
             }
-            if (!_presses.Remove(key, out var state)) return;
-            if (!state.Clip.HasValue && (_paused || IsSilent(foreground)))
+            ReleaseBadge(key, time);
+            bool hasPress = _presses.Remove(key, out var state);
+            bool preview = hasPress ? state.Clip.HasValue : AtPreview(point);
+            (preview ? _previewTaps : _desktopTaps).Release(key, point, time);
+            if (!hasPress || (state.HoldOnly && state.Ring == null)) return;
+            if (!preview && (_paused || _scene?.BlockReason(foreground, point) != null))
             {
                 state.Ring?.Stop(time);
                 return;
             }
             UpdateMonitor(point, time);
+            state.WantsHold(point, time);
+            bool tap = !state.Dragged && time - state.Started < MouseButtonState.HoldSeconds;
+            var released = state.Ring;
             if (state.Ring != null)
             {
-                state.Ring.ReleaseAt(point, _dpi, state.Style.Size, time);
+                state.Ring.ReleaseAt(point, _dpi, state.Style.Size, time, _scene?.DisplayClip(point));
             }
             else if (!state.Style.Hold)
             {
@@ -387,14 +543,14 @@ namespace ClickShow
             }
             else
             {
-                state.WantsHold(point, time);
                 if (!state.Dragged || !state.TextSelection)
-                    StartRing(state, point, time, false);
+                    released = StartRing(state, point, time, false);
             }
+            if (tap && state.Motion != null) released?.PairSecond(state.Motion, time);
             Wake();
         }
 
-        private void StartRing(MouseButtonState state, Point point, double now, bool hold,
+        private NativeClickIndicator StartRing(MouseButtonState state, Point point, double now, bool hold,
             bool secondary = false, bool pressed = false)
         {
             var ring = _rings.Find(r => r.IsIdle);
@@ -404,8 +560,10 @@ namespace ClickShow
                 _rings.Add(ring);
             }
             ring.Begin(point, _dpi, state.Style, state.Color, now, hold, state.Clip, secondary, pressed,
-                secondary ? 0 : state.Handoff);
+                secondary ? 0 : state.Handoff, _scene?.DisplayClip(point));
+            if (!secondary) ring.TapStart = state.Started;
             if (hold || pressed) state.Ring = ring;
+            return ring;
         }
 
         private void Cancel(MouseButtons button)
@@ -418,6 +576,7 @@ namespace ClickShow
 
         private void StopRings(bool preview)
         {
+            (preview ? _previewTaps : _desktopTaps).Clear();
             foreach (var key in Buttons)
                 if (_presses.TryGetValue(key, out var state) && state.Clip.HasValue == preview) Cancel(key);
             foreach (var ring in _rings)
@@ -497,11 +656,13 @@ namespace ClickShow
                 if (!_presses.TryGetValue(key, out var state)) continue;
                 if (watchdog && now - state.Started >= .1 && !_isButtonDown(key))
                 {
+                    (state.Clip.HasValue ? _previewTaps : _desktopTaps).Clear();
                     if (state.Ring == null) Cancel(key);
                     else Release(key, point, now, foreground);
                     continue;
                 }
                 bool hold = state.WantsHold(point, now);
+                if (state.Dragged) (state.Clip.HasValue ? _previewTaps : _desktopTaps).Clear();
                 if (hold && state.Ring == null)
                 {
                     StartRing(state, point, now, true);
@@ -512,7 +673,7 @@ namespace ClickShow
                     // ring, including classic rings created after the move began.
                     state.Ring.SetWindowMoveMode(movingWindow && !state.Clip.HasValue);
                     if (hold) state.Ring.Promote(now);
-                    state.Ring.MoveHold(point, _dpi, state.Style.Size, now);
+                    state.Ring.MoveHold(point, _dpi, state.Style.Size, now, _scene?.DisplayClip(point));
                 }
             }
         }
@@ -552,8 +713,7 @@ namespace ClickShow
             try
             {
                 var foreground = SilenceChecker.GetForegroundWindowHandle();
-                bool silent = IsSilent(foreground);
-                if (silent) StopRings(false);
+                SelectScene(foreground);
                 if (_previewWindow != IntPtr.Zero && foreground != _previewWindow)
                     StopRings(true);
                 TrackWindowDrag(foreground, now);
@@ -570,15 +730,23 @@ namespace ClickShow
                     return;
                 }
                 bool preview = foreground == _previewWindow && AtPreview(point);
+                string blocked = _scene?.BlockReason(foreground, point);
+                bool silent = blocked != null;
+                if (silent) StopRings(false);
                 if (_scrolling && (_wheel.Clip.HasValue != preview || (!preview && silent))) StopScroll();
                 UpdateMonitor(point, now);
                 if (drag != null || _trackTrail) now = Now;
                 ProcessPresses(point, foreground, now, drag != null);
-                if (_scrolling) _scrolling = _wheel.RenderFrame(point.X, point.Y, now);
+                if (_scrolling)
+                {
+                    _wheel.DisplayClip = preview ? null : _scene?.DisplayClip(point);
+                    _scrolling = _wheel.RenderFrame(point.X, point.Y, now);
+                }
                 bool trailActive = RenderTrail(samples[..count], point, preview, silent, now, foreground);
                 bool animate = trailActive || _scrolling;
                 bool syncTrail = trailActive && _frameRate == 0 && !_scrolling && _presses.Count == 0 && drag == null;
                 animate |= RenderDot(point, preview, silent, now);
+                animate |= RenderCues(point, preview, blocked, now);
                 double deadline = _trail?.RestorePending == true ? now + .04 : double.PositiveInfinity;
                 // One cheap state check while stationary. No redraw, polling of
                 // desktop pixels, or frame-rate timer for an unchanged pointer.
@@ -602,7 +770,8 @@ namespace ClickShow
                 }
 
                 _holdTracking = _presses.Count != 0;
-                _tracksMovement = _previewDot != null || (_dot != null && !silent);
+                bool appHover = _scene is { Active: true, AppHover: true };
+                _tracksMovement = _previewDot != null || _dot != null || appHover;
                 if (_presses.Count != 0)
                 {
                     deadline = Math.Min(deadline, _nextWatchdog);
@@ -610,7 +779,8 @@ namespace ClickShow
                         if (press.Style.Hold && (press.Ring == null || press.Ring.IsPress) && !press.TextSelection)
                             deadline = Math.Min(deadline, press.Started + MouseButtonState.HoldSeconds);
                 }
-                if (_dot != null && _silence) deadline = Math.Min(deadline, now + .1);
+                if (appHover || (_dot != null && _scene?.WatchForeground == true))
+                    deadline = Math.Min(deadline, now + .1);
                 if (syncTrail && now >= _nextTrailSync)
                 {
                     _trailPacer = TrailFramePacer.Read();
@@ -645,6 +815,8 @@ namespace ClickShow
         private void Clear()
         {
             _holdTracking = false;
+            _beacon?.Clear();
+            ClearBadge();
             EndWindowDrag();
             _textSelection.Reset();
             _samples.Discard();
@@ -675,6 +847,8 @@ namespace ClickShow
                 _timer.Dispose();
                 Schedule(0);
                 _wheel.Dispose();
+                _beacon?.Dispose();
+                _badge?.Dispose();
                 _trail?.Dispose();
                 _dot?.Dispose();
                 _previewDot?.Dispose();

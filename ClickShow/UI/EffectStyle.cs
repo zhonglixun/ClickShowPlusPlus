@@ -28,6 +28,12 @@ namespace ClickShow
         public int ScrollColor { get; }
         public bool Hover { get; }
         public bool HoverGlow { get; }
+        public bool AdaptiveHover { get; }
+        public bool DoubleClickEcho { get; }
+        public DoubleClickStyle DoubleClickStyle { get; }
+        public bool HasRipples => _enabled.Count != 0;
+        public int Accent { get; }
+        public int FocusColor { get; }
         public HoverDotShape HoverShape { get; }
         public double HoverSize { get; }
         public string HoverColor { get; }
@@ -35,17 +41,27 @@ namespace ClickShow
         public bool Glow { get; }
         public TrailOptions Trail { get; }
 
-        public static EffectStyle Capture(AppearanceSetting source, AppSetting settings)
+        public static EffectStyle Capture(AppearanceSetting source, AppSetting settings) =>
+            Capture(source, settings, settings.EnableGlow);
+
+        internal static EffectStyle Capture(AppearanceSetting source, AppSetting settings, bool glow)
         {
             var accent = System.Windows.Application.Current?.TryFindResource("Accent")
                 as System.Windows.Media.SolidColorBrush;
             var rgb = accent?.Color ?? AccentPalette.Find(settings.AccentColor).Light;
-            return new EffectStyle(source, settings.EnableGlow, Color.FromArgb(255, rgb.R, rgb.G, rgb.B).ToArgb());
+            return new EffectStyle(source, glow, Color.FromArgb(255, rgb.R, rgb.G, rgb.B).ToArgb(),
+                settings.ResolveFocusColor(source, settings.FocusColorMode));
         }
 
-        public EffectStyle(AppearanceSetting source, bool glow = false, int accent = unchecked((int)0xFF3B82F6))
+        public EffectStyle(AppearanceSetting source, bool glow = false, int accent = unchecked((int)0xFF3B82F6),
+            string focusColor = null)
         {
             Glow = glow;
+            Accent = accent;
+            FocusColor = EffectColorMaterial.ParseArgb(focusColor, accent);
+            AdaptiveHover = source.AdaptiveHover;
+            DoubleClickEcho = source.DoubleClickEcho;
+            DoubleClickStyle = source.DoubleClickStyle;
             int color = source.TrailColorMode switch
             {
                 "Custom" => Argb(source.TrailColor),
@@ -57,7 +73,7 @@ namespace ClickShow
             };
             Trail = new TrailOptions(source.EnableTrail, source.TrailSpeed, source.TrailLength,
                 source.TrailFadeMs, source.TrailColorMode == "Auto", color,
-                source.EnableTrail && source.EnableTrailMorph, Glow: glow);
+                source.EnableTrail && source.EnableTrailMorph, Glow: glow, Shaping: source.EnableTrailShaping);
             Size = source.IndicatorSize;
             Duration = source.RippleDurationMs / 1000.0;
             Hold = source.EnableHoldFeedback;
@@ -81,15 +97,17 @@ namespace ClickShow
                 ? Argb(selected.Color) : Argb(source.ScrollFeedbackColor);
             Hover = source.EnableHoverDot;
             HoverShape = source.HoverDotShape;
-            HoverGlow = source.HoverDotEffect switch
-            {
-                HoverDotEffect.Classic => false,
-                HoverDotEffect.Glow => true,
-                _ => glow
-            };
+            HoverGlow = ResolveHoverGlow(source.HoverDotEffect, glow);
             HoverSize = source.HoverDotSize;
             HoverColor = source.HoverDotFill;
         }
+
+        internal static bool ResolveHoverGlow(HoverDotEffect effect, bool globalGlow) => effect switch
+        {
+            HoverDotEffect.Classic => false,
+            HoverDotEffect.Glow => true,
+            _ => globalGlow
+        };
 
         public bool TryColor(MouseButtons button, out int color) => _enabled.TryGetValue(button, out color);
 

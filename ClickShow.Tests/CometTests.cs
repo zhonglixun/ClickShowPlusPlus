@@ -144,6 +144,10 @@ namespace ClickShow.Tests
             Assert.True(TrailOverlay.CanCover(Clip, p, CustomMouse(), 10));
         }
 
+        // The test waits synchronously; keep the blocking guard off the same worker pool.
+        private static Task StartGuard(Action watch) =>
+            Task.Factory.StartNew(watch, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
         [Theory]
         [InlineData("exit", true)]
         [InlineData("stop", true)]
@@ -156,7 +160,7 @@ namespace ClickShow.Tests
             using var armed = new ManualResetEvent(hidden);
             using var ready = new ManualResetEvent(false);
             int calls = 0;
-            var watch = Task.Run(() => CursorLease.WatchVisibility(exited, stop, pulse, armed, ready,
+            var watch = StartGuard(() => CursorLease.WatchVisibility(exited, stop, pulse, armed, ready,
                 () => ++calls == 2, 100));
             Assert.True(ready.WaitOne(2000));
             if (scenario == "exit") exited.Set();
@@ -177,7 +181,7 @@ namespace ClickShow.Tests
             using var ready = new ManualResetEvent(false);
             using var restored = new AutoResetEvent(false);
             int calls = 0;
-            var watch = Task.Run(() => CursorLease.WatchVisibility(exited, stop, pulse, armed, ready,
+            var watch = StartGuard(() => CursorLease.WatchVisibility(exited, stop, pulse, armed, ready,
                 () => { calls++; restored.Set(); return true; }, 50));
             try
             {

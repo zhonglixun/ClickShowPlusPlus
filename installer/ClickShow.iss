@@ -1,6 +1,6 @@
 ; ClickShow++ 安装包脚本（full = 自包含，lite = 需 .NET 8 桌面运行时）
 #define MyAppName "ClickShow++"
-#define MyAppVersion "3.3.0"
+#define MyAppVersion "3.4.0"
 #define MyAppExeName "ClickShow.exe"
 
 #ifndef BuildFlavor
@@ -19,6 +19,8 @@
 AppId={{8D5F0C32-9A47-4E5B-B61A-3F2D5C8E9A10}}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppPublisher=zhonglixun
+AppPublisherURL=https://github.com/zhonglixun/ClickShowPlusPlus
 VersionInfoVersion={#MyAppVersion}
 DefaultDirName={autopf}\ClickShow
 DisableDirPage=no
@@ -111,6 +113,7 @@ Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignorever
 
 #if BuildFlavor == "lite"
 [InstallDelete]
+Type: files; Name: "{app}\DOTNET-THIRD-PARTY-NOTICES.txt"
 Type: files; Name: "{app}\D3DCompiler_47_cor3.dll"
 Type: files; Name: "{app}\PenImc_cor3.dll"
 Type: files; Name: "{app}\PresentationNative_cor3.dll"

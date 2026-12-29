@@ -98,7 +98,7 @@ namespace ClickShow.Utility
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to read update notice state; starting a fresh baseline.", ex);
+                AppLog.Warn(LogEvent.UpdateNoticeRead, ex);
                 return new UpdateNoticeState();
             }
         }

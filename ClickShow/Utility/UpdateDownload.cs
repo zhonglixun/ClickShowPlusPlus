@@ -45,6 +45,30 @@ namespace ClickShow.Utility
             throw new InvalidDataException("Invalid update redirect.");
         }
 
+        internal static async Task CopyAsync(Stream source, Stream destination, long total,
+            Action<long, int> progress, CancellationToken token)
+        {
+            if (total <= 0) throw new InvalidDataException("Unexpected update size.");
+            var buffer = new byte[81920];
+            long received = 0;
+            var lastPercent = -1;
+            int count;
+            while ((count = await source.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+            {
+                if (count > total - received)
+                    throw new InvalidDataException("Unexpected update size.");
+                await destination.WriteAsync(buffer.AsMemory(0, count), token).ConfigureAwait(false);
+                received += count;
+                int percent = (int)(received * 100m / total);
+                if (percent != lastPercent)
+                {
+                    lastPercent = percent;
+                    progress?.Invoke(received, percent);
+                }
+            }
+            if (received != total) throw new InvalidDataException("Incomplete update.");
+        }
+
         internal static async Task VerifyAsync(UpdatePackageInfo package, Stream content, CancellationToken token)
         {
             if (!package.HasAsset || content.Length != package.AssetSize)

@@ -60,7 +60,7 @@ namespace ClickShow.Utility
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Cursor guard unavailable. Keeping the native pointer.", ex);
+                AppLog.Warn(LogEvent.CursorGuard, ex);
             }
         }
 

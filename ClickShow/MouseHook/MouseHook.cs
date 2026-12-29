@@ -88,7 +88,7 @@ namespace ClickShow.MouseHook
             }
             catch (Exception ex)
             {
-                Debug.WriteLine("处理鼠标回调消息出错！" + ex.Message, ex);
+                Utility.AppLog.Error(Utility.LogEvent.MouseCallback, ex);
 #if DEBUG
                 throw;
 #endif

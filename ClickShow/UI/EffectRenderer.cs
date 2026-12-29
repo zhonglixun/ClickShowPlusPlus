@@ -30,6 +30,7 @@ namespace ClickShow
         private double _nextTrailSync;
         private volatile bool _trackTrail;
         private readonly Action _wake;
+        private readonly FrameSchedule _schedule = new();
         private readonly FrameClock _timer;
         private readonly Action _frame;
         private HoverDotOverlay _dot;
@@ -37,6 +38,7 @@ namespace ClickShow
         private bool _scrolling, _paused, _stopped;
         private volatile EffectScene _scene;
         internal EffectScene Configured { get; private set; }
+        internal DiagnosticMonitor Diagnostics { get; } = new();
         private volatile string _lastSuppression;
         internal string LastSuppression => _lastSuppression;
         private readonly DoubleTap _desktopTaps = new(), _previewTaps = new();
@@ -56,7 +58,7 @@ namespace ClickShow
         private IntPtr _previewWindow, _monitor;
         private int _frameRate, _moveQueued;
         private volatile bool _tracksMovement;
-        private double _dpi = 1, _period = 1.0 / 60, _nextFrame, _scheduled, _nextMonitorCheck, _nextWatchdog;
+        private double _dpi = 1, _nextMonitorCheck, _nextWatchdog;
         private volatile Func<MouseButtons, bool> _isButtonDown = CursorHelper.IsMouseButtonDown;
 
         private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -91,24 +93,21 @@ namespace ClickShow
         public void Configure(AppSetting setting, bool paused, bool enabled = true, bool presenting = false, bool muted = false)
         {
             int fps = setting.FrameRate;
-            if (_previewOnly)
-            {
-                // SetPreview owns the clipped style. Never create a desktop
-                // style or prewarm desktop overlays in a settings-only host.
-                Post(() => { _frameRate = fps; _nextMonitorCheck = 0; });
-                return;
-            }
-            var scene = new EffectScene(setting, enabled, presenting, muted);
+            bool showInCapture = setting.ShowEffectsInCapture;
+            var scene = _previewOnly ? null : new EffectScene(setting, enabled, presenting, muted);
             Configured = scene;
             _lastSuppression = null;
             Post(() =>
             {
+                NativeLayeredWindow.SetCaptureVisibility(showInCapture);
+                _frameRate = fps;
+                _nextMonitorCheck = 0;
+                // SetPreview owns the clipped style. Never prewarm desktop overlays in a settings-only host.
+                if (scene == null) return;
                 if (!scene.Active || !scene.SameDisplays(_scene) || _scene.Presenting != presenting)
                     Clear();
                 _scene = scene;
-                _frameRate = fps;
                 _paused = paused;
-                _nextMonitorCheck = 0;
                 if (!scene.Badges) ClearBadge();
                 if (scene.FocusMode == null) _beacon?.Clear();
                 ApplyStyle(scene.Active ? scene.ForWindow(SilenceChecker.GetForegroundWindowHandle()) : null);
@@ -268,6 +267,7 @@ namespace ClickShow
             var modifiers = down && _scene is { Badges: true, Active: true } ? CursorHelper.Modifiers() : Keys.None;
             Post(() =>
             {
+                Diagnostics.Active?.Input(Now - time);
                 SelectScene(foreground);
                 if (down) Press(key, point, time, foreground, textCursor, modifiers);
                 else Release(key, point, time, foreground);
@@ -287,6 +287,7 @@ namespace ClickShow
             var modifiers = _scene is { Badges: true, Active: true } ? CursorHelper.Modifiers() : Keys.None;
             Post(() =>
             {
+                Diagnostics.Active?.Input(Now - time);
                 SelectScene(foreground);
                 if (_trail?.HasLanding == true) _trail.ReturnPointer(time);
                 bool preview = AtPreview(point);
@@ -332,7 +333,17 @@ namespace ClickShow
             string reason = _scene?.BlockReason(foreground, point);
             // Only remember context restrictions outside settings, never a stale master/mute state.
             if (reason != "statusEditing")
-                _lastSuppression = reason is "statusDisplay" or "statusApp" or "statusFull" ? reason : null;
+            {
+                string last = reason is "statusDisplay" or "statusApp" or "statusFull" ? reason : null;
+                if (last != null && last != _lastSuppression)
+                    AppLog.Info(new(last switch
+                    {
+                        "statusDisplay" => LogEvent.SuppressedDisplay,
+                        "statusFull" => LogEvent.SuppressedFullscreen,
+                        _ => LogEvent.SuppressedApp
+                    }));
+                _lastSuppression = last;
+            }
             return reason != null;
         }
 
@@ -632,16 +643,16 @@ namespace ClickShow
             // A real monitor crossing still updates DPI and cadence immediately.
             if (handle == _monitor && (_drag != null || now < _nextMonitorCheck)) return;
             if (handle != _monitor) _nextTrailSync = 0;
+            double previousDpi = _dpi;
+            var previousMonitor = _monitor;
             _monitor = handle;
             _nextMonitorCheck = now + .5;
             _dpi = MonitorHelper.GetDpiScaleForMonitor(handle);
+            if (previousMonitor != IntPtr.Zero)
+                Diagnostics.Active?.MonitorChanged(handle != previousMonitor, previousDpi != _dpi);
             int refresh = _frameRate > 0 ? 0 : MonitorHelper.GetRefreshRateForMonitor(handle);
-            _period = FramePeriod(_frameRate, refresh);
+            _schedule.Period = FrameSchedule.FramePeriod(_frameRate, refresh);
         }
-
-        internal static double FramePeriod(int configured, int refresh) =>
-            1d / (configured > 0 ? Math.Clamp(configured, 30, 120)
-                                : Math.Clamp(refresh > 1 ? refresh : 60, 30, 240));
 
         private void ProcessPresses(Point point, IntPtr foreground, double now, bool movingWindow)
         {
@@ -682,34 +693,72 @@ namespace ClickShow
         {
             if (_stopped) return;
             var now = Now;
-            if (_nextFrame < now) _nextFrame = now;
-            if (_scheduled == 0 || _scheduled > _nextFrame)
-                Schedule(_nextFrame, _nextFrame > now);
+            if (_schedule.Request(now)) ArmTimer(_schedule.Due > now);
         }
 
-        private void Schedule(double due, bool animating = false)
+        private void IdleUntil(double due)
         {
-            _scheduled = due;
-            if (due != 0) _timer.Arm(due - Now, _period, animating);
-            else _timer.Idle();
+            _schedule.Due = due;
+            ArmTimer(false);
         }
 
-        internal static double NextDeadline(double deadline, double period, double now) =>
-            deadline + Math.Max(1, Math.Floor((now - deadline) / period) + 1) * period;
+        private void ArmTimer(bool animating)
+        {
+            if (_schedule.Due == 0) _timer.Idle();
+            else _timer.Arm(_schedule.Due - Now, _schedule.Period, animating);
+        }
+
+        private bool TickRings(double now, out double deadline)
+        {
+            deadline = double.PositiveInfinity;
+            bool animating = false;
+            for (int i = _rings.Count - 1; i >= 0; i--)
+            {
+                var ring = _rings[i];
+                ring.Tick(now);
+                animating |= ring.NeedsFrame;
+                if (!ring.IsIdle) continue;
+                if (now - ring.LastUse < 5)
+                    deadline = Math.Min(deadline, ring.LastUse + 5);
+                else if (_rings.Count > 1)
+                {
+                    // Keep one transparent surface warm to avoid showing a new window over a game.
+                    ring.Dispose();
+                    _rings.RemoveAt(i);
+                }
+            }
+            return animating;
+        }
+
+        private double NextCheck(double now, double deadline)
+        {
+            if (_trail?.RestorePending == true) deadline = Math.Min(deadline, now + .04);
+            bool appHover = _scene is { Active: true, AppHover: true };
+            _tracksMovement = _previewDot != null || _dot != null || appHover;
+            // Recheck stationary pointers without keeping an animation timer alive.
+            if (_trail?.HasLanding == true || appHover || (_dot != null && _scene?.WatchForeground == true))
+                deadline = Math.Min(deadline, now + .1);
+            _holdTracking = _presses.Count != 0;
+            if (!_holdTracking) return deadline;
+            deadline = Math.Min(deadline, _nextWatchdog);
+            foreach (var press in _presses.Values)
+                if (press.Style.Hold && (press.Ring == null || press.Ring.IsPress) && !press.TextSelection)
+                    deadline = Math.Min(deadline, press.Started + MouseButtonState.HoldSeconds);
+            return deadline;
+        }
 
         private void OnFrame()
         {
             var now = Now;
-            if (_stopped || _scheduled == 0) return;
-            // A callback from an earlier deadline can still be in the dispatcher queue.
-            if (_scheduled - now > .0006)
+            if (_stopped || _schedule.Due == 0) return;
+            if (!_schedule.TryBegin(now, out double scheduled))
             {
-                Schedule(_scheduled, _scheduled - now <= _period);
+                ArmTimer(scheduled - now <= _schedule.Period);
                 return;
             }
-            var scheduled = _scheduled;
-            _scheduled = 0;
             Interlocked.Exchange(ref _moveQueued, 0);
+            var sample = Diagnostics.Active;
+            var start = now;
             try
             {
                 var foreground = SilenceChecker.GetForegroundWindowHandle();
@@ -722,11 +771,12 @@ namespace ClickShow
                 // belong to the next frame, never to a path with an older tip.
                 Span<TrailSample> samples = stackalloc TrailSample[TrailSamples.Capacity];
                 int count = _trackTrail ? _samples.Take(samples) : 0;
+                if (count > 0 && sample != null) sample.Input(Now - samples[count - 1].Time);
                 var drag = _drag;
                 if ((drag == null || !drag.TryTake(Now, out var point)) && !GetCursorPos(out point))
                 {
                     Clear();
-                    Schedule(_trail?.RestorePending == true ? now + .04 : _dot != null ? now + .25 : 0);
+                    IdleUntil(_trail?.RestorePending == true ? now + .04 : _dot != null ? now + .25 : 0);
                     return;
                 }
                 bool preview = foreground == _previewWindow && AtPreview(point);
@@ -744,60 +794,23 @@ namespace ClickShow
                 }
                 bool trailActive = RenderTrail(samples[..count], point, preview, silent, now, foreground);
                 bool animate = trailActive || _scrolling;
-                bool syncTrail = trailActive && _frameRate == 0 && !_scrolling && _presses.Count == 0 && drag == null;
                 animate |= RenderDot(point, preview, silent, now);
                 animate |= RenderCues(point, preview, blocked, now);
-                double deadline = _trail?.RestorePending == true ? now + .04 : double.PositiveInfinity;
-                // One cheap state check while stationary. No redraw, polling of
-                // desktop pixels, or frame-rate timer for an unchanged pointer.
-                if (_trail?.HasLanding == true) deadline = Math.Min(deadline, now + .1);
-                for (int i = _rings.Count - 1; i >= 0; i--)
-                {
-                    var ring = _rings[i];
-                    ring.Tick(now);
-                    animate |= ring.NeedsFrame;
-                    syncTrail &= !ring.NeedsFrame;
-                    if (!ring.IsIdle) continue;
-                    if (now - ring.LastUse >= 5)
-                    {
-                        // Keep one transparent surface warm so the next effect never
-                        // has to show a hidden layered window over a fullscreen game.
-                        if (_rings.Count == 1) continue;
-                        ring.Dispose();
-                        _rings.RemoveAt(i);
-                    }
-                    else deadline = Math.Min(deadline, ring.LastUse + 5);
-                }
-
-                _holdTracking = _presses.Count != 0;
-                bool appHover = _scene is { Active: true, AppHover: true };
-                _tracksMovement = _previewDot != null || _dot != null || appHover;
-                if (_presses.Count != 0)
-                {
-                    deadline = Math.Min(deadline, _nextWatchdog);
-                    foreach (var press in _presses.Values)
-                        if (press.Style.Hold && (press.Ring == null || press.Ring.IsPress) && !press.TextSelection)
-                            deadline = Math.Min(deadline, press.Started + MouseButtonState.HoldSeconds);
-                }
-                if (appHover || (_dot != null && _scene?.WatchForeground == true))
-                    deadline = Math.Min(deadline, now + .1);
+                bool ringsActive = TickRings(now, out double cleanup);
+                double deadline = NextCheck(now, cleanup);
+                animate |= ringsActive;
+                bool syncTrail = trailActive && _frameRate == 0 && !_scrolling && !ringsActive
+                    && _presses.Count == 0 && drag == null;
                 if (syncTrail && now >= _nextTrailSync)
                 {
                     _trailPacer = TrailFramePacer.Read();
                     _nextTrailSync = now + .5;
                 }
-                var end = Now;
-                _nextFrame = NextDeadline(scheduled, _period, end);
-                if (syncTrail) _nextFrame = _trailPacer.Align(_nextFrame, end, _period);
-                if (_presses.Count != 0) deadline = Math.Min(deadline, _nextFrame);
-                if (animate)
-                {
-                    Schedule(_nextFrame, true);
-                }
-                else
-                {
-                    Schedule(double.IsInfinity(deadline) ? 0 : deadline);
-                }
+                double end = Now;
+                _schedule.Finish(scheduled, end, deadline, animate, _presses.Count != 0,
+                    syncTrail ? _trailPacer : default);
+                ArmTimer(animate);
+                sample?.Frame(start, end, scheduled, _schedule.Period, animate);
             }
             catch (Exception ex)
             {
@@ -832,20 +845,21 @@ namespace ClickShow
 
         private void Fail(Exception ex)
         {
-            AppLog.Error("Effect processing failed.", ex);
+            AppLog.Error(LogEvent.EffectFailure, ex);
             Clear();
-            Schedule(_trail?.RestorePending == true ? Now + .04 : 0);
+            IdleUntil(_trail?.RestorePending == true ? Now + .04 : 0);
             _tracksMovement = _dot != null || _previewDot != null;
         }
 
         public void Dispose()
         {
+            Diagnostics.Dispose();
             _owner.Invoke(() =>
             {
                 _stopped = true;
                 _trail?.Clear();
                 _timer.Dispose();
-                Schedule(0);
+                IdleUntil(0);
                 _wheel.Dispose();
                 _beacon?.Dispose();
                 _badge?.Dispose();

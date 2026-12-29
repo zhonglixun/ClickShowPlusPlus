@@ -29,6 +29,32 @@ dotnet run --project .\TrailLab.csproj -c Release
 
 **独立自检**（可选，不开窗口、不采集）：`dotnet run --project .\TrailLab.csproj -c Release -- --self-check`，查看 `$LASTEXITCODE`。构建成功后，`0` 为合成折线的像素、三组差异、朝向路径、头部亮度和淡出检查通过，`1` 为检查失败。
 
+### 产品渲染基准（Windows，可选）
+
+真实手势用上面的 TrailLab；要重复测量同一批输入，用 [RenderBenchmarks](../../ClickShow.Tests/RenderBenchmarks.cs)。它调用产品的绘制和原生分层窗口提交代码，窗口放在虚拟桌面外。不读鼠标、不替换光标、不切换显示器。以下命令在**仓库根目录**的新 PowerShell 中运行，运行完关闭该终端即可：
+
+```powershell
+$env:CLICKSHOW_DATA_DIR = "$PWD\.ui\render-bench\profile"
+$env:CLICKSHOW_BENCH = '1'
+$env:DOTNET_TieredCompilation = '0'
+dotnet test .\ClickShow.Tests\ClickShow.Tests.csproj -c Release `
+  --filter 'FullyQualifiedName~RenderBenchmarks' --logger 'console;verbosity=detailed' |
+  Tee-Object -FilePath .\render-bench.log
+```
+
+普通测试默认跳过这四组耗时测试。单测方向可把筛选条件改为 `FullyQualifiedName~RenderBenchmarks.TrailDirections`。保持同一供电和编译设置，避免同时编译或录屏；比较版本时交替跑多轮，不把一次温度或系统负载变化当作优化收益。去掉 `DOTNET_TieredCompilation` 可另测默认 JIT。
+
+| 组 | 固定条件 |
+|---|---|
+| `TrailDirections` | 160 / 336 DIP 等长直线，横、斜、纵轮换，宽 16 DIP，分别计绘制、提交、合计。336 是长度 240 伸展到 1.4 倍。 |
+| `TrailReplay` | 固定 8 字路径，每步两个输入样本，比较原始曲线、开启塑形、塑形叠加浮标和滚轮。使用合成光标。 |
+| `PointerFeedback` | 滚轮、浮标、点击、长按拖动逐项计时。 |
+| `FocusPhases` | 普通和全屏压暗分别计开场、移动、散开；屏幕矩形为 1920×1080 / 100% 和 3840×2160 / 200%。 |
+
+取 `bench,` 开头的行。每个方向、回放或反馈先热身 120 次，再测 480 次；聚焦热身一轮，再测四轮。耗时为毫秒，`p50` 是中位数，`p95` / `p99` 用来看较慢的帧。`bytes` 是有效像素矩形大小，不是总内存流量；`alloc_B_per_frame` 是测试线程每步平均托管分配，不含原生显存等，空栏表示未单独测量。
+
+`over_240` 是耗时超过 4.17 ms 的样本数。240 Hz 只用于生成动画时间和对照预算，循环不等待显示刷新。测试不含全局输入、调度等待、桌面实际合成和显示器扫描，不能读作实屏 FPS、掉帧数或端到端延迟。
+
 ### 修饰前后快照（仅合成数据）
 
 在本目录用 PowerShell 7 直接载入计算源码，不启动窗口，也不读鼠标。下表取自 PowerShell 7.7 / .NET 11 的内存分析，不是产品 .NET 8 的帧率或输入延迟测试。

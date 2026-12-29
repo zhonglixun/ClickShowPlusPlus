@@ -46,6 +46,47 @@ namespace ClickShow.Tests
         [DllImport("dwmapi.dll")]
         private static extern int DwmFlush();
 
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowDisplayAffinity(IntPtr hwnd, out uint affinity);
+
+        [DesktopFact]
+        public void CaptureSwitchUpdatesPooledAndNewLayersWithoutHidingThemOnScreen()
+        {
+            using var renderer = new EffectRenderer();
+            var owner = Field<Utility.MessageThread>(renderer, "_owner");
+            var setting = new AppSetting { PresentationProfile = VisualProfile.Capture(new AppearanceSetting(), true) };
+            NativeLayeredWindow pooled = null;
+            void Check(bool visible, bool presenting = false)
+            {
+                setting.ShowEffectsInCapture = visible;
+                renderer.Configure(setting, paused: false, presenting: presenting);
+                // Invoke runs at Send priority, so queue a barrier behind Configure first.
+                using var applied = new ManualResetEventSlim();
+                owner.Post(applied.Set);
+                Assert.True(applied.Wait(3000));
+                owner.Invoke(() =>
+                {
+                    var ring = Assert.Single(Field<List<NativeClickIndicator>>(renderer, "_rings"));
+                    var window = Field<NativeLayeredWindow>(ring, "_window");
+                    pooled ??= window;
+                    Assert.Same(pooled, window);
+                    using var later = new NativeLayeredWindow();
+                    foreach (var layer in new[] { pooled, later })
+                    {
+                        var hwnd = Field<IntPtr>(layer, "_hwnd");
+                        Assert.True(IsWindowVisible(hwnd));
+                        Assert.True(GetWindowDisplayAffinity(hwnd, out var actual));
+                        Assert.Equal(!visible && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041) ? 0x11u : 0u, actual);
+                    }
+                });
+            }
+            Check(false);
+            Check(false, presenting: true);
+            Check(true, presenting: true);
+            Check(false);
+            Check(true);
+        }
+
         [DesktopFact]
         public void DragPresentsDuringContinuousMotionWithoutWaitingForEachUpload()
         {
@@ -265,6 +306,35 @@ namespace ClickShow.Tests
                 ring.MoveHold(next, 1, 135, 2.3);
                 ring.Tick(2.3);
                 Assert.Null(Field<object>(window, "_dragCanvas"));
+            });
+        }
+
+        [Fact]
+        public void FocusWindowPixelsMatchThePreviewWhenTheSurfaceGrowsAndShrinks()
+        {
+            RunSta(() =>
+            {
+                using var window = new NativeLayeredWindow();
+                using var beacon = new FocusBeacon();
+                var point = new Point(-25000, -25000);
+                var screen = new Rectangle(-26000, -26000, 2000, 2000);
+                beacon.Trigger(0, true);
+                foreach (var (time, dpi) in new[] { (.4, 1.25), (.5, 2), (.8, 2), (.9, 1) })
+                {
+                    if (time == .5) Assert.True(beacon.DismissOnClick(point, time));
+                    Assert.True(beacon.TryFrame(point, dpi, -1, time, false, screen, out var lens, out var shade));
+                    foreach (var sprite in new[] { lens, shade })
+                    {
+                        var expected = new int[sprite.Size * sprite.Size];
+                        sprite.Draw(MemoryMarshal.Cast<int, uint>(expected.AsSpan()));
+                        Assert.True(window.PresentSprite(sprite));
+                        Assert.Equal(sprite.Size, Field<int>(window, "_bufferWidth"));
+                        Assert.Equal(sprite.Size, Field<int>(window, "_bufferHeight"));
+                        var actual = new int[expected.Length];
+                        Marshal.Copy(Field<IntPtr>(window, "_bits"), actual, 0, actual.Length);
+                        Assert.True(expected.AsSpan().SequenceEqual(actual));
+                    }
+                }
             });
         }
 

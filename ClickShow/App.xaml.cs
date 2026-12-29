@@ -17,16 +17,16 @@ namespace ClickShow
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            AppLog.Info("Application startup.");
             DispatcherUnhandledException += (_, args) =>
-                AppLog.Error("Unhandled dispatcher exception.", args.Exception);
+                AppLog.Error(LogEvent.DispatcherException, args.Exception);
             AppDomain.CurrentDomain.UnhandledException += (_, args) =>
-                AppLog.Error(
-                    "Unhandled application exception.",
-                    args.ExceptionObject as Exception);
+            {
+                AppLog.Error(LogEvent.UnhandledException, args.ExceptionObject as Exception);
+                if (args.IsTerminating) AppLog.FlushOnExit();
+            };
             TaskScheduler.UnobservedTaskException += (_, args) =>
             {
-                AppLog.Error("Unobserved task exception.", args.Exception);
+                AppLog.Error(LogEvent.UnobservedTask, args.Exception);
                 args.SetObserved();
             };
             ToolTipCenterBehavior.Register();
@@ -34,7 +34,6 @@ namespace ClickShow
             var previewOnly = Array.Exists(e.Args, arg => string.Equals(arg, "--preview-only", StringComparison.OrdinalIgnoreCase));
             if (previewOnly && !SettingsStore.IsIsolatedDataDirectory)
             {
-                AppLog.Warn("A standalone preview requires an isolated settings directory.");
                 Shutdown(2);
                 return;
             }
@@ -61,6 +60,7 @@ namespace ClickShow
                 Shutdown();
                 return;
             }
+            AppLog.Start();
             _showSettings = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\ClickShow.ShowSettings" + instanceSuffix);
             _runtime = new ClickShowRuntime();
             _notifications = new UI.NotificationCenter(
@@ -106,7 +106,7 @@ namespace ClickShow
             if (previewOnly && _settingsWindow != null)
             {
                 _settingsWindow.Closed += (_, _) => Shutdown();
-                AppLog.Info($"Preview-only window opened (hook={_runtime.HookStarted}, tray={_runtime.TaskbarIcon != null}).");
+                AppLog.Info(new(LogEvent.PreviewOpened) { Hook = _runtime.HookStarted, Tray = _runtime.TaskbarIcon != null });
             }
         }
 
@@ -170,7 +170,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to show onboarding window.", ex);
+                AppLog.Warn(LogEvent.OnboardingWindow, ex);
             }
             finally
             {
@@ -192,7 +192,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to apply onboarding settings.", ex);
+                AppLog.Warn(LogEvent.OnboardingApply, ex);
             }
         }
 
@@ -285,7 +285,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to show what's new dialog.", ex);
+                AppLog.Warn(LogEvent.WhatsNewWindow, ex);
                 _pendingWhatsNew = offer;
             }
             finally
@@ -323,7 +323,6 @@ namespace ClickShow
 
         protected override void OnExit(ExitEventArgs e)
         {
-            AppLog.Info("Application exit.");
             ThemeWatcher.ThemeChanged -= OnThemeChanged;
             _wakeRegistration?.Unregister(null);
             if (_runtime != null)
@@ -337,6 +336,7 @@ namespace ClickShow
             // 只有创建并持有互斥量的实例才能释放；副实例释放会抛异常
             if (_ownsMutex && _instanceMutex != null)
             {
+                AppLog.Exit();
                 try
                 {
                     _instanceMutex.ReleaseMutex();

@@ -149,7 +149,7 @@ namespace ClickShow
             catch (Exception ex)
             {
                 Stop();
-                AppLog.Error("Scroll feedback render failed.", ex);
+                AppLog.Error(LogEvent.ScrollFailure, ex);
                 return false;
             }
         }

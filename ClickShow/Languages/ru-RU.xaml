@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Скрывать в полноэкранном без рамки</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Также скрывать эффекты в окнах без рамки, закрывающих панель задач (в некоторых играх)</sys:String>
     <sys:String x:Key="processSilence">Тишина по программам</sys:String>
-    <sys:String x:Key="processSilenceHint">Программы из списка всегда скрывают эффект на переднем плане</sys:String>
+    <sys:String x:Key="processSilenceHint">Эффекты скрываются, когда приложение из списка на переднем плане, даже в оконном режиме. Рекомендуем добавить сюда игры с античитом.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ отображает эффекты мыши в отдельном окне и не изменяет данные игры. В режиме тишины приложение продолжает работать. Если игра требует закрыть ClickShow++, выйдите из приложения через системный трей.</sys:String>
 <sys:String x:Key="processWhitelist">Исключения из тишины (белый список)</sys:String>
 <sys:String x:Key="processWhitelistHint">Для программ из этого списка эффекты остаются включёнными даже в полноэкранном режиме или при наличии в списке тишины выше.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">Программы-исключения не добавлены</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Цвета кнопок</sys:String>
     <sys:String x:Key="layoutRemoveApp">Удалить из списка отключения эффектов</sys:String>
     <sys:String x:Key="sideButtonsTitle">Распознавание боковых кнопок</sys:String>
-    <sys:String x:Key="sideButtonsHint">На схеме X2 сверху, X1 снизу. Если цвета волн перепутаны, поменяйте X1 и X2 местами. «Назад» и «Вперёд» распознаются автоматически. Другие сочетания можно записать.</sys:String>
+    <sys:String x:Key="sideButtonsHint">На схеме X2 выше X1. Если цвета волн перепутаны, поменяйте кнопки местами. «Назад» и «Вперёд» распознаются автоматически. Если в драйвере кнопке назначено сочетание клавиш, его можно записать, нажав эту кнопку мыши.</sys:String>
     <sys:String x:Key="sideButtonX1">Боковая кнопка X1</sys:String>
     <sys:String x:Key="sideButtonX2">Боковая кнопка X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Автоопределение</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Очистить поиск</sys:String>
     <sys:String x:Key="navScenes">Сцены</sys:String>
     <sys:String x:Key="allEffects">Все эффекты</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Показывать эффекты на снимках и в записях экрана</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Если отключить этот параметр, вы по-прежнему будете видеть эффекты мыши, но приложения с поддержкой этой функции не будут их записывать.</sys:String>
     <sys:String x:Key="presentMode">Режим презентации</sys:String>
     <sys:String x:Key="presentHint">Рядом с указателем видны кнопки мыши, двойные щелчки, перетаскивание и направление прокрутки. Клавиши-модификаторы видны только в сочетаниях. При выходе вернётся обычное оформление.</sys:String>
     <sys:String x:Key="focusBeacon">Подсветка указателя</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Оформление для этой программы сохранено.</sys:String>
     <sys:String x:Key="muteExitFailed">Программа завершила работу или недоступна.</sys:String>
     <sys:String x:Key="sceneTitle">Сцены и сочетания клавиш</sys:String>
+    <sys:String x:Key="diagnosisTitle">Диагностика</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">Отчёт содержит сведения о системе, состоянии эффектов и недавние записи журнала. Он хранится на этом компьютере и не отправляется автоматически.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Подробная диагностика</sys:String>
+    <sys:String x:Key="diagnosisHint">Включите перед воспроизведением проблемы. Записывается только статистика производительности. Через 5 минут запись остановится.</sys:String>
+    <sys:String x:Key="diagnosisActive">Идёт запись показателей производительности (до 5 минут). Воспроизведите проблему и экспортируйте отчёт.</sys:String>
+    <sys:String x:Key="diagnosisExport">Экспорт отчёта диагностики</sys:String>
+    <sys:String x:Key="diagnosisOpen">Открыть папку журналов</sys:String>
+    <sys:String x:Key="diagnosisSaved">Отчёт сохранён. Проверьте его перед отправкой.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Не удалось сохранить отчёт. Попробуйте сохранить ZIP-файл в другой папке.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Не удалось открыть папку журналов.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">Нет записи о штатном завершении прошлого сеанса. Это не обязательно означает сбой программы.</sys:String>
 </ResourceDictionary>

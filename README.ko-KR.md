@@ -9,10 +9,10 @@
 
 **어떤 파일을 받을지 모르겠다면 전체 버전 설치 파일을 선택하세요.** .NET이 포함되어 있습니다. 이미 [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0)이 설치되어 있다면 기능은 같고 용량은 작은 Lite 버전을 쓰세요.
 
-| 3.3.0 · Windows x64 | 설치형 (.exe) | 포터블 (.zip) |
+| 3.4.0 · Windows x64 | 설치형 (.exe) | 포터블 (.zip) |
 | --- | :---: | :---: |
-| 전체 버전 · .NET 포함 | **[64.0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
-| Lite · .NET 미포함 | [2.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+| 전체 버전 · .NET 포함 | **[64.1 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip) |
+| Lite · .NET 미포함 | [2.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe) | [555 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip) |
 
 - **Lite 설치 프로그램**이 런타임을 확인합니다. 찾지 못하면 ‘예’를 눌러 다운로드 페이지를 여세요. 런타임을 설치한 뒤 설치 프로그램을 다시 실행하세요.
 - **포터블 버전**은 ZIP 파일을 풀고 `ClickShow.exe`를 실행하세요. 설치형과 포터블 버전은 `%APPDATA%\ClickShow\setting.json` 파일을 함께 사용합니다.
@@ -71,6 +71,7 @@ Windows 10 버전 1809 이상과 Windows 11(x64)을 지원합니다.
 > 화면은 비활성 창의 단색 배경을 보여 줍니다. Mica를 지원하는 Windows 11 PC에서 투명 효과를 켜면 활성 창의 배경에 바탕 화면 배경 무늬의 색상이 반영됩니다.
 
 - **작업을 보여 줄 때.** 기본 단축키 <kbd>Ctrl+Alt+2</kbd>로 ‘발표 모드’를 켜면 포인터 옆에 누른 버튼, 더블 클릭, 드래그, 스크롤 방향이 표시됩니다. 다시 누르면 평소 모습으로 돌아갑니다.
+- **내 화면에만 효과 표시하기.** ‘장면’에서 ‘스크린샷과 화면 녹화에 효과 표시’를 끄세요. 내 화면에는 효과가 보이지만 이 기능을 지원하는 앱으로 캡처하거나 녹화하면 효과가 빠집니다. Windows 10 버전 2004 이상이 필요합니다.
 - **잠시 끄기.** 기본 단축키 <kbd>Ctrl+Alt+1</kbd>로 ‘모든 효과’를 켜고 끕니다. 자동으로 다시 켜려면 ‘장면 → 일시 무음’에서 10분 또는 30분을 선택하세요.
 - **발표 화면에만 표시하기.** 모니터가 여러 대라면 ‘장면 → 효과를 표시할 모니터’에서 선택하세요. 앱마다 다른 모양을 저장할 수도 있습니다.
 - **마우스 점이 화면을 가린다면** ‘마우스 점 자동 표시’를 켜세요. 움직이면 나타나고 멈추면 사라지며 클릭할 때는 물결만 보입니다.
@@ -80,21 +81,23 @@ Windows 10 버전 1809 이상과 Windows 11(x64)을 지원합니다.
 - **측면 버튼.** 그림에서 위쪽 버튼은 X2, 아래쪽 버튼은 X1입니다. 파동 색상이 반대로 나오면 X1과 X2를 맞바꾸세요. 드라이버에서 버튼을 재지정했다면 실제 버튼이나 키 조합을 기록해 앱별 규칙으로 저장할 수 있습니다.
 - **전체 화면 예외.** 전체 화면, 테두리 없는 전체 화면 또는 지정한 앱에서 효과를 숨길 수 있습니다. 발표용 앱을 예외로 등록하면 전체 화면에서도 효과가 보입니다.
 - **데스크톱 알림.** 업데이트, 미지정 측면 버튼, 오류 알림은 **일반**에서 켜고 끕니다. 전체 화면이거나 Windows에서 알림을 차단하면 팝업이 뜨지 않습니다. 설정 창 안의 메시지는 그대로 표시됩니다.
+- **버벅일 때 진단 보고서 내보내기.** ‘일반 → 문제 진단’에서 ‘상세 진단’을 켜고 문제를 재현한 뒤 보고서를 내보내세요. 최대 5분간 기록합니다. 보고서는 이 기기에만 저장되며 자동으로 전송되지 않습니다.
 
 <details>
 <summary>소스 코드로 빌드하기</summary>
 
-Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Windows · PowerShell 7.4+ · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
 ```powershell
-dotnet test ClickShow.sln -c Release
-dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+pwsh -NoProfile -File ./tools/build-windows.ps1
 ```
 
-설치 프로그램을 만들려면 Inno Setup에서 `installer/ClickShow.iss`를 컴파일하세요.
+테스트를 통과하면 일반 버전과 Lite 버전의 설치 프로그램, 포터블 ZIP 파일, 체크섬이 `release-assets/windows-*/packages/`에 저장됩니다. 이 명령은 서명이나 배포를 하지 않습니다.
 
 </details>
 
 ---
+
+[개인정보 처리방침](docs/privacy.md#english) (English / 中文)
 
 [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow)를 바탕으로 개발했으며 [MIT 라이선스](LICENSE)를 따릅니다. 혜성 궤적의 움직임과 거리장 렌더링은 [lyfiiu/FluidCursor](https://github.com/lyfiiu/FluidCursor)를 참고했습니다. [타사 MIT 라이선스 및 저작권 고지](ClickShow/THIRD-PARTY-NOTICES.txt)

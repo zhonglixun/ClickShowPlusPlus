@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Ocultar en pantalla completa sin bordes</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Oculta también los efectos sobre ventanas sin bordes que cubren la barra de tareas (algunos juegos)</sys:String>
     <sys:String x:Key="processSilence">Silencio por programa</sys:String>
-    <sys:String x:Key="processSilenceHint">Los programas de la lista ocultan el efecto mientras estén en primer plano</sys:String>
+    <sys:String x:Key="processSilenceHint">Los efectos se ocultan cuando un programa de la lista está en primer plano, incluso en modo ventana. Recomendamos añadir los juegos con sistema antitrampas.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ muestra los efectos del ratón en una ventana independiente sin modificar los datos del juego. En modo silencioso sigue en ejecución. Si el juego exige cerrarlo, sal de ClickShow++ desde la bandeja del sistema.</sys:String>
 <sys:String x:Key="processWhitelist">Excepciones de silencio (lista blanca)</sys:String>
 <sys:String x:Key="processWhitelistHint">Estos programas mantienen los efectos aunque estén en pantalla completa o también en la lista de silencio superior.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">No se han añadido programas de excepción</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Colores de los botones</sys:String>
     <sys:String x:Key="layoutRemoveApp">Quitar de la lista de silencio</sys:String>
     <sys:String x:Key="sideButtonsTitle">Detección de botones laterales</sys:String>
-    <sys:String x:Key="sideButtonsHint">En el dibujo, X2 está arriba y X1 abajo. Si los colores de las ondas están invertidos, intercambia X1 y X2. Atrás y Adelante se detectan automáticamente. Puedes grabar otras asignaciones.</sys:String>
+    <sys:String x:Key="sideButtonsHint">En el dibujo, X2 está encima de X1. Intercámbialos si los colores están invertidos. Atrás y Adelante se detectan automáticamente. Si el controlador asigna un atajo al botón, puedes grabar la combinación que envía el ratón.</sys:String>
     <sys:String x:Key="sideButtonX1">Botón lateral X1</sys:String>
     <sys:String x:Key="sideButtonX2">Botón lateral X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Detección automática</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Borrar búsqueda</sys:String>
     <sys:String x:Key="navScenes">Escenas</sys:String>
     <sys:String x:Key="allEffects">Todos los efectos</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Mostrar efectos en capturas y grabaciones de pantalla</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Si desactivas esta opción, seguirás viendo los efectos del ratón, pero las aplicaciones compatibles no los capturarán.</sys:String>
     <sys:String x:Key="presentMode">Modo presentación</sys:String>
     <sys:String x:Key="presentHint">Muestra los botones del ratón, el doble clic, el arrastre y la dirección de desplazamiento junto al puntero. Las teclas modificadoras solo aparecen en combinaciones. Al salir, vuelve la apariencia habitual.</sys:String>
     <sys:String x:Key="focusBeacon">Foco del puntero</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Apariencia guardada para esta aplicación.</sys:String>
     <sys:String x:Key="muteExitFailed">El programa se ha cerrado o no está accesible.</sys:String>
     <sys:String x:Key="sceneTitle">Escenas y atajos</sys:String>
+    <sys:String x:Key="diagnosisTitle">Diagnóstico</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">El informe incluye datos del sistema, el estado de los efectos y registros recientes. Se guarda en este equipo y no se sube automáticamente.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Diagnóstico detallado</sys:String>
+    <sys:String x:Key="diagnosisHint">Actívalo antes de reproducir el problema. Solo se recopilan estadísticas de rendimiento durante un máximo de 5 minutos.</sys:String>
+    <sys:String x:Key="diagnosisActive">Se registran datos de rendimiento durante un máximo de 5 minutos. Reproduce el problema y exporta el informe.</sys:String>
+    <sys:String x:Key="diagnosisExport">Exportar informe de diagnóstico</sys:String>
+    <sys:String x:Key="diagnosisOpen">Abrir carpeta de registros</sys:String>
+    <sys:String x:Key="diagnosisSaved">Informe guardado. Revísalo antes de compartirlo.</sys:String>
+    <sys:String x:Key="diagnosisFailed">No se pudo guardar el informe. Prueba a guardar el ZIP en otra carpeta.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">No se pudo abrir la carpeta de registros.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">No se registró el cierre normal de la última sesión. Eso no implica necesariamente un fallo.</sys:String>
 </ResourceDictionary>

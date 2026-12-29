@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Ocultar em tela cheia sem bordas</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Também oculta efeitos em janelas sem bordas que cobrem a barra de tarefas (alguns jogos)</sys:String>
     <sys:String x:Key="processSilence">Silêncio por programa</sys:String>
-    <sys:String x:Key="processSilenceHint">Programas da lista ocultam o efeito em primeiro plano (qualquer tamanho)</sys:String>
+    <sys:String x:Key="processSilenceHint">Os efeitos ficam ocultos quando um programa da lista está em primeiro plano, mesmo no modo janela. Recomendamos adicionar jogos com sistema antitrapaça.</sys:String>
+    <sys:String x:Key="gameSilenceHint">O ClickShow++ exibe os efeitos do mouse em uma janela separada sem alterar os dados do jogo. O app continua em execução no modo silencioso. Se o jogo exigir que você o feche, saia do ClickShow++ pela bandeja do sistema.</sys:String>
 <sys:String x:Key="processWhitelist">Exceções de silêncio (lista branca)</sys:String>
 <sys:String x:Key="processWhitelistHint">Os programas desta lista mantêm os efeitos mesmo em tela cheia ou se também estiverem na lista de silêncio acima.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">Nenhum programa de exceção adicionado</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Cores dos botões</sys:String>
     <sys:String x:Key="layoutRemoveApp">Remover da lista de silêncio</sys:String>
     <sys:String x:Key="sideButtonsTitle">Detecção de botões laterais</sys:String>
-    <sys:String x:Key="sideButtonsHint">Na imagem, X2 fica em cima e X1 embaixo. Se as cores das ondas estiverem invertidas, troque X1 e X2. Voltar e Avançar são detectados automaticamente. Você pode gravar outras combinações.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Na imagem, X2 fica acima de X1. Troque os dois se as cores estiverem invertidas. Voltar e Avançar são detectados automaticamente. Se o driver atribuir um atalho ao botão, você pode gravar a combinação enviada pelo mouse.</sys:String>
     <sys:String x:Key="sideButtonX1">Botão lateral X1</sys:String>
     <sys:String x:Key="sideButtonX2">Botão lateral X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Detecção automática</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Limpar pesquisa</sys:String>
     <sys:String x:Key="navScenes">Cenas</sys:String>
     <sys:String x:Key="allEffects">Todos os efeitos</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Mostrar efeitos em capturas e gravações de tela</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Se você desativar esta opção, ainda verá os efeitos do mouse na tela, mas os aplicativos compatíveis não os capturarão.</sys:String>
     <sys:String x:Key="presentMode">Modo de apresentação</sys:String>
     <sys:String x:Key="presentHint">Mostra os botões do mouse, o clique duplo, o arraste e a direção da rolagem ao lado do ponteiro. Teclas modificadoras só aparecem em combinações. Ao sair, o visual habitual é restaurado.</sys:String>
     <sys:String x:Key="focusBeacon">Destaque do ponteiro</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Visual salvo para este aplicativo.</sys:String>
     <sys:String x:Key="muteExitFailed">O programa foi fechado ou está inacessível.</sys:String>
     <sys:String x:Key="sceneTitle">Cenas e atalhos</sys:String>
+    <sys:String x:Key="diagnosisTitle">Diagnóstico</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">O relatório inclui dados do sistema, o estado dos efeitos e registros recentes. Ele fica neste PC e não é enviado automaticamente.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Diagnóstico detalhado</sys:String>
+    <sys:String x:Key="diagnosisHint">Ative antes de reproduzir a lentidão. Apenas estatísticas de desempenho são coletadas, por até 5 minutos.</sys:String>
+    <sys:String x:Key="diagnosisActive">Registrando estatísticas de desempenho por até 5 minutos. Reproduza o problema e exporte o relatório.</sys:String>
+    <sys:String x:Key="diagnosisExport">Exportar relatório de diagnóstico</sys:String>
+    <sys:String x:Key="diagnosisOpen">Abrir pasta de registros</sys:String>
+    <sys:String x:Key="diagnosisSaved">Relatório salvo. Confira o conteúdo antes de compartilhar.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Não foi possível salvar o relatório. Tente salvar o ZIP em outra pasta.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Não foi possível abrir a pasta de registros.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">Não há registro de encerramento normal da última sessão. Isso não significa necessariamente que o aplicativo falhou.</sys:String>
 </ResourceDictionary>

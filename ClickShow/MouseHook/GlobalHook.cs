@@ -66,6 +66,7 @@ namespace ClickShow.MouseHook
                 }
                 else
                 {
+                    Utility.AppLog.Warn(Utility.LogEvent.InputHookFailed, win32: Marshal.GetLastWin32Error());
 #if DEBUG
                     throw new InvalidOperationException("鼠标hook建立失败。");
 #endif

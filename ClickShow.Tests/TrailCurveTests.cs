@@ -17,8 +17,9 @@ namespace ClickShow.Tests
         [InlineData(360, 0, 240)]
         public void AutomaticClockUsesPanelCadenceAndHonoursLocks(int refresh, int limit, int fps)
         {
-            Assert.Equal(1d / fps, EffectRenderer.FramePeriod(limit, refresh), 9);
-            Assert.Equal(fps > 120, FrameClock.UseNativeClock(EffectRenderer.FramePeriod(limit, refresh)));
+            double period = FrameSchedule.FramePeriod(limit, refresh);
+            Assert.Equal(1d / fps, period, 9);
+            Assert.Equal(fps > 120, FrameClock.UseNativeClock(period));
         }
 
         [Theory]

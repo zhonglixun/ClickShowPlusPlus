@@ -92,9 +92,7 @@ namespace ClickShow
             UpStart = source.ScrollUpStartDistance;
             DownStart = source.ScrollDownStartDistance;
             Travel = source.ScrollTravelDistance;
-            ScrollColor = Enum.TryParse<MouseButtons>(source.ScrollFeedbackColorMode, true, out var key)
-                && source.MouseButtonSettings.TryGetValue(key, out var selected)
-                ? Argb(selected.Color) : Argb(source.ScrollFeedbackColor);
+            ScrollColor = Argb(source.ResolveScrollColor());
             Hover = source.EnableHoverDot;
             HoverShape = source.HoverDotShape;
             HoverGlow = ResolveHoverGlow(source.HoverDotEffect, glow);

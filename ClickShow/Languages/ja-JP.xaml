@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">ボーダーレス全画面で非表示</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">タスクバーまで覆うボーダーレス全画面ウィンドウ（一部のゲーム）でもエフェクトを非表示にします</sys:String>
     <sys:String x:Key="processSilence">指定プログラムでサイレント</sys:String>
-    <sys:String x:Key="processSilenceHint">リストのプログラムが前面にある間は常に非表示（サイズ無関係）</sys:String>
+    <sys:String x:Key="processSilenceHint">リスト内のアプリが前面にある間は、ウィンドウモードでも効果を非表示にします。アンチチート機能のあるゲームは、ここに追加することをおすすめします。</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ は別のウィンドウにマウス効果を描画し、ゲームデータは変更しません。サイレント中もアプリは動作しています。ゲームから終了を求められた場合は、通知領域から ClickShow++ を終了してください。</sys:String>
 <sys:String x:Key="processWhitelist">サイレントの例外（ホワイトリスト）</sys:String>
 <sys:String x:Key="processWhitelistHint">一覧のプログラムは、全画面時や上記のサイレント一覧に含まれる場合でもエフェクトを表示します。</sys:String>
 <sys:String x:Key="processWhitelistEmpty">例外プログラムはまだありません</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">ボタンの色</sys:String>
     <sys:String x:Key="layoutRemoveApp">非表示対象から削除</sys:String>
     <sys:String x:Key="sideButtonsTitle">サイドボタン認識</sys:String>
-    <sys:String x:Key="sideButtonsHint">図では上が X2、下が X1 です。波紋の色が逆なら X1 と X2 を入れ替えてください。「戻る」と「進む」は自動で認識します。その他の割り当ては記録できます。</sys:String>
+    <sys:String x:Key="sideButtonsHint">図では上が X2、下が X1 です。波紋の色が逆なら入れ替えてください。「戻る」と「進む」は自動認識します。ドライバーでショートカットを割り当てた場合は、マウスが送るキーの組み合わせを記録できます。</sys:String>
     <sys:String x:Key="sideButtonX1">サイドボタン X1</sys:String>
     <sys:String x:Key="sideButtonX2">サイドボタン X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">自動認識</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">検索をクリア</sys:String>
     <sys:String x:Key="navScenes">シーン</sys:String>
     <sys:String x:Key="allEffects">全エフェクト</sys:String>
+    <sys:String x:Key="showEffectsInCapture">スクリーンショットや画面録画にエフェクトを表示</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">オフにしてもマウスエフェクトは画面に表示されますが、対応アプリでのスクリーンショットや画面録画には映りません。</sys:String>
     <sys:String x:Key="presentMode">プレゼンモード</sys:String>
     <sys:String x:Key="presentHint">ポインターの横にマウスボタン、ダブルクリック、ドラッグ、スクロール方向を表示します。修飾キーは組み合わせ操作のときだけ表示し、終了時に通常の外観に戻ります。</sys:String>
     <sys:String x:Key="focusBeacon">ポインターライト</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">このアプリの外観を保存しました。</sys:String>
     <sys:String x:Key="muteExitFailed">プログラムは終了したか、アクセスできません。</sys:String>
     <sys:String x:Key="sceneTitle">シーンとショートカット</sys:String>
+    <sys:String x:Key="diagnosisTitle">トラブルシューティング</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">レポートにはシステム情報、エフェクトの状態、最近のログが含まれます。この PC にのみ保存され、自動送信されません。</sys:String>
+    <sys:String x:Key="diagnosisRecord">詳細診断</sys:String>
+    <sys:String x:Key="diagnosisHint">動作が重いときは、オンにしてから問題を再現してください。パフォーマンスの統計のみを記録し、5 分後に自動で停止します。</sys:String>
+    <sys:String x:Key="diagnosisActive">パフォーマンスの統計を記録中です（最長 5 分）。問題を再現したら、レポートを書き出してください。</sys:String>
+    <sys:String x:Key="diagnosisExport">診断レポートを書き出す</sys:String>
+    <sys:String x:Key="diagnosisOpen">ログフォルダーを開く</sys:String>
+    <sys:String x:Key="diagnosisSaved">レポートを保存しました。共有する前に内容を確認してください。</sys:String>
+    <sys:String x:Key="diagnosisFailed">レポートを保存できませんでした。別のフォルダーに ZIP ファイルとして保存してください。</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">ログフォルダーを開けませんでした。</sys:String>
+    <sys:String x:Key="diagnosisPrevious">前回の正常終了の記録がありません。必ずしもクラッシュしたとは限りません。</sys:String>
 </ResourceDictionary>

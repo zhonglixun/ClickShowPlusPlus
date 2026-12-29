@@ -74,7 +74,7 @@ namespace ClickShow.Utility
                 if (SetWaitableTimer(_timer.SafeWaitHandle, ref delay, 0, IntPtr.Zero, IntPtr.Zero, false))
                     return;
                 _failed = true;
-                AppLog.Warn("Falling back to the managed frame timer: " + Marshal.GetLastWin32Error());
+                AppLog.Warn(LogEvent.TimerFallback, win32: Marshal.GetLastWin32Error());
             }
             if (_native)
             {

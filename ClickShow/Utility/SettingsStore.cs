@@ -92,7 +92,7 @@ namespace ClickShow.Utility
             }
             if (error != null)
             {
-                AppLog.Error("Failed to load settings file.", error);
+                AppLog.Error(LogEvent.SettingsRead, error);
             }
 
             var backup = TryRead(settingsPath + ".bak", out var backupError);
@@ -107,14 +107,14 @@ namespace ClickShow.Utility
                 }
                 catch (Exception ex)
                 {
-                    AppLog.Error("Failed to restore settings backup.", ex);
+                    AppLog.Error(LogEvent.SettingsBackupRestore, ex);
                     notice += ex.Message;
                 }
                 return backup;
             }
             if (backupError != null)
             {
-                AppLog.Error("Settings backup could not be loaded.", backupError);
+                AppLog.Error(LogEvent.SettingsBackupRead, backupError);
             }
 
             if (error == null && !string.IsNullOrEmpty(legacyPath) && File.Exists(legacyPath))
@@ -394,7 +394,7 @@ namespace ClickShow.Utility
             }
             catch (Exception ex)
             {
-                AppLog.Error("Failed to save settings.", ex);
+                AppLog.Error(LogEvent.SettingsWrite, ex);
                 throw;
             }
             finally

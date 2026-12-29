@@ -201,6 +201,7 @@ namespace ClickShow
                     continue;
                 }
                 if (target == DisplayRow && !ShowDisplayChoices(MonitorHelper.ConnectedDisplays())) continue;
+                if (target == CaptureRow && target.Visibility == Visibility.Collapsed) continue;
                 matches.Add(new SearchResultView
                 {
                     Entry = entry,

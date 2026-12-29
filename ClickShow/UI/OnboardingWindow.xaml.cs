@@ -321,7 +321,7 @@ namespace ClickShow.UI
             Step4HoldPreview.Glow = _draft.EnableGlow;
 
             Step4ScrollPreview.ScrollStyle = active.ScrollStyle;
-            Step4ScrollPreview.ScrollColorHex = ResolveScrollColor(active);
+            Step4ScrollPreview.ScrollColorHex = active.ResolveScrollColor();
             Step4ScrollPreview.ScrollUpStart = active.ScrollUpStartDistance;
             Step4ScrollPreview.ScrollTravel = active.ScrollTravelDistance;
             Step4ScrollPreview.Glow = _draft.EnableGlow;
@@ -341,17 +341,6 @@ namespace ClickShow.UI
             Step4TrailPreview.TrailMorph = active.EnableTrailMorph;
             Step4TrailPreview.TrailShaping = active.EnableTrailShaping;
             Step4TrailPreview.Glow = _draft.EnableGlow;
-        }
-
-        private string ResolveScrollColor(AppearanceSetting active)
-        {
-            if (Enum.TryParse<System.Windows.Forms.MouseButtons>(
-                    active.ScrollFeedbackColorMode, true, out var key)
-                && active.MouseButtonSettings.TryGetValue(key, out var button))
-            {
-                return button.Color;
-            }
-            return active.ScrollFeedbackColor;
         }
 
         private string ResolveTrailColor(AppearanceSetting active)

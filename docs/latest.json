@@ -1,250 +1,160 @@
 {
-  "version": "3.3.0",
-  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.3.0",
+  "version": "3.4.0",
+  "page": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/tag/v3.4.0",
   "assets": [
     {
-      "name": "ClickShow-Setup-3.3.0.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe",
-      "sha256": "B42A3EB4F4E28DDD16620EB5DFA03BA6322DBFF9F985C95C46E5F243249AD9EB",
-      "size": 67157176
+      "name": "ClickShow-Setup-3.4.0.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe",
+      "sha256": "1FB3684B8C2249D2668D767DA85250190AAE14F30F9917B875D6774887BD4967",
+      "size": 67196320
     },
     {
-      "name": "ClickShow-Setup-3.3.0-lite.exe",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe",
-      "sha256": "7AEB4EBF62D56B341CE98DD1CCBA09C6A46A0EF414E51F47A63A7C423A9AA086",
-      "size": 2553527
+      "name": "ClickShow-Setup-3.4.0-lite.exe",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe",
+      "sha256": "09296A06F5CA0B8434037E42E7F80031EE5054C32B5FF155A365BE0F76E06C0D",
+      "size": 2573961
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.3.0.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip",
-      "sha256": "D68005BC981487EB70EB6AF0615BB4F1B7BB6FEF39C67B6F417ECA7297AFAC80",
-      "size": 66677995
+      "name": "ClickShowPlusPlus-Portable-3.4.0.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip",
+      "sha256": "A1BCC4C5404E090D6673541FFEAC755A83D553E761DEC0F6B70D00FA711D7098",
+      "size": 66718014
     },
     {
-      "name": "ClickShowPlusPlus-Portable-3.3.0-lite.zip",
-      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip",
-      "sha256": "A9BC3E613E106BDB6DC501FAAC3AD74EFD8D64DBC2A2266BE3A410DDF75FDA9E",
-      "size": 541004
+      "name": "ClickShowPlusPlus-Portable-3.4.0-lite.zip",
+      "url": "https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip",
+      "sha256": "B11430C635159CF7068894908C6A88BBD55774E9C30AFB7438292D74712E1236",
+      "size": 568630
     }
   ],
   "whatsNew": {
     "zh-CN": {
-      "title": "找回指针，让观众看清操作",
-      "summary": "凝光聚焦、双击回响和演示模式默认关闭，想用哪项就开哪项。",
+      "title": "截图、录屏与故障诊断",
       "highlights": [
         {
-          "title": "凝光聚焦",
-          "description": "在「场景」中开启后，轻按两次左 Ctrl。银白光环会跟着指针走，停稳 6 秒或点击后散开。大屏幕上还可以开启「全屏压暗」。"
+          "title": "只让自己看到鼠标特效",
+          "description": "在「场景」中关闭「截图和录屏中显示特效」，自己仍能看到特效，支持此功能的工具则不会录进去。需要 Windows 10 版本 2004 或更高版本。"
         },
         {
-          "title": "双击回响",
-          "description": "在「外观 → 点击波纹」里给第二次点击选一种动效。上方预览区可以直接双击，比较三种样式。"
-        },
-        {
-          "title": "录屏时标出鼠标操作",
-          "description": "按 Ctrl+Alt+2 切换演示模式，标出按键、拖动和滚动方向。按 Ctrl+Alt+1 可暂停或恢复全部特效。"
-        },
-        {
-          "title": "只在演示屏上显示",
-          "description": "在「场景」里勾选需要显示特效的屏幕，还可以为不同程序分别保存外观。"
+          "title": "遇到卡顿时导出报告",
+          "description": "在「通用 → 故障诊断」中开启「详细诊断」，复现问题后导出报告。最多记录 5 分钟，报告只保存在本机，不会自动上传。"
         }
       ]
     },
     "en-US": {
-      "title": "Find your pointer and show what you do",
-      "summary": "Pointer spotlight, double-click echo and presentation mode are off by default.",
+      "title": "Screen capture and troubleshooting",
       "highlights": [
         {
-          "title": "Pointer spotlight",
-          "description": "Turn it on in Scenes and tap left Ctrl twice. A silver ring follows the pointer. Click or hold still for 6 seconds to dismiss it. On large displays, try dimming the entire screen."
+          "title": "Keep effects out of recordings",
+          "description": "In Scenes, turn off “Show effects in screenshots and screen recordings”. You’ll still see effects, but compatible capture apps will leave them out. Requires Windows 10 version 2004 or later."
         },
         {
-          "title": "Double-click echo",
-          "description": "In Appearance, choose an effect for the second click. Double-click in the preview above to compare the three styles."
-        },
-        {
-          "title": "Show mouse actions while recording",
-          "description": "Press Ctrl+Alt+2 to toggle presentation mode. It labels clicks, drags and scrolling direction. Ctrl+Alt+1 pauses or resumes all effects."
-        },
-        {
-          "title": "Show effects only on selected displays",
-          "description": "In Scenes, choose the displays your audience can see. You can also save a different look for each app."
+          "title": "Troubleshoot slowdowns",
+          "description": "Go to General → Troubleshooting, turn on Detailed diagnostics, reproduce the slowdown and export the report. Recording stops after 5 minutes. The report stays on your device and is never uploaded automatically."
         }
       ]
     },
     "ja-JP": {
-      "title": "ポインターを見つけて、操作を伝える",
-      "summary": "ポインターライト、ダブルクリックの波紋、プレゼンモードは初期設定ではオフです。",
+      "title": "画面キャプチャとトラブルシューティング",
       "highlights": [
         {
-          "title": "ポインターライト",
-          "description": "「シーン」でオンにして左 Ctrl を 2 回押すと、銀白色の光の輪がポインターを追いかけます。クリックするか、6 秒間動かさずにいると消えます。大画面では「画面全体を暗くする」も使えます。"
+          "title": "自分の画面にだけエフェクトを表示",
+          "description": "「シーン」で「スクリーンショットや画面録画にエフェクトを表示」をオフにすると、画面上には表示したまま、対応アプリの撮影結果からエフェクトを除外できます。Windows 10 バージョン 2004 以降が必要です。"
         },
         {
-          "title": "ダブルクリックの波紋",
-          "description": "「外観」で 2 回目のクリックに使うエフェクトを選べます。上のプレビューでダブルクリックして、3 種類を比べてみてください。"
-        },
-        {
-          "title": "録画中の操作をわかりやすく",
-          "description": "Ctrl+Alt+2 でプレゼンモードを切り替え、クリック、ドラッグ、スクロール方向を表示できます。Ctrl+Alt+1 ですべてのエフェクトを一時停止・再開できます。"
-        },
-        {
-          "title": "表示する画面を選択",
-          "description": "「シーン」でプレゼン用の画面だけにエフェクトを表示できます。アプリごとに外観を保存することもできます。"
+          "title": "動作が重いときは診断レポートを出力",
+          "description": "「全般 → トラブルシューティング」で「詳細診断」をオンにし、問題を再現してからレポートを出力します。記録は最長 5 分で終了します。レポートは端末内に保存され、自動送信されません。"
         }
       ]
     },
     "ko-KR": {
-      "title": "포인터를 쉽게 찾고 마우스 동작을 보여 주세요",
-      "summary": "포인터 조명, 더블 클릭 이중 물결, 발표 모드는 기본적으로 꺼져 있습니다.",
+      "title": "화면 캡처와 문제 진단",
       "highlights": [
         {
-          "title": "포인터 조명",
-          "description": "‘장면’에서 켠 다음 왼쪽 Ctrl 키를 두 번 누르면 은백색 고리가 포인터를 따라갑니다. 클릭하거나 6초간 움직이지 않으면 사라집니다. 큰 화면에서는 ‘화면 전체 어둡게’도 켤 수 있습니다."
+          "title": "내 화면에만 효과 표시하기",
+          "description": "‘장면’에서 ‘스크린샷과 화면 녹화에 효과 표시’를 끄세요. 내 화면에는 효과가 보이지만 이 기능을 지원하는 앱으로 캡처하거나 녹화하면 효과가 빠집니다. Windows 10 버전 2004 이상이 필요합니다."
         },
         {
-          "title": "더블 클릭 이중 물결",
-          "description": "‘모양’에서 두 번째 클릭의 효과를 선택하세요. 위쪽 미리 보기에서 더블 클릭해 세 가지 스타일을 비교할 수 있습니다."
-        },
-        {
-          "title": "녹화할 때 마우스 동작 표시",
-          "description": "Ctrl+Alt+2로 발표 모드를 켜고 끄세요. 클릭한 버튼과 드래그, 스크롤 방향이 표시됩니다. Ctrl+Alt+1로 모든 효과를 일시 중지하거나 다시 켤 수 있습니다."
-        },
-        {
-          "title": "발표 화면에만 효과 표시",
-          "description": "‘장면’에서 효과를 표시할 화면을 선택하세요. 앱마다 다른 모양을 저장할 수도 있습니다."
+          "title": "버벅일 때 진단 보고서 내보내기",
+          "description": "‘일반 → 문제 진단’에서 ‘상세 진단’을 켜고 문제를 재현한 뒤 보고서를 내보내세요. 최대 5분간 기록합니다. 보고서는 이 기기에만 저장되며 자동으로 전송되지 않습니다."
         }
       ]
     },
     "de-DE": {
-      "title": "Mauszeiger finden und Aktionen zeigen",
-      "summary": "Zeigerlicht, Doppelklick-Echo und Präsentationsmodus sind standardmäßig ausgeschaltet.",
+      "title": "Bildschirmaufnahmen und Fehlerdiagnose",
       "highlights": [
         {
-          "title": "Zeigerlicht",
-          "description": "Unter „Szenen“ aktivieren und zweimal die linke Strg-Taste drücken. Ein silberner Ring folgt dem Zeiger. Ein Klick oder 6 Sekunden Stillstand blenden ihn aus. Bei Bedarf kannst du den ganzen Bildschirm abdunkeln."
+          "title": "Effekte nur auf dem eigenen Bildschirm sehen",
+          "description": "Unter „Szenen“ die Option „Effekte in Screenshots und Bildschirmaufnahmen anzeigen“ ausschalten. Die Effekte bleiben sichtbar, werden aber von kompatiblen Apps nicht erfasst. Ab Windows 10, Version 2004."
         },
         {
-          "title": "Doppelklick-Echo",
-          "description": "Unter „Darstellung“ den Effekt für den zweiten Klick wählen. Per Doppelklick in der Vorschau lassen sich alle drei Stile vergleichen."
-        },
-        {
-          "title": "Mausaktionen bei Aufnahmen zeigen",
-          "description": "Strg+Alt+2 schaltet den Präsentationsmodus um. Er zeigt Maustasten, Ziehen und Scrollrichtung an. Strg+Alt+1 pausiert alle Effekte oder setzt sie fort."
-        },
-        {
-          "title": "Bildschirme auswählen",
-          "description": "Unter „Szenen“ lassen sich die Effekte auf den Präsentationsbildschirm beschränken und für jede App eigene Einstellungen zur Darstellung speichern."
+          "title": "Ruckler untersuchen",
+          "description": "Unter „Allgemein → Fehlerdiagnose“ die „Erweiterte Diagnose“ einschalten, das Problem nachstellen und den Bericht exportieren. Die Erfassung dauert höchstens 5 Minuten. Der Bericht bleibt lokal und wird nicht automatisch hochgeladen."
         }
       ]
     },
     "fr-FR": {
-      "title": "Repérez le pointeur et montrez vos gestes",
-      "summary": "Le halo du pointeur, l’écho du double clic et le mode présentation sont désactivés par défaut.",
+      "title": "Capture d’écran et diagnostic",
       "highlights": [
         {
-          "title": "Halo du pointeur",
-          "description": "Activez-le dans « Scènes », puis appuyez deux fois sur Ctrl gauche. Un anneau argenté suit le pointeur jusqu’au prochain clic ou après 6 secondes d’immobilité. Vous pouvez aussi assombrir tout l’écran."
+          "title": "Gardez les effets pour vous",
+          "description": "Dans « Scènes », désactivez « Afficher les effets dans les captures et les enregistrements d’écran ». Les effets restent visibles, mais les applications compatibles ne les capturent pas. Windows 10 version 2004 ou ultérieure est requis."
         },
         {
-          "title": "Écho du double clic",
-          "description": "Dans « Apparence », choisissez l’effet du second clic. Double-cliquez dans l’aperçu pour comparer les trois styles."
-        },
-        {
-          "title": "Montrez vos gestes pendant l’enregistrement",
-          "description": "Ctrl+Alt+2 active ou désactive le mode présentation, qui indique les clics, les glissements et le sens du défilement. Ctrl+Alt+1 suspend ou rétablit tous les effets."
-        },
-        {
-          "title": "Choisissez les écrans à utiliser",
-          "description": "Dans « Scènes », limitez les effets à l’écran de présentation ou enregistrez une apparence différente pour chaque application."
+          "title": "Diagnostiquer un ralentissement",
+          "description": "Dans « Général → Diagnostic », activez « Diagnostic détaillé », reproduisez le problème puis exportez le rapport. La collecte dure au maximum 5 minutes. Le rapport reste sur votre appareil, sans envoi automatique."
         }
       ]
     },
     "es-ES": {
-      "title": "Encuentra el puntero y muestra tus acciones",
-      "summary": "El foco del puntero, el eco de doble clic y el modo presentación están desactivados de forma predeterminada.",
+      "title": "Captura de pantalla y diagnóstico",
       "highlights": [
         {
-          "title": "Foco del puntero",
-          "description": "Actívalo en «Escenas» y pulsa dos veces Ctrl izquierdo. Un anillo plateado sigue al puntero y desaparece al hacer clic o tras 6 segundos sin moverlo. También puedes oscurecer toda la pantalla."
+          "title": "Que solo tú veas los efectos",
+          "description": "En «Escenas», desactiva «Mostrar efectos en capturas y grabaciones de pantalla». Seguirás viendo los efectos, pero las aplicaciones compatibles no los capturarán. Requiere Windows 10, versión 2004 o posterior."
         },
         {
-          "title": "Eco de doble clic",
-          "description": "Elige el efecto del segundo clic en «Apariencia». Haz doble clic en la vista previa para comparar los tres estilos."
-        },
-        {
-          "title": "Muestra las acciones del ratón al grabar",
-          "description": "Ctrl+Alt+2 alterna el modo presentación, que indica los clics, los arrastres y la dirección de desplazamiento. Ctrl+Alt+1 pausa o reanuda todos los efectos."
-        },
-        {
-          "title": "Elige las pantallas",
-          "description": "En «Escenas» puedes limitar los efectos a la pantalla de presentación y guardar una apariencia distinta para cada aplicación."
+          "title": "Si notas que la aplicación va lenta",
+          "description": "En «General → Diagnóstico», activa «Diagnóstico detallado», reproduce el problema y exporta el informe. Se registran datos durante un máximo de 5 minutos. El informe se guarda en tu equipo y no se envía automáticamente."
         }
       ]
     },
     "it-IT": {
-      "title": "Trova il puntatore e mostra le tue azioni",
-      "summary": "L’alone luminoso, l’eco del doppio clic e la modalità presentazione sono disattivati per impostazione predefinita.",
+      "title": "Cattura dello schermo e diagnostica",
       "highlights": [
         {
-          "title": "Alone luminoso",
-          "description": "Attivalo in «Scene» e premi due volte Ctrl sinistro. Un anello argentato segue il puntatore e svanisce al clic o dopo 6 secondi di inattività. Puoi anche oscurare tutto lo schermo."
+          "title": "Mostra gli effetti solo a te",
+          "description": "In «Scene», disattiva «Mostra gli effetti nelle schermate e nelle registrazioni dello schermo». Vedrai ancora gli effetti, ma le app compatibili non li acquisiranno. Serve Windows 10 versione 2004 o successiva."
         },
         {
-          "title": "Eco del doppio clic",
-          "description": "In «Aspetto» scegli l’effetto per il secondo clic. Fai doppio clic nell’anteprima per confrontare i tre stili."
-        },
-        {
-          "title": "Mostra le azioni del mouse nelle registrazioni",
-          "description": "Ctrl+Alt+2 attiva o disattiva la modalità presentazione, che mostra clic, trascinamenti e direzione di scorrimento. Ctrl+Alt+1 sospende o riprende tutti gli effetti."
-        },
-        {
-          "title": "Scegli gli schermi",
-          "description": "In «Scene» puoi mostrare gli effetti solo sullo schermo della presentazione e salvare un aspetto diverso per ogni app."
+          "title": "Individua la causa dei rallentamenti",
+          "description": "In «Generale → Diagnostica», attiva «Diagnostica dettagliata», riproduci il problema ed esporta il rapporto. La raccolta dura al massimo 5 minuti. Il rapporto resta sul dispositivo e non viene inviato automaticamente."
         }
       ]
     },
     "pt-BR": {
-      "title": "Encontre o ponteiro e mostre suas ações",
-      "summary": "O destaque do ponteiro, o eco do clique duplo e o modo de apresentação vêm desativados.",
+      "title": "Captura de tela e diagnóstico",
       "highlights": [
         {
-          "title": "Destaque do ponteiro",
-          "description": "Ative em “Cenas” e pressione o Ctrl esquerdo duas vezes. Um anel prateado acompanha o ponteiro e desaparece ao clicar ou após 6 segundos sem movimento. Você também pode escurecer a tela inteira."
+          "title": "Veja os efeitos sem incluí-los na gravação",
+          "description": "Em “Cenas”, desative “Mostrar efeitos em capturas e gravações de tela”. Você ainda verá os efeitos, mas os aplicativos compatíveis não vão capturá-los. Requer Windows 10, versão 2004 ou posterior."
         },
         {
-          "title": "Eco do clique duplo",
-          "description": "Em “Aparência”, escolha o efeito do segundo clique. Clique duas vezes na prévia para comparar os três estilos."
-        },
-        {
-          "title": "Mostre as ações do mouse ao gravar",
-          "description": "Ctrl+Alt+2 alterna o modo de apresentação, que indica cliques, arrastos e direção da rolagem. Ctrl+Alt+1 pausa ou retoma todos os efeitos."
-        },
-        {
-          "title": "Escolha as telas",
-          "description": "Em “Cenas”, você pode mostrar efeitos só na tela da apresentação e salvar um visual diferente para cada aplicativo."
+          "title": "Investigue a lentidão",
+          "description": "Em “Geral → Diagnóstico”, ative “Diagnóstico detalhado”, reproduza o problema e exporte o relatório. A coleta dura no máximo 5 minutos. O relatório fica no seu dispositivo e não é enviado automaticamente."
         }
       ]
     },
     "ru-RU": {
-      "title": "Как найти указатель и показать действия мыши",
-      "summary": "Подсветка указателя, эхо двойного щелчка и режим презентации по умолчанию выключены.",
+      "title": "Захват экрана и диагностика",
       "highlights": [
         {
-          "title": "Подсветка указателя",
-          "description": "Включите её в разделе «Сцены» и дважды нажмите левую клавишу Ctrl. Серебристое кольцо следует за указателем и исчезает при щелчке или через 6 секунд покоя. Можно также затемнить весь экран."
+          "title": "Оставьте эффекты только на своём экране",
+          "description": "В разделе «Сцены» отключите «Показывать эффекты на снимках и в записях экрана». Эффекты останутся видны на экране, но совместимые программы не будут их записывать. Требуется Windows 10 версии 2004 или новее."
         },
         {
-          "title": "Эхо двойного щелчка",
-          "description": "В разделе «Внешний вид» выберите эффект для второго щелчка. Дважды щёлкните в области предпросмотра, чтобы сравнить три варианта."
-        },
-        {
-          "title": "Действия мыши при записи экрана",
-          "description": "Ctrl+Alt+2 переключает режим презентации. Он показывает нажатия кнопок, перетаскивание и направление прокрутки. Ctrl+Alt+1 приостанавливает или возобновляет все эффекты."
-        },
-        {
-          "title": "Выбор экранов",
-          "description": "В разделе «Сцены» можно оставить эффекты только на экране презентации и сохранить отдельное оформление для каждого приложения."
+          "title": "Если появились задержки",
+          "description": "В разделе «Общие → Диагностика» включите «Подробную диагностику», воспроизведите проблему и экспортируйте отчёт. Сбор данных длится не более 5 минут. Отчёт хранится на компьютере и не отправляется автоматически."
         }
       ]
     }

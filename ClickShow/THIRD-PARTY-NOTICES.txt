@@ -1,9 +1,27 @@
+ClickShow++ — https://github.com/zhonglixun/ClickShowPlusPlus
+
+The MIT terms below apply to the following code and references:
+
+ClickShow — https://github.com/cuiliang/ClickShow
+Original project, independently maintained here as ClickShow++.
+Copyright (c) 2021 CuiLiang
+
+Hardcodet.NotifyIcon.Wpf 2.0.1 — https://github.com/hardcodet/wpf-notifyicon
+Copyright (c) Philipp Sumi
+Copyright (c) 2009 - 2019 Philipp Sumi, 2019 - 2024 Philipp Sumi, Robin Krom, Jan Karger
+All rights reserved.
+
+.NET — https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
+Copyright (c) .NET Foundation and Contributors
+All rights reserved.
+The Full edition includes the .NET runtime. See DOTNET-THIRD-PARTY-NOTICES.txt
+in that edition for the runtime's additional third-party notices.
+
 FluidCursor — https://github.com/lyfiiu/FluidCursor
 Motion and distance-field rendering reference for the comet effect.
+Copyright (c) 2026 lyfiiu
 
 MIT License
-
-Copyright (c) 2026 lyfiiu
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,3 +40,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Other credits
+-------------
+Application icon: inherited from ClickShow. The original project credits
+https://www.iconfont.cn/collections/detail?cid=13315
+The code license above does not establish a separate license for the artwork.
+
+Windows installers are built with Inno Setup — https://jrsoftware.org/isinfo.php

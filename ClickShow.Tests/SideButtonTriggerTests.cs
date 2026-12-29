@@ -1,3 +1,5 @@
+using System;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using ClickShow.MouseHook;
 using ClickShow.Settings;
@@ -8,6 +10,57 @@ namespace ClickShow.Tests
 {
     public sealed class SideButtonTriggerTests
     {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct InputRegistration
+        {
+            public ushort Page, Usage;
+            public uint Flags;
+            public IntPtr Window;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern uint GetRegisteredRawInputDevices(
+            [Out] InputRegistration[] devices, ref uint count, uint entrySize);
+
+        private static bool KeyboardRegistered()
+        {
+            var devices = new InputRegistration[16];
+            uint count = (uint)devices.Length;
+            uint copied = GetRegisteredRawInputDevices(devices, ref count, (uint)Marshal.SizeOf<InputRegistration>());
+            Assert.NotEqual(uint.MaxValue, copied);
+            return Array.Exists(devices, d => d.Page == 1 && d.Usage == 6);
+        }
+
+        [Fact]
+        public void KeyboardRegistrationStopsWhenIdleAndCaptureTemporarilyRestoresIt()
+        {
+            using var owner = new MessageThread("Raw input registration test");
+            // Check the OS registration in this test process, without pumping any keystrokes.
+            owner.Invoke(() =>
+            {
+                Assert.False(KeyboardRegistered());
+                using var monitor = new RawSideButtonMonitor();
+                Assert.False(KeyboardRegistered());
+                monitor.SetEnabled(true);
+                Assert.True(KeyboardRegistered());
+                monitor.SetEnabled(false);
+                Assert.False(KeyboardRegistered());
+                monitor.BeginCapture(1);
+                Assert.True(KeyboardRegistered());
+                monitor.CaptureNative(MouseButtons.XButton1);
+                Assert.False(KeyboardRegistered());
+                monitor.BeginCapture(2);
+                monitor.CancelCapture();
+                Assert.False(KeyboardRegistered());
+                monitor.SetEnabled(true);
+                monitor.BeginCapture(2);
+                monitor.CancelCapture();
+                Assert.True(KeyboardRegistered());
+                monitor.Dispose();
+                Assert.False(KeyboardRegistered());
+            });
+        }
+
         [Fact]
         public void AutoMapping_CoversCommonBackAndForwardRemaps()
         {

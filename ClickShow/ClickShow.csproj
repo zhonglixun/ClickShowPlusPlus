@@ -28,6 +28,17 @@
     <PackageReference Include="Hardcodet.NotifyIcon.Wpf" Version="2.0.1" />
   </ItemGroup>
 
+  <!-- Use the notices from the actual runtime pack, not the SDK installed on the build host. -->
+  <Target Name="PublishRuntimeNotices" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="%(ResolvedFrameworkReference.RuntimePackPath)\THIRD-PARTY-NOTICES.TXT"
+                             Condition="'%(ResolvedFrameworkReference.Identity)' == 'Microsoft.NETCore.App'"
+                             RelativePath="DOTNET-THIRD-PARTY-NOTICES.txt"
+                             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="PreBuild" BeforeTargets="PreBuildEvent">
     <Exec Command="if  $(ConfigurationName) == ReleaseElevated (&#xD;&#xA;      copy /Y &quot;$(ProjectDir)app.manifest.elevate&quot; &quot;$(ProjectDir)app.manifest&quot;&#xD;&#xA;) ELSE (&#xD;&#xA;      copy /Y &quot;$(ProjectDir)app.manifest.normal&quot; &quot;$(ProjectDir)app.manifest&quot;&#xD;&#xA;)" />
   </Target>

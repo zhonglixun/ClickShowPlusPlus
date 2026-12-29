@@ -388,6 +388,15 @@ namespace ClickShow
                 void ClipAxis(ref int start, ref int end, float pos, float advance, float cross,
                     float previousAdvance, float previousCross)
                 {
+                    // Along a straight axis only pixel centres between caps can contribute.
+                    // Keep more than the .01 overlap used by the projection tests.
+                    if (!last && cross == 0 && previousCross == 0 && advance * previousAdvance > 0
+                        && MathF.Abs(advance) >= 1 && MathF.Abs(previousAdvance) >= 1)
+                    {
+                        start = Math.Max(start, (int)(pos + Math.Min(0, advance) + .45f));
+                        end = Math.Min(end, (int)(pos + Math.Max(0, advance) + .55f));
+                        return;
+                    }
                     float reach = MathF.Abs(cross) * normal + .5f;
                     if (!last)
                     {
@@ -404,19 +413,43 @@ namespace ClickShow
                 ClipAxis(ref startY, ref endY, y, dy, dx, previous.Y, previous.X);
             }
 
+            // Trim empty triangles on diagonals. Leave one pixel of slack; the
+            // exact cap tests below still own all joins, including reversals.
+            bool narrow = endX - startX >= 16 && MathF.Abs(dx) >= 1 && MathF.Abs(dy) >= 1;
+            bool join = narrow && dx * previous.X > 0 && MathF.Abs(previous.X) >= 1;
+            var coverageMap = _coverage;
+            var pixels = Pixels;
             for (int row = startY; row < endY; row++)
             {
                 float ry = row + .5f - y;
-                int index = row * Bounds.Width + startX;
-                for (int col = startX; col < endX; col++, index++)
+                float alongY = ry * dy, priorY = ry * previous.Y;
+                int left = startX, right = endX;
+                if (narrow)
+                {
+                    if (!last)
+                    {
+                        float cap = x + (squared + .01f - alongY) / dx;
+                        if (dx > 0) right = Math.Min(right, (int)cap + 2);
+                        else left = Math.Max(left, (int)cap - 1);
+                    }
+                    if (join)
+                    {
+                        float a = x + (-.01f - alongY) / dx;
+                        float b = x + (-.01f - priorY) / previous.X;
+                        if (dx > 0) left = Math.Max(left, (int)Math.Min(a, b) - 1);
+                        else right = Math.Min(right, (int)Math.Max(a, b) + 2);
+                    }
+                }
+                int index = row * Bounds.Width + left;
+                for (int col = left; col < right; col++, index++)
                 {
                     float rx = col + .5f - x;
-                    float along = rx * dx + ry * dy;
+                    float along = rx * dx + alongY;
                     // The next span owns its start cap. Only shade the
                     // exposed wedge at a bend, not every overlapping disc.
                     // A tiny overlap covers rounding at subpixel joins.
                     if (!last && along > squared + .01f) continue;
-                    if (along < -.01f && rx * previous.X + ry * previous.Y < -.01f) continue;
+                    if (along < -.01f && rx * previous.X + priorY < -.01f) continue;
                     float u = Math.Clamp(along * inv, 0, 1);
                     float px = rx - u * dx, py = ry - u * dy;
                     float remaining = 1 - (fraction + step * u);
@@ -433,7 +466,7 @@ namespace ClickShow
                         // Reuse the output blue byte as a temporary band index. Coverage
                         // zero means first contact, so stale BGRA cannot leak across frames.
                         int slot = index * 4;
-                        if (_coverage[index] == 0 || band > Pixels[slot]) Pixels[slot] = (byte)band;
+                        if (coverageMap[index] == 0 || band > pixels[slot]) pixels[slot] = (byte)band;
                     }
                     else if (automatic) coverage = SoftCoverage(MathF.Sqrt(distanceSquared), r);
                     else
@@ -444,7 +477,7 @@ namespace ClickShow
                         coverage = core * .78f + .22f * haze * haze;
                     }
                     float value = coverage * taper * 255;
-                    if (value > _coverage[index]) _coverage[index] = (byte)Math.Min(255, value);
+                    if (value > coverageMap[index]) coverageMap[index] = (byte)Math.Min(255, value);
                 }
             }
         }

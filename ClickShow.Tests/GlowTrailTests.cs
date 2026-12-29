@@ -235,6 +235,29 @@ namespace ClickShow.Tests
         }
 
         [Fact]
+        public void ClippingStraightAndDiagonalRunsPreservesSubpixelJoinsAndReversals()
+        {
+            var line = new TrailSurface { GlintMode = 1 };
+            var segmented = new TrailSurface { GlintMode = 1 };
+            foreach (int sign in new[] { 1, -1 })
+            foreach (var (dx, dy) in new[] { (4, 0), (0, 4), (4, 4), (4, -3) })
+            foreach (bool glow in new[] { true, false })
+            {
+                var ink = Blue with { Glow = glow, Width = 32, Automatic = true };
+                TrailVertex At(int i) => new(90.49f + i * dx * sign, 85.5f + i * dy * sign, 0);
+                // A single short span has two round caps, so it needs no projection clipping.
+                // With constant width and centred glint a split and retraced line must agree.
+                line.Draw([At(0), At(3)], ink, 0, 0, Clip);
+                segmented.Draw([At(0), At(1), At(2), At(3), At(2), At(1), At(0)], ink, 0, 0, Clip);
+                Assert.Equal(line.Bounds, segmented.Bounds);
+                var area = line.Bounds;
+                for (int y = area.Top; y < area.Bottom; y++)
+                for (int x = area.Left; x < area.Right; x++)
+                    Assert.InRange(Alpha(Pixel(segmented, x, y)) - Alpha(Pixel(line, x, y)), -2, 2);
+            }
+        }
+
+        [Fact]
         public void ReusedSurfaceClearsBothSidesOfEveryDiagonalAcrossDpiChanges()
         {
             var reuse = new TrailSurface();

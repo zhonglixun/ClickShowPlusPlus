@@ -111,7 +111,7 @@ namespace ClickShow.UI
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to open release notes.", ex);
+                AppLog.Warn(LogEvent.ReleaseNotes, ex);
             }
             Close();
         }

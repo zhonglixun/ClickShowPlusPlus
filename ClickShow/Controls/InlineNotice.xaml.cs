@@ -129,7 +129,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Inline notice action failed.", ex);
+                AppLog.Warn(LogEvent.InlineAction, ex);
             }
         }
 

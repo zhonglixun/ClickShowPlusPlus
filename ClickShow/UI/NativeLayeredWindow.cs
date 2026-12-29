@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace ClickShow
 {
@@ -33,6 +35,35 @@ namespace ClickShow
         private const byte AC_SRC_OVER = 0x00;
         private const byte AC_SRC_ALPHA = 0x01;
         private const uint DIB_RGB_COLORS = 0;
+        private const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
+
+        // Each renderer has a dedicated owner thread. Update pooled windows as well as
+        // layers created later, without touching settings windows or the frame loop.
+        [ThreadStatic] private static List<NativeLayeredWindow> _layers;
+        [ThreadStatic] private static uint _captureAffinity;
+        private uint _appliedAffinity;
+        private static int _created, _destroyed;
+        internal static int Created => Volatile.Read(ref _created);
+        internal static int Destroyed => Volatile.Read(ref _destroyed);
+
+        // Older builds treat exclusion as WDA_MONITOR, leaving a blank rectangle.
+        internal static bool SupportsCaptureExclusion => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041);
+
+        internal static void SetCaptureVisibility(bool visible)
+        {
+            _captureAffinity = !visible && SupportsCaptureExclusion ? WDA_EXCLUDEFROMCAPTURE : 0;
+            if (_layers == null) return;
+            foreach (var layer in _layers) layer.ApplyCaptureAffinity();
+        }
+
+        private void ApplyCaptureAffinity()
+        {
+            if (_appliedAffinity == _captureAffinity) return;
+            if (SetWindowDisplayAffinity(_hwnd, _captureAffinity))
+                _appliedAffinity = _captureAffinity;
+            else
+                Utility.AppLog.Warn(Utility.LogEvent.CaptureVisibility, win32: Marshal.GetLastWin32Error());
+        }
 
         private static readonly object ClassSync = new object();
         private static bool _classRegistered;
@@ -89,11 +120,10 @@ namespace ClickShow
                 IntPtr.Zero);
             if (_hwnd == IntPtr.Zero)
             {
-                throw new InvalidOperationException(
-                    "Unable to create the layered overlay window. Win32 error: "
-                    + Marshal.GetLastWin32Error());
+                throw OverlayFailure("Unable to create the layered overlay window.");
             }
 
+            Interlocked.Increment(ref _created);
             _screenDc = GetDC(IntPtr.Zero);
             _memoryDc = CreateCompatibleDC(_screenDc);
             if (_screenDc == IntPtr.Zero || _memoryDc == IntPtr.Zero)
@@ -122,6 +152,15 @@ namespace ClickShow
                 Dispose();
                 throw new InvalidOperationException("Unable to initialize the layered overlay surface.");
             }
+            ApplyCaptureAffinity();
+            (_layers ??= new()).Add(this);
+        }
+
+        private static InvalidOperationException OverlayFailure(string message)
+        {
+            int code = Marshal.GetLastWin32Error();
+            return new InvalidOperationException($"{message} Win32 error: {code}",
+                new System.ComponentModel.Win32Exception(code));
         }
 
         public void Render(int pixelWidth, int pixelHeight, Action<Graphics> draw)
@@ -166,6 +205,20 @@ namespace ClickShow
             lock (_sync)
             {
                 PresentCore(screenX, screenY, sourceConstantAlpha, dragging);
+            }
+        }
+
+        internal unsafe bool PresentSprite(FocusBeacon.Sprite sprite)
+        {
+            lock (_sync)
+            {
+                if (_disposed) return false;
+                var area = sprite.Area;
+                // Draw in the window's exact-stride DIB, without a second full-size copy.
+                EnsureDib(area.Width, area.Height, createDrawingSurface: false);
+                if (_bits == IntPtr.Zero) return false;
+                sprite.Draw(new Span<uint>((void*)_bits, _bufferWidth * _bufferHeight));
+                return PresentCore(area.X, area.Y, sprite.Opacity);
             }
         }
 
@@ -275,11 +328,13 @@ namespace ClickShow
                 }
 
                 _disposed = true;
+                _layers?.Remove(this);
                 if (_hwnd != IntPtr.Zero)
                 {
                     ShowWindow(_hwnd, SW_HIDE);
                     if (!DestroyWindow(_hwnd))
-                        Utility.AppLog.Warn("Could not destroy overlay window: " + Marshal.GetLastWin32Error());
+                        Utility.AppLog.Warn(Utility.LogEvent.OverlayDestroy, win32: Marshal.GetLastWin32Error());
+                    else Interlocked.Increment(ref _destroyed);
                     _hwnd = IntPtr.Zero;
                 }
 
@@ -292,7 +347,7 @@ namespace ClickShow
                 if (_screenDc != IntPtr.Zero)
                 {
                     if (ReleaseDC(IntPtr.Zero, _screenDc) == 0)
-                        Utility.AppLog.Warn("Could not release overlay DC.");
+                        Utility.AppLog.Warn(Utility.LogEvent.OverlayRelease);
                     _screenDc = IntPtr.Zero;
                 }
             }
@@ -355,6 +410,7 @@ namespace ClickShow
                     ref blend,
                     ULW_ALPHA))
             {
+                Utility.AppLog.Warn(Utility.LogEvent.OverlayPresent, win32: Marshal.GetLastWin32Error());
                 return false;
             }
 
@@ -456,9 +512,7 @@ namespace ClickShow
                 0);
             if (_dib == IntPtr.Zero)
             {
-                throw new InvalidOperationException(
-                    "Unable to allocate the layered overlay bitmap. Win32 error: "
-                    + Marshal.GetLastWin32Error());
+                throw OverlayFailure("Unable to allocate the layered overlay bitmap.");
             }
 
             _oldBitmap = SelectObject(_memoryDc, _dib);
@@ -513,9 +567,7 @@ namespace ClickShow
                 };
                 if (RegisterClassEx(ref windowClass) == 0)
                 {
-                    throw new InvalidOperationException(
-                        "Unable to register the layered overlay window class. Win32 error: "
-                        + Marshal.GetLastWin32Error());
+                    throw OverlayFailure("Unable to register the layered overlay window class.");
                 }
 
                 _classRegistered = true;
@@ -650,8 +702,11 @@ namespace ClickShow
             IntPtr wParam,
             IntPtr lParam);
 
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", SetLastError = true)]
         private static extern bool DestroyWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint affinity);
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int command);
@@ -678,7 +733,7 @@ namespace ClickShow
         [DllImport("gdi32.dll")]
         private static extern bool DeleteDC(IntPtr dc);
 
-        [DllImport("gdi32.dll")]
+        [DllImport("gdi32.dll", SetLastError = true)]
         private static extern IntPtr CreateDIBSection(
             IntPtr dc,
             ref BitmapInfo bitmapInfo,

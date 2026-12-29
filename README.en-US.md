@@ -9,10 +9,10 @@
 
 **Not sure which file to get? Choose the Full installer.** It includes .NET. If you already have the [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0), Lite saves space and has the same features.
 
-| 3.3.0 · Windows x64 | Installer (.exe) | Portable (.zip) |
+| 3.4.0 · Windows x64 | Installer (.exe) | Portable (.zip) |
 | --- | :---: | :---: |
-| Full · .NET included | **[64.0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
-| Lite · .NET not included | [2.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+| Full · .NET included | **[64.1 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip) |
+| Lite · .NET not included | [2.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe) | [555 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip) |
 
 - **The Lite installer** checks for the runtime. If it’s missing, click **Yes** to open the download page. Install the runtime, then run the installer again.
 - **Prefer a ZIP?** Extract it and run `ClickShow.exe`. Both the installed and portable versions use `%APPDATA%\ClickShow\setting.json`.
@@ -71,6 +71,7 @@ Press <kbd>Ctrl+F</kbd> or <kbd>/</kbd> to search Settings. Select a result to j
 > The screenshot shows the solid background of an inactive window. On supported Windows 11 PCs with transparency effects enabled, Mica brings your wallpaper colors into the active window.
 
 - **Show what you’re doing.** By default, <kbd>Ctrl+Alt+2</kbd> toggles **Presentation mode**. It shows mouse buttons, double-clicks, drags and scroll direction by the pointer. Press it again to restore your usual look.
+- **Keep effects out of recordings.** In Scenes, turn off “Show effects in screenshots and screen recordings”. You’ll still see effects, but compatible capture apps will leave them out. Requires Windows 10 version 2004 or later.
 - **Pause effects.** By default, <kbd>Ctrl+Alt+1</kbd> toggles **All effects**. To pause for just 10 or 30 minutes, use **Scenes → Temporary silence** instead.
 - **Use just the presentation screen.** With multiple monitors, select the ones you want under **Scenes → Where to show effects**. You can also save a different look for each app.
 - **Hide the dot when you stop.** The **Adaptive dot** appears as you move, fades when you stop and makes room for click ripples.
@@ -80,21 +81,23 @@ Press <kbd>Ctrl+F</kbd> or <kbd>/</kbd> to search Settings. Select a result to j
 - **Side buttons.** The diagram shows X2 above X1. If the ripple colors are reversed, swap X1 and X2. If your mouse driver remaps a button, record the button or shortcut and save a rule for that app.
 - **Fullscreen exceptions.** Hide effects in fullscreen, borderless fullscreen, or selected apps. Add your presentation app to the allowlist to keep effects visible even in fullscreen.
 - **Desktop notifications.** Use **General** to turn alerts for updates, unbound side buttons, and errors on or off. Pop-ups stay hidden in fullscreen or when Windows blocks notifications. In-app messages still appear in Settings.
+- **Troubleshoot slowdowns.** Go to General → Troubleshooting, turn on Detailed diagnostics, reproduce the slowdown and export the report. Recording stops after 5 minutes. The report stays on your device and is never uploaded automatically.
 
 <details>
 <summary>Build from source</summary>
 
-Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Windows · PowerShell 7.4+ · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
 ```powershell
-dotnet test ClickShow.sln -c Release
-dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+pwsh -NoProfile -File ./tools/build-windows.ps1
 ```
 
-Compile `installer/ClickShow.iss` with Inno Setup to create the installer.
+After the tests pass, find the Full and Lite installers, portable ZIPs and checksums in `release-assets/windows-*/packages/`. This command does not sign or publish anything.
 
 </details>
 
 ---
+
+[Privacy policy](docs/privacy.md#english)
 
 Based on [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow), licensed under [MIT](LICENSE). The comet trail’s motion and distance-field rendering draw on [lyfiiu/FluidCursor](https://github.com/lyfiiu/FluidCursor). [Third-party MIT license and copyright](ClickShow/THIRD-PARTY-NOTICES.txt)

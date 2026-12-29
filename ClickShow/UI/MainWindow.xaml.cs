@@ -4,35 +4,23 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using ClickShow.MouseHook;
 using ClickShow.Settings;
 using ClickShow.Utility;
-using Microsoft.Win32;
-using System.Windows.Forms;
+using MouseButtons = System.Windows.Forms.MouseButtons;
 using Brush = System.Windows.Media.Brush;
-using Exception = System.Exception;
-using MessageBox = System.Windows.MessageBox;
 using ProcessEntry = ClickShow.Entities.ProcessEntry;
-using Point = System.Drawing.Point;
-using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using RadioButton = System.Windows.Controls.RadioButton;
-using Button = System.Windows.Controls.Button;
-using TextBox = System.Windows.Controls.TextBox;
 
 namespace ClickShow
 {
@@ -102,37 +90,13 @@ namespace ClickShow
     /// </summary>
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
-        public sealed class SideButtonRuleView
-        {
-            public SideButtonRuleView(SideButtonRule rule, string display, string removeLabel)
-            {
-                Rule = rule;
-                Display = display;
-                RemoveLabel = removeLabel;
-            }
-
-            public SideButtonRule Rule { get; }
-            public string Display { get; }
-            public string RemoveLabel { get; }
-        }
-
         private readonly ClickShowRuntime _runtime;
         private ObservableCollection<FrameRateOption> _frameRateOptions;
         private bool _suppressRadioEvents;
         private bool _suppressScrollColorEvents;
-        private bool _suppressHexSync;
         private CaptureOverlay _captureOverlay;
-        private Version _updateAvailable;
-        private bool _isDownloading;
-        // idle / found / downloading / downloadFailed / verifyFailed / latest / checkFailed
-        private string _updateStatus = "idle";
-        private string _updateTag = "";
         private bool _closed;
-        private System.Drawing.Rectangle _previewBounds;
         private static readonly string OwnProcessExe = (Process.GetCurrentProcess().ProcessName + ".exe").ToLowerInvariant();
-        private const int MaxNotifyIconTextLength = 127;
-        private bool _checkingUpdate;
-        private int _sideButtonCaptureIndex;
 
         private AppearanceSetting _editing;
         private string _editingKey = "Light";
@@ -140,9 +104,6 @@ namespace ClickShow
         private ObservableCollection<ProcessEntry> _processList = new ObservableCollection<ProcessEntry>();
         private ObservableCollection<ProcessEntry> _whitelistList = new ObservableCollection<ProcessEntry>();
         private bool _captureWhitelist;
-        public ObservableCollection<SideButtonRuleView> SideButtonRuleItems { get; } =
-            new ObservableCollection<SideButtonRuleView>();
-
         public AppSetting Setting
         {
             get => _runtime.Setting;
@@ -178,7 +139,7 @@ namespace ClickShow
 
         public string EditingProfileShortLabel => _editingKey == "Dark" ? L("editDark") : L("editLight");
 
-        public Brush ScrollFeedbackBrush => ResolveScrollFeedbackBrush(Editing);
+        public Brush ScrollFeedbackBrush => Editing?.ResolveScrollColor().ToBrush() ?? Brushes.DodgerBlue;
 
         /// <summary>数值旁的人话档位，避免只看到裸 px / ms。</summary>
         public string RippleSizeSummary
@@ -204,79 +165,6 @@ namespace ClickShow
                     : "rippleDurationFeelSlow";
                 return $"{duration:0} ms · {L(key)}";
             }
-        }
-
-        private static Brush ResolveScrollFeedbackBrush(AppearanceSetting appearance)
-        {
-            if (appearance == null)
-            {
-                return Brushes.DodgerBlue;
-            }
-
-            if (string.Equals(
-                    appearance.ScrollFeedbackColorMode,
-                    "Custom",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return TryCreateBrush(appearance.ScrollFeedbackColor) ?? Brushes.DodgerBlue;
-            }
-
-            if (Enum.TryParse<MouseButtons>(
-                    appearance.ScrollFeedbackColorMode,
-                    true,
-                    out var button)
-                && appearance.MouseButtonSettings.TryGetValue(button, out var setting))
-            {
-                return TryCreateBrush(setting.Color) ?? Brushes.DodgerBlue;
-            }
-
-            return Brushes.DodgerBlue;
-        }
-
-        private static Brush TryCreateBrush(string color)
-        {
-            if (string.IsNullOrWhiteSpace(color))
-            {
-                return null;
-            }
-
-            try
-            {
-                return color.ToBrush();
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private static string ResolveScrollFeedbackColorHex(AppearanceSetting appearance)
-        {
-            if (appearance == null)
-            {
-                return "#FF1E90FF";
-            }
-
-            if (string.Equals(
-                    appearance.ScrollFeedbackColorMode,
-                    "Custom",
-                    StringComparison.OrdinalIgnoreCase)
-                && TryCreateBrush(appearance.ScrollFeedbackColor) is SolidColorBrush customBrush)
-            {
-                return customBrush.Color.ToArgb();
-            }
-
-            if (Enum.TryParse<MouseButtons>(
-                    appearance.ScrollFeedbackColorMode,
-                    true,
-                    out var button)
-                && appearance.MouseButtonSettings.TryGetValue(button, out var setting)
-                && TryCreateBrush(setting.Color) is SolidColorBrush buttonBrush)
-            {
-                return buttonBrush.Color.ToArgb();
-            }
-
-            return "#FF1E90FF";
         }
 
         public ObservableCollection<FrameRateOption> FrameRateOptions
@@ -415,7 +303,9 @@ namespace ClickShow
         private bool PickScrollFeedbackColor(string initialColor = null)
         {
             var profile = Editing;
-            var dialog = new ClickShow.UI.ColorPickerDialog(initialColor ?? ResolveScrollFeedbackColorHex(profile))
+            if (profile == null) return false;
+            var color = initialColor ?? profile.ResolveScrollColor().ToBrush().Color.ToArgb();
+            var dialog = new ClickShow.UI.ColorPickerDialog(color)
             {
                 Owner = this
             };
@@ -541,6 +431,7 @@ namespace ClickShow
             _suppressRadioEvents = true;
             _suppressHexSync = true;
             InitializeComponent();
+            if (!NativeLayeredWindow.SupportsCaptureExclusion) CaptureRow.Visibility = Visibility.Collapsed;
             InitializeLayout();
             InitializeSearchBehavior();
             InitializeShortcuts();
@@ -561,7 +452,7 @@ namespace ClickShow
             Deactivated += (_, _) =>
             {
                 _previewBounds = default;
-                _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
+                _runtime.SetPreview(IntPtr.Zero, default, null);
                 HidePresetHoverPreview();
             };
             Activated += (_, _) =>
@@ -583,6 +474,9 @@ namespace ClickShow
 
         private void AttachRuntimeEvents()
         {
+            _diagnostics = _runtime.Effects?.Diagnostics;
+            if (_diagnostics != null) _diagnostics.Changed += RefreshDiagnostics;
+            RefreshDiagnostics();
             _runtime.SettingsChanged += Runtime_SettingsChanged;
             _runtime.SceneChanged += Runtime_SceneChanged;
             _runtime.AutoStartChanged += Runtime_AutoStartChanged;
@@ -594,6 +488,7 @@ namespace ClickShow
 
         private void DetachRuntimeEvents()
         {
+            if (_diagnostics != null) _diagnostics.Changed -= RefreshDiagnostics;
             _runtime.SettingsChanged -= Runtime_SettingsChanged;
             _runtime.SceneChanged -= Runtime_SceneChanged;
             _runtime.AutoStartChanged -= Runtime_AutoStartChanged;
@@ -676,22 +571,6 @@ namespace ClickShow
             BindSetting();
             _runtime.RefreshTrayTooltip();
             SyncUpdateFromRuntime();
-        }
-
-        private void SyncUpdateFromRuntime()
-        {
-            if (_runtime.AvailableUpdateVersion == null)
-            {
-                _updateAvailable = null;
-                _updateStatus = _runtime.UpdateCheckCompleted ? "latest" : "idle";
-                ApplyUpdateTexts();
-                return;
-            }
-
-            _updateAvailable = _runtime.AvailableUpdateVersion;
-            _updateTag = _runtime.AvailableUpdateTag;
-            _updateStatus = "found";
-            ApplyUpdateTexts();
         }
 
         /// <summary>有有效历史尺寸时恢复；首次运行才使用适合当前工作区的默认大小。</summary>
@@ -1160,334 +1039,6 @@ namespace ClickShow
 
         #endregion
 
-
-        #region 点击波纹效果
-
-        // Preview clicks share the native input, gesture and drawing paths. Publish only
-        // the visible physical rectangle, never send WPF objects to the effects thread.
-        private void RefreshPreview(bool force = false)
-        {
-            if (!IsLoaded || _closed || _runtime.Effects == null) return;
-            var bounds = System.Drawing.Rectangle.Empty;
-            if (Editing != null && IsActive && PreviewArea.IsVisible && WindowState != WindowState.Minimized
-                && PresentationSource.FromVisual(PreviewArea) != null)
-            {
-                bounds = System.Drawing.Rectangle.Intersect(ScreenBounds(PreviewArea), ScreenBounds(AppearancePage));
-            }
-            if (!force && bounds == _previewBounds) return;
-            _previewBounds = bounds;
-            if (bounds.Width <= 0 || bounds.Height <= 0)
-                _runtime.Effects.SetPreview(IntPtr.Zero, default, null);
-            else
-                _runtime.Effects.SetPreview(new WindowInteropHelper(this).Handle, bounds,
-                    EffectStyle.Capture(Editing, Setting));
-        }
-
-        private void PreviewLayoutUpdated(object sender, EventArgs e) => RefreshPreview();
-
-        private static System.Drawing.Rectangle ScreenBounds(FrameworkElement element)
-        {
-            var start = element.PointToScreen(new System.Windows.Point());
-            var end = element.PointToScreen(new System.Windows.Point(element.ActualWidth, element.ActualHeight));
-            return System.Drawing.Rectangle.FromLTRB((int)Math.Ceiling(start.X), (int)Math.Ceiling(start.Y),
-                (int)Math.Floor(end.X), (int)Math.Floor(end.Y));
-        }
-
-        // Only the hookless fallback uses WPF pointer events. The native renderer
-        // still schedules frames, samples the tip and clips them to the preview.
-        private EffectRenderer LocalPreviewEffects =>
-            !_closed && IsActive && !_runtime.HookStarted && !_runtime.CaptureArmed
-                ? _runtime.Effects : null;
-
-        private Point PreviewPoint(System.Windows.Input.MouseEventArgs e)
-        {
-            var point = PreviewArea.PointToScreen(e.GetPosition(PreviewArea));
-            return new Point((int)Math.Round(point.X), (int)Math.Round(point.Y));
-        }
-
-        private void PreviewArea_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            if (LocalPreviewEffects is not { WantsMotionEvents: true } effects) return;
-            var point = PreviewPoint(e);
-            if (_previewBounds.Contains(point)) effects.Move(point.X, point.Y);
-        }
-
-        private void PreviewArea_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            if (!_runtime.HookStarted) _runtime.Effects?.LeavePreview();
-        }
-
-        // WPF has no horizontal wheel event. Observe both axes once, without
-        // consuming the message or blocking the settings page's own scrolling.
-        private IntPtr PreviewWheelProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-        {
-            if (msg is NativeMethods.WM_MOUSEWHEEL or NativeMethods.WM_MOUSEHWHEEL
-                && LocalPreviewEffects is { } effects
-                && TryPreviewWheel(wParam, lParam, _previewBounds, out var point, out var delta))
-                effects.Scroll(msg == NativeMethods.WM_MOUSEWHEEL, point, delta);
-            return IntPtr.Zero;
-        }
-
-        internal static bool TryPreviewWheel(IntPtr wParam, IntPtr lParam, System.Drawing.Rectangle bounds,
-            out Point point, out int delta)
-        {
-            // Both wheel messages use physical screen coordinates, including
-            // negative values on displays left of or above the primary display.
-            var position = lParam.ToInt64();
-            point = new Point(unchecked((short)position), unchecked((short)(position >> 16)));
-            delta = unchecked((short)(wParam.ToInt64() >> 16));
-            return delta != 0 && bounds.Contains(point);
-        }
-
-        private void PreviewArea_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            e.Handled = true;
-            // A settings-only window can exist before any renderer has started.
-            // With a live hook the same press is already on the input thread.
-            if (LocalPreviewEffects is not { } effects) return;
-            RefreshPreview(true);
-            if (PreviewArea.CaptureMouse())
-                ForwardPreviewButton(effects, e, true);
-        }
-
-        private void PreviewArea_MouseUp(object sender, MouseButtonEventArgs e)
-        {
-            if (!PreviewArea.IsMouseCaptured) return;
-            try
-            {
-                if (!_runtime.HookStarted && _runtime.Effects is { } effects)
-                    ForwardPreviewButton(effects, e, false);
-            }
-            finally
-            {
-                PreviewArea.ReleaseMouseCapture();
-            }
-        }
-
-        private void ForwardPreviewButton(EffectRenderer effects, MouseButtonEventArgs e, bool down)
-        {
-            var button = e.ChangedButton switch
-            {
-                MouseButton.Right => MouseButtons.Right,
-                MouseButton.Middle => MouseButtons.Middle,
-                MouseButton.XButton1 => MouseButtons.XButton1,
-                MouseButton.XButton2 => MouseButtons.XButton2,
-                _ => MouseButtons.Left
-            };
-            effects.Button(_runtime.MapNativeButton(button), PreviewPoint(e), down);
-        }
-
-        /// <summary>色块按钮：打开系统取色对话框修改对应颜色。</summary>
-        private void Swatch_Click(object sender, RoutedEventArgs e)
-        {
-            if (Editing == null)
-            {
-                return;
-            }
-
-            var key = (string)((Button)sender).Tag;
-            ButtonSetting buttonSetting = null;
-            string current;
-            if (key == "HoverDotFill")
-            {
-                current = Editing.HoverDotFill;
-            }
-            else
-            {
-                var mb = (MouseButtons)Enum.Parse(typeof(MouseButtons), key);
-                if (!Editing.MouseButtonSettings.TryGetValue(mb, out buttonSetting))
-                {
-                    return;
-                }
-                current = buttonSetting.Color;
-            }
-
-            var dlg = new ClickShow.UI.ColorPickerDialog(current) { Owner = this };
-            if (dlg.ShowDialog() != true)
-            {
-                return;
-            }
-
-            var argb = dlg.SelectedColorHex;
-            if (buttonSetting != null)
-            {
-                buttonSetting.Color = argb;
-                Editing.RipplePreset = "Custom";
-                SetPresetSelection();
-            }
-            else
-            {
-                Editing.HoverDotFill = argb;
-            }
-            SyncAllHexBoxes();
-            UpdatePresetHoverPreviewContent();
-        }
-
-        private static System.Drawing.Color ToDrawingColor(string hex)
-        {
-            try
-            {
-                var m = (System.Windows.Media.Color)ColorConverter.ConvertFromString(hex);
-                return System.Drawing.Color.FromArgb(m.A, m.R, m.G, m.B);
-            }
-            catch
-            {
-                return System.Drawing.Color.White;
-            }
-        }
-
-        #region 十六进制颜色输入
-
-        private void HexBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_suppressHexSync || Editing == null)
-            {
-                return;
-            }
-            var box = (TextBox)sender;
-            var text = box.Text.Trim();
-            if (IsValidHexColor(text))
-            {
-                HideHexError();
-                SetColorByKey((string)box.Tag, NormalizeHex(text));
-            }
-        }
-
-        private void HexBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            var box = (TextBox)sender;
-            if (IsValidHexColor(box.Text.Trim()))
-            {
-                SyncHexBox(box);
-            }
-            else
-            {
-                ShowHexError(box);
-            }
-        }
-
-        private void HexBox_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter)
-            {
-                return;
-            }
-            e.Handled = true;
-            var box = (TextBox)sender;
-            if (IsValidHexColor(box.Text.Trim()))
-            {
-                SyncHexBox(box);
-            }
-            else
-            {
-                ShowHexError(box);
-            }
-        }
-
-        private void SyncHexBox(TextBox box)
-        {
-            _suppressHexSync = true;
-            box.Text = GetColorByKey((string)box.Tag);
-            box.CaretIndex = box.Text.Length;
-            _suppressHexSync = false;
-        }
-
-        private void SyncAllHexBoxes()
-        {
-            HideHexError();
-            foreach (var box in new[] { HexLeft, HexMiddle, HexRight, HexX1, HexX2, HexDot })
-            {
-                SyncHexBox(box);
-            }
-        }
-
-        private void ShowHexError(TextBox box)
-        {
-            if (HexError != null)
-            {
-                HexError.Text = L("invalidHex");
-                HexError.Visibility = Visibility.Visible;
-            }
-            box.SetResourceReference(System.Windows.Controls.Control.BorderBrushProperty, "Danger");
-            box.ToolTip = L("invalidHex");
-        }
-
-        private void HideHexError()
-        {
-            if (HexError != null)
-            {
-                HexError.Visibility = Visibility.Collapsed;
-            }
-            foreach (var box in new[] { HexLeft, HexMiddle, HexRight, HexX1, HexX2, HexDot })
-            {
-                if (box == null)
-                {
-                    continue;
-                }
-                box.ClearValue(System.Windows.Controls.Control.BorderBrushProperty);
-                box.ClearValue(FrameworkElement.ToolTipProperty);
-            }
-        }
-
-        private static bool IsValidHexColor(string text)
-        {
-            if (text == null)
-            {
-                return false;
-            }
-            return System.Text.RegularExpressions.Regex.IsMatch(text, "^#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
-        }
-
-        private static string NormalizeHex(string text)
-        {
-            var hex = text.Trim().TrimStart('#').ToUpperInvariant();
-            if (hex.Length == 6)
-            {
-                hex = "FF" + hex;
-            }
-            return "#" + hex;
-        }
-
-        private string GetColorByKey(string key)
-        {
-            if (Editing == null)
-            {
-                return "#FF808080";
-            }
-            if (key == "HoverDotFill")
-            {
-                return Editing.HoverDotFill;
-            }
-            return Editing.MouseButtonSettings.TryGetValue((MouseButtons)Enum.Parse(typeof(MouseButtons), key), out var bs)
-                ? bs.Color
-                : "#FF808080";
-        }
-
-        private void SetColorByKey(string key, string value)
-        {
-            if (Editing == null)
-            {
-                return;
-            }
-            if (key == "HoverDotFill")
-            {
-                Editing.HoverDotFill = value;
-                return;
-            }
-            if (Editing.MouseButtonSettings.TryGetValue((MouseButtons)Enum.Parse(typeof(MouseButtons), key), out var bs))
-            {
-                bs.Color = value;
-                // 手动改色后不再匹配预设
-                Editing.RipplePreset = "Custom";
-                SetPresetSelection();
-                UpdatePresetHoverPreviewContent();
-            }
-        }
-
-        #endregion
-
-        #endregion
-
         #region 滚轮预览
 
         private void PlayScrollPreview_Click(object sender, RoutedEventArgs e)
@@ -1496,11 +1047,9 @@ namespace ClickShow
             else ScrollDistancePreviewControl.Play();
         }
 
-
         #endregion
 
         #region 侧栏/导航
-
 
         private void RipplesSwitch_Changed(object sender, RoutedEventArgs e)
         {
@@ -1607,7 +1156,7 @@ namespace ClickShow
             ScrollDistancePreviewControl.Stop();
             PreviewArea.LayoutUpdated -= PreviewLayoutUpdated;
             DetachRuntimeEvents();
-            _runtime.Effects?.SetPreview(IntPtr.Zero, default, null);
+            _runtime.SetPreview(IntPtr.Zero, default, null);
             _runtime.CaptureArmed = false;
             _sideButtonCaptureIndex = 0;
             _runtime.CancelSideButtonCapture();
@@ -1688,240 +1237,6 @@ namespace ClickShow
         private void ToggleMaximize()
         {
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-        }
-
-        #endregion
-
-        #region 侧键识别
-
-        private void SideButtonRecord_Click(object sender, RoutedEventArgs e)
-        {
-            if (Setting == null
-                || sender is not Button button
-                || button.Tag is not string tag
-                || !int.TryParse(tag, out var index))
-            {
-                return;
-            }
-            index = index == 2 ? 2 : 1;
-            if (_sideButtonCaptureIndex == index)
-            {
-                _sideButtonCaptureIndex = 0;
-                _runtime.CancelSideButtonCapture();
-                RefreshSideButtonUi();
-                return;
-            }
-            _sideButtonCaptureIndex = index;
-            _runtime.BeginSideButtonCapture(index);
-            RefreshSideButtonUi();
-        }
-
-        private void SideButtonClear_Click(object sender, RoutedEventArgs e)
-        {
-            if (Setting == null
-                || sender is not Button button
-                || button.Tag is not string tag
-                || !int.TryParse(tag, out var index))
-            {
-                return;
-            }
-            index = index == 2 ? 2 : 1;
-            if (_sideButtonCaptureIndex == index)
-            {
-                _sideButtonCaptureIndex = 0;
-                _runtime.CancelSideButtonCapture();
-            }
-            if (index == 1)
-            {
-                Setting.SideButton1Trigger = "";
-                if (SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
-                    Setting.SideButton2Trigger = "";
-            }
-            else
-            {
-                Setting.SideButton2Trigger = "";
-                if (SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
-                    Setting.SideButton1Trigger = "";
-            }
-            Setting.SideButtonSwapNative = false;
-            Setting.SideButtonSwapOrder = false;
-            _runtime.SaveSettings();
-            RefreshSideButtonUi();
-        }
-
-        private void SideButtonSwap_Click(object sender, RoutedEventArgs e)
-        {
-            if (Setting == null)
-            {
-                return;
-            }
-            Setting.SwapSideButtons();
-            _runtime.SaveSettings();
-            RefreshSideButtonUi();
-        }
-
-        private void Runtime_SideButtonCaptured(object sender, ClickShowRuntime.SideButtonCapturedEventArgs e)
-        {
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (_closed || Setting == null)
-                {
-                    return;
-                }
-                _sideButtonCaptureIndex = 0;
-                if (SideButtonTrigger.IsNativeButton(e.Trigger))
-                {
-                    Setting.SideButtonSwapOrder = false;
-                    var physical = string.Equals(e.Trigger, "X1", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
-                    Setting.SideButtonSwapNative = e.Index != physical;
-                    if (e.Index == 1 && SideButtonTrigger.IsNativeButton(Setting.SideButton2Trigger))
-                        Setting.SideButton2Trigger = Setting.SideButtonSwapNative ? "X1" : "";
-                    if (e.Index == 2 && SideButtonTrigger.IsNativeButton(Setting.SideButton1Trigger))
-                        Setting.SideButton1Trigger = Setting.SideButtonSwapNative ? "X2" : "";
-                }
-                if (e.Index == 1) Setting.SideButton1Trigger = e.Trigger;
-                if (e.Index == 2) Setting.SideButton2Trigger = e.Trigger;
-                _runtime.SaveSettings();
-                RefreshSideButtonUi();
-            });
-        }
-
-        private void RefreshSideButtonUi()
-        {
-            if (Setting == null
-                || SideButton1Status == null
-                || SideButton2Status == null)
-            {
-                return;
-            }
-            RefreshSideButtonRow(1, SideButton1Status, SideButton1Record, SideButton1Clear, Setting.SideButton1Trigger);
-            RefreshSideButtonRow(2, SideButton2Status, SideButton2Record, SideButton2Clear, Setting.SideButton2Trigger);
-            // Swap inputs, not the calibration targets. The diagram and each colour's
-            // glyph stay fixed (lower = X1, upper = X2), even when whole rows move.
-            var swapped = Setting.SideButtonsSwapped;
-            var first = swapped ? X2ColorRow : X1ColorRow;
-            var second = swapped ? X1ColorRow : X2ColorRow;
-            if (first?.Parent is StackPanel panel && second?.Parent == panel)
-            {
-                var index = panel.Children.IndexOf(second);
-                if (panel.Children.IndexOf(first) > index)
-                {
-                    panel.Children.Remove(first);
-                    panel.Children.Insert(index, first);
-                }
-            }
-            RefreshSideButtonRulesUi();
-            RefreshSideButtonUnknownUi();
-        }
-
-        private void RefreshSideButtonRow(
-            int index,
-            TextBlock status,
-            Button record,
-            Button clear,
-            string trigger)
-        {
-            var recording = _sideButtonCaptureIndex == index;
-            var recordText = L(recording ? "cancelButton" : "sideButtonRecord");
-            record.Content = recordText;
-            AutomationProperties.SetName(record, recordText);
-            var swapped = Setting.SideButtonsSwapped;
-            clear.IsEnabled = !recording && (!string.IsNullOrWhiteSpace(trigger) || swapped);
-            AutomationProperties.SetName(clear, L("sideButtonClear"));
-            status.Text = recording
-                ? L("sideButtonRecording")
-                : !string.IsNullOrWhiteSpace(trigger)
-                    ? L("sideButtonStatusRecorded") + " " + SideButtonTrigger.FormatDisplay(trigger)
-                    : L(swapped ? "sideButtonStatusAutoSwapped" : "sideButtonStatusAuto");
-        }
-
-        private void RefreshSideButtonRulesUi()
-        {
-            SideButtonRuleItems.Clear();
-            var rules = Setting?.SideButtonRules;
-            if (rules != null)
-            {
-                foreach (var rule in rules)
-                {
-                    if (rule == null) continue;
-                    var side = rule.Side == 1 ? L("sideButtonX1") : L("sideButtonX2");
-                    var display = $"{rule.Process}  ·  {side}  ·  {SideButtonTrigger.FormatDisplay(rule.Trigger)}";
-                    SideButtonRuleItems.Add(new SideButtonRuleView(rule, display, L("sideButtonRuleRemove")));
-                }
-            }
-            if (SideButtonRulesEmpty != null)
-            {
-                SideButtonRulesEmpty.Visibility = SideButtonRuleItems.Count == 0
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-            }
-            if (SideButtonRulesList != null)
-            {
-                SideButtonRulesList.Visibility = SideButtonRuleItems.Count == 0
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
-            }
-        }
-
-        private void RefreshSideButtonUnknownUi()
-        {
-            if (SideButtonUnknownPanel == null || SideButtonUnknownText == null || SideButtonUnknownHint == null)
-            {
-                return;
-            }
-            var pending = _runtime.PendingUnknownChord;
-            if (pending == null)
-            {
-                SideButtonUnknownPanel.Visibility = Visibility.Collapsed;
-                return;
-            }
-            SideButtonUnknownPanel.Visibility = Visibility.Visible;
-            SideButtonUnknownText.Text = string.Format(
-                L("sideButtonUnknownDetected"),
-                SideButtonTrigger.FormatDisplay(pending.Trigger),
-                pending.Process);
-            SideButtonUnknownHint.Text = L("sideButtonUnknownHint");
-        }
-
-        private void Runtime_UnknownSideButtonChordChanged(object sender, EventArgs e)
-        {
-            Dispatcher.InvokeAsync(() =>
-            {
-                if (!_closed) RefreshSideButtonUi();
-            });
-        }
-
-        private void SideButtonUnknownBind_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button button
-                || button.Tag is not string tag
-                || !int.TryParse(tag, out var side)
-                || side is not (1 or 2))
-            {
-                return;
-            }
-            _runtime.BindPendingUnknownChord(side);
-            RefreshSideButtonUi();
-        }
-
-        private void SideButtonUnknownIgnore_Click(object sender, RoutedEventArgs e)
-        {
-            _runtime.IgnorePendingUnknownChord();
-            RefreshSideButtonUi();
-        }
-
-        private void SideButtonRuleRemove_Click(object sender, RoutedEventArgs e)
-        {
-            if (Setting == null || sender is not Button button || button.Tag is not SideButtonRuleView view)
-            {
-                return;
-            }
-            var rules = Setting.SideButtonRules
-                .Where(rule => rule != null && !ReferenceEquals(rule, view.Rule))
-                .ToList();
-            Setting.SideButtonRules = rules;
-            _runtime.SaveSettings();
-            RefreshSideButtonUi();
         }
 
         #endregion

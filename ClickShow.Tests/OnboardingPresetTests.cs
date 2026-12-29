@@ -151,6 +151,13 @@ namespace ClickShow.Tests
             var focus = SettingsSearchCatalog.Entries.Single(e => e.Id == "focus");
             Assert.Contains("focusFullScreenDim", focus.KeywordKeys);
             Assert.True(SettingsSearchCatalog.Matches("置黑", string.Join(" ", focus.Aliases)));
+            var capture = SettingsSearchCatalog.Entries.Single(e => e.Id == "capture");
+            Assert.True(SettingsSearchCatalog.Matches("截屏 录屏", string.Join(" ", capture.Aliases)));
+            var diagnostics = SettingsSearchCatalog.Entries.Single(e => e.Id == "diagnostics");
+            Assert.True(SettingsSearchCatalog.Matches("卡顿 日志", string.Join(" ", diagnostics.Aliases)));
+            var silence = SettingsSearchCatalog.Entries.Single(e => e.Id == "silent-apps");
+            Assert.True(SettingsSearchCatalog.Matches("反作弊", string.Join(" ", silence.Aliases)));
+            Assert.True(SettingsSearchCatalog.Matches("anti cheat", string.Join(" ", silence.Aliases)));
             Assert.False(SettingsSearchCatalog.Matches("不存在", "滚轮反馈"));
             Assert.False(SettingsSearchCatalog.Matches("   ", "滚轮反馈"));
         }
@@ -165,7 +172,10 @@ namespace ClickShow.Tests
                 "rippleDurationFeelQuick", "rippleDurationFeelNatural", "rippleDurationFeelCalm", "rippleDurationFeelSlow",
                 "recentColors", "displayScope", "displayAll", "displayName", "displayHint",
                 "displayRequired", "displayMissing", "statusDisplay", "statusDisplaysMissing",
-                "focusFullScreenDim", "focusFullScreenHint",
+                "showEffectsInCapture", "showEffectsInCaptureHint",
+                "diagnosisTitle", "diagnosisRecord", "diagnosisPrivacy", "diagnosisHint", "diagnosisActive",
+                "diagnosisOpen", "diagnosisExport", "diagnosisSaved", "diagnosisFailed", "diagnosisOpenFailed", "diagnosisPrevious",
+                "focusFullScreenDim", "focusFullScreenHint", "gameSilenceHint",
                 "onboardingTitle", "onboardingStepIndicator", "onboardingStep1Title", "onboardingStep1Hint",
                 "onboardingClassicDesc", "onboardingGlowDesc", "onboardingStep2Title", "onboardingStep2Hint",
                 "onboardingStep3Title", "onboardingStep3Hint",

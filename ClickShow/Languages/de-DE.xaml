@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">In randlosem Vollbild ausblenden</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Blendet Effekte auch bei randlosen Fenstern über der Taskleiste aus (einige Spiele)</sys:String>
     <sys:String x:Key="processSilence">Stumm pro Programm</sys:String>
-    <sys:String x:Key="processSilenceHint">Programme der Liste blenden den Effekt im Vordergrund immer aus</sys:String>
+    <sys:String x:Key="processSilenceHint">Ist ein Programm aus der Liste im Vordergrund, bleiben die Effekte auch im Fenstermodus aus. Wir empfehlen, Spiele mit Anti-Cheat-Schutz hinzuzufügen.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ zeigt Mauseffekte in einem eigenen Fenster an, ohne Spieldaten zu ändern. Bei ausgeblendeten Effekten läuft die App weiter. Falls ein Spiel es verlangt, beenden Sie ClickShow++ über das Symbol im Infobereich.</sys:String>
 <sys:String x:Key="processWhitelist">Stille-Ausnahmen (Whitelist)</sys:String>
 <sys:String x:Key="processWhitelistHint">Programme in dieser Liste behalten Effekte auch im Vollbild oder bei Eintrag in der Stilleliste oben.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">Keine Ausnahmeprogramme hinzugefügt</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Tastenfarben</sys:String>
     <sys:String x:Key="layoutRemoveApp">Aus der Stummliste entfernen</sys:String>
     <sys:String x:Key="sideButtonsTitle">Seitentasten-Erkennung</sys:String>
-    <sys:String x:Key="sideButtonsHint">Im Bild ist X2 oben und X1 unten. Sind die Wellenfarben vertauscht, tauschen Sie X1 und X2. Zurück und Vorwärts werden automatisch erkannt. Andere Belegungen können Sie aufzeichnen.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Im Bild liegt X2 über X1. Tauschen Sie beide, wenn die Wellenfarben vertauscht sind. Zurück und Vorwärts werden automatisch erkannt. Vom Maustreiber zugewiesene Tastenkombinationen können Sie mit der Seitentaste aufzeichnen.</sys:String>
     <sys:String x:Key="sideButtonX1">Seitentaste X1</sys:String>
     <sys:String x:Key="sideButtonX2">Seitentaste X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Automatisch erkennen</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Suche löschen</sys:String>
     <sys:String x:Key="navScenes">Szenen</sys:String>
     <sys:String x:Key="allEffects">Alle Effekte</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Effekte in Screenshots und Bildschirmaufnahmen anzeigen</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Wenn Sie diese Option ausschalten, bleiben die Mauseffekte für Sie sichtbar. Kompatible Programme nehmen sie nicht mit auf.</sys:String>
     <sys:String x:Key="presentMode">Präsentationsmodus</sys:String>
     <sys:String x:Key="presentHint">Zeigt Maustasten, Doppelklicks, Ziehen und Scrollrichtung am Zeiger. Zusatztasten erscheinen nur in Kombinationen. Danach gilt wieder die gewohnte Darstellung.</sys:String>
     <sys:String x:Key="focusBeacon">Zeigerlicht</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Darstellung für diese App gespeichert.</sys:String>
     <sys:String x:Key="muteExitFailed">Das Programm wurde beendet oder ist nicht erreichbar.</sys:String>
     <sys:String x:Key="sceneTitle">Szenen und Tastenkürzel</sys:String>
+    <sys:String x:Key="diagnosisTitle">Fehlerdiagnose</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">Der Bericht enthält Systemdaten, den Effektstatus und aktuelle Protokolle. Er bleibt auf diesem PC und wird nicht automatisch hochgeladen.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Erweiterte Diagnose</sys:String>
+    <sys:String x:Key="diagnosisHint">Vor dem Nachstellen des Problems einschalten. Nur Leistungsdaten werden erfasst, höchstens 5 Minuten lang.</sys:String>
+    <sys:String x:Key="diagnosisActive">Leistungsdaten werden bis zu 5 Minuten lang erfasst. Stellen Sie das Problem nach und exportieren Sie dann den Bericht.</sys:String>
+    <sys:String x:Key="diagnosisExport">Diagnosebericht exportieren</sys:String>
+    <sys:String x:Key="diagnosisOpen">Protokollordner öffnen</sys:String>
+    <sys:String x:Key="diagnosisSaved">Bericht gespeichert. Prüfen Sie ihn vor der Weitergabe.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Der Bericht konnte nicht gespeichert werden. Wählen Sie einen anderen Ordner für die ZIP-Datei.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Der Protokollordner konnte nicht geöffnet werden.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">Das Ende der letzten Sitzung wurde nicht protokolliert. Das bedeutet nicht unbedingt, dass die App abgestürzt ist.</sys:String>
 </ResourceDictionary>

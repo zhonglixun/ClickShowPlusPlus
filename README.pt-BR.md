@@ -9,10 +9,10 @@
 
 **Não sabe qual arquivo baixar? Escolha o instalador da versão completa.** Ele já inclui o .NET. Se você tem o [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0) instalado, a versão Lite ocupa menos espaço e oferece as mesmas funções.
 
-| 3.3.0 · Windows x64 | Instalador (.exe) | Portátil (.zip) |
+| 3.4.0 · Windows x64 | Instalador (.exe) | Portátil (.zip) |
 | --- | :---: | :---: |
-| Completa · .NET incluído | **[64,0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63,6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
-| Lite · sem .NET | [2,4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+| Completa · .NET incluído | **[64,1 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe)** | [63,6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip) |
+| Lite · sem .NET | [2,5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe) | [555 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip) |
 
 - **O instalador da versão Lite** verifica se o runtime está instalado. Se não encontrar, clique em **Sim** para abrir a página de download. Instale o runtime e execute o instalador da versão Lite novamente.
 - **Versão portátil:** extraia o ZIP e execute `ClickShow.exe`. As versões instalada e portátil usam o mesmo arquivo de configuração: `%APPDATA%\ClickShow\setting.json`.
@@ -71,6 +71,7 @@ Nas configurações, pesquise com <kbd>Ctrl+F</kbd> ou <kbd>/</kbd>. Selecione u
 > A captura mostra o fundo de cor sólida da janela inativa. Em computadores compatíveis com Windows 11 e com os efeitos de transparência ativados, o Mica reflete as cores do papel de parede na janela ativa.
 
 - **Mostre suas ações.** Por padrão, <kbd>Ctrl+Alt+2</kbd> ativa o **Modo de apresentação**. O botão pressionado, os cliques duplos, os arrastos e a direção de rolagem aparecem ao lado do ponteiro. Use o atalho de novo para voltar ao visual habitual.
+- **Veja os efeitos sem incluí-los na gravação.** Em “Cenas”, desative “Mostrar efeitos em capturas e gravações de tela”. Você ainda verá os efeitos, mas os aplicativos compatíveis não vão capturá-los. Requer Windows 10, versão 2004 ou posterior.
 - **Pause os efeitos.** Por padrão, <kbd>Ctrl+Alt+1</kbd> liga e desliga todos os efeitos. Para que voltem automaticamente, escolha 10 ou 30 minutos em **Cenas → Silêncio temporário**.
 - **Só na tela da apresentação.** Se você usa vários monitores, selecione os que quiser em **Cenas → Monitores com efeitos**. Também dá para salvar um visual diferente para cada aplicativo.
 - **Um marcador mais discreto.** O **Ponto adaptativo** aparece quando você move o mouse, desaparece aos poucos quando ele para e dá lugar à onda quando você clica.
@@ -80,21 +81,23 @@ Nas configurações, pesquise com <kbd>Ctrl+F</kbd> ou <kbd>/</kbd>. Selecione u
 - **Botões laterais.** Na ilustração, X2 fica em cima e X1 embaixo. Se as cores das ondas estiverem invertidas, troque X1 e X2. Se o driver remapeou um botão, grave o botão ou o atalho e salve uma regra por aplicativo.
 - **Exceções em tela cheia.** Oculte os efeitos em tela cheia, inclusive sem bordas, ou em aplicativos específicos. Para mantê-los durante uma apresentação, adicione o aplicativo à lista de exceções.
 - **Notificações da área de trabalho.** Em **Geral**, ative ou desative os avisos de atualizações, botões laterais não atribuídos e erros. Eles não aparecem em tela cheia nem quando o Windows bloqueia notificações. Os avisos dentro das configurações continuam visíveis.
+- **Investigue a lentidão.** Em “Geral → Diagnóstico”, ative “Diagnóstico detalhado”, reproduza o problema e exporte o relatório. A coleta dura no máximo 5 minutos. O relatório fica no seu dispositivo e não é enviado automaticamente.
 
 <details>
 <summary>Compilar a partir do código-fonte</summary>
 
-Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Windows · PowerShell 7.4+ · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
 ```powershell
-dotnet test ClickShow.sln -c Release
-dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+pwsh -NoProfile -File ./tools/build-windows.ps1
 ```
 
-Para criar o instalador, compile `installer/ClickShow.iss` com o Inno Setup.
+Após a aprovação nos testes, os instaladores, os arquivos ZIP portáteis e as somas de verificação das versões completa e Lite ficam em `release-assets/windows-*/packages/`. O comando não assina nem publica arquivos.
 
 </details>
 
 ---
+
+[Privacidade](docs/privacy.md#english) (English / 中文)
 
 Baseado em [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow), sob a [licença MIT](LICENSE). O movimento do rastro e a renderização por campos de distância têm como referência [lyfiiu/FluidCursor](https://github.com/lyfiiu/FluidCursor). [Licença MIT e direitos autorais de terceiros](ClickShow/THIRD-PARTY-NOTICES.txt)

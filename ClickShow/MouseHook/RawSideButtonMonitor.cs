@@ -23,6 +23,7 @@ namespace ClickShow.MouseHook
         private const int WM_INPUT = 0x00FF;
         private const int WM_INPUT_DEVICE_CHANGE = 0x00FE;
         private const uint RID_INPUT = 0x10000003;
+        private const uint RID_HEADER = 0x10000005;
         private const uint RIDI_DEVICENAME = 0x20000007;
         private const uint RIDEV_REMOVE = 0x00000001;
         private const uint RIDEV_INPUTSINK = 0x00000100;
@@ -108,6 +109,9 @@ namespace ClickShow.MouseHook
         private int _captureButton;
         private int _down1;
         private int _down2;
+        private bool _enabled;
+        private volatile bool _registered;
+        internal bool Registered => _registered;
         private bool _disposed;
 
         public event Action<MouseButtons, bool, int, int> ButtonEvent;
@@ -128,7 +132,24 @@ namespace ClickShow.MouseHook
             _source = new HwndSource(parameters);
             _hwnd = _source.Handle;
             _source.AddHook(_hook);
-            RefreshDevices();
+        }
+
+        internal void SetEnabled(bool enabled)
+        {
+            _enabled = enabled;
+            RefreshRegistration();
+        }
+
+        private void RefreshRegistration()
+        {
+            bool wanted = !_disposed && (_enabled || IsCapturing);
+            if (wanted == _registered) return;
+            if (!wanted)
+            {
+                ReleaseAllActive();
+                _states.Clear();
+                _mouseKeyboards.Clear();
+            }
 
             var devices = new[]
             {
@@ -136,18 +157,19 @@ namespace ClickShow.MouseHook
                 {
                     usUsagePage = 0x01,
                     usUsage = 0x06,
-                    dwFlags = RIDEV_INPUTSINK | RIDEV_DEVNOTIFY,
-                    hwndTarget = _hwnd
+                    dwFlags = wanted ? RIDEV_INPUTSINK | RIDEV_DEVNOTIFY : RIDEV_REMOVE,
+                    hwndTarget = wanted ? _hwnd : IntPtr.Zero
                 }
             };
             if (!RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>()))
             {
-                AppLog.Warn("Raw side-button monitor could not register raw input: " + Marshal.GetLastWin32Error());
+                AppLog.Warn(wanted ? LogEvent.RawInputRegister : LogEvent.RawInputUnregister,
+                    win32: Marshal.GetLastWin32Error());
+                return;
             }
-            else
-            {
-                AppLog.Info($"Raw side-button monitor started (mouse keyboard collections={_mouseKeyboards.Count(kv => kv.Value)}).");
-            }
+            _registered = wanted;
+            AppLog.Info(new(wanted ? LogEvent.RawInputEnabled : LogEvent.RawInputDisabled));
+            if (wanted) RefreshDevices();
         }
 
         public bool IsDown(MouseButtons button) => button switch
@@ -206,19 +228,15 @@ namespace ClickShow.MouseHook
         {
             ReleaseAllActive();
             _captureButton = button is 1 or 2 ? button : 0;
-            foreach (var state in _states.Values)
-            {
-                state.Keys.Clear();
-                state.LatchedTarget = null;
-                state.SuppressUntilRelease = false;
-                state.HadMatch = false;
-                state.UnknownReported = false;
-                state.UnmatchedSpec = "";
-                state.UnmatchedProcess = "";
-            }
+            _states.Clear();
+            RefreshRegistration();
         }
 
-        public void CancelCapture() => _captureButton = 0;
+        public void CancelCapture()
+        {
+            _captureButton = 0;
+            RefreshRegistration();
+        }
 
         /// <summary>
         /// Completes capture for a button delivered by the low-level mouse hook.
@@ -232,7 +250,7 @@ namespace ClickShow.MouseHook
                 return;
             }
             var capture = _captureButton;
-            _captureButton = 0;
+            CancelCapture();
             Captured?.Invoke(
                 capture,
                 physical == MouseButtons.XButton1 ? "X1" : "X2");
@@ -366,6 +384,7 @@ namespace ClickShow.MouseHook
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (_disposed || (!_enabled && !IsCapturing)) return IntPtr.Zero;
             if (msg == WM_INPUT_DEVICE_CHANGE)
             {
                 ControlInput?.Invoke(Keys.None, false, IntPtr.Zero);
@@ -379,29 +398,20 @@ namespace ClickShow.MouseHook
             }
 
             handled = true;
-            uint size = 0;
+            // Filter by source before asking Windows for any keys from a regular keyboard.
             var headerSize = (uint)Marshal.SizeOf<RAWINPUTHEADER>();
-            GetRawInputData(lParam, RID_INPUT, IntPtr.Zero, ref size, headerSize);
-            if (size == 0)
-            {
-                return IntPtr.Zero;
-            }
+            uint size = headerSize;
+            if (GetRawInputData(lParam, RID_HEADER, out var header, ref size, headerSize) != headerSize
+                || header.dwType != 1 || header.dwSize < headerSize + Marshal.SizeOf<RAWKEYBOARD>()
+                || header.dwSize > int.MaxValue) return IntPtr.Zero;
+            bool mouse = IsMouseKeyboard(header.hDevice);
+            if (!mouse && (ControlInput == null || IsCapturing)) return IntPtr.Zero;
 
-            var buffer = Marshal.AllocHGlobal((int)size);
+            var buffer = Marshal.AllocHGlobal((int)header.dwSize);
             try
             {
-                uint received = size;
-                if (GetRawInputData(lParam, RID_INPUT, buffer, ref received, headerSize) != received)
-                {
-                    return IntPtr.Zero;
-                }
-                var header = Marshal.PtrToStructure<RAWINPUTHEADER>(buffer);
-                if (header.dwType != 1 || received < headerSize + Marshal.SizeOf<RAWKEYBOARD>())
-                {
-                    return IntPtr.Zero;
-                }
-                bool mouse = IsMouseKeyboard(header.hDevice);
-                if (!mouse && ControlInput == null) return IntPtr.Zero;
+                size = header.dwSize;
+                if (GetRawInputData(lParam, RID_INPUT, buffer, ref size, headerSize) != header.dwSize) return IntPtr.Zero;
                 var keyboard = Marshal.PtrToStructure<RAWKEYBOARD>(IntPtr.Add(buffer, (int)headerSize));
                 bool down = (keyboard.Flags & RI_KEY_BREAK) == 0;
                 ControlInput?.Invoke(mouse ? Keys.None : ControlKey((Keys)keyboard.VKey, keyboard.Flags), down, header.hDevice);
@@ -458,8 +468,8 @@ namespace ClickShow.MouseHook
                     && SideButtonTrigger.TryFromKeys(state.Keys, out var spec))
                 {
                     var button = _captureButton;
-                    _captureButton = 0;
                     state.SuppressUntilRelease = true;
+                    CancelCapture();
                     Captured?.Invoke(button, spec);
                 }
                 return;
@@ -601,14 +611,7 @@ namespace ClickShow.MouseHook
                 return;
             }
             _disposed = true;
-            _captureButton = 0;
-            ReleaseAllActive();
-            _states.Clear();
-            var remove = new[]
-            {
-                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x06, dwFlags = RIDEV_REMOVE, hwndTarget = IntPtr.Zero }
-            };
-            RegisterRawInputDevices(remove, (uint)remove.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+            CancelCapture();
             _source.RemoveHook(_hook);
             _source.Dispose();
         }
@@ -626,6 +629,10 @@ namespace ClickShow.MouseHook
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool RegisterRawInputDevices(
             [In] RAWINPUTDEVICE[] pRawInputDevices, uint uiNumDevices, uint cbSize);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetRawInputData(
+            IntPtr hRawInput, uint uiCommand, out RAWINPUTHEADER header, ref uint pcbSize, uint cbSizeHeader);
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern uint GetRawInputData(

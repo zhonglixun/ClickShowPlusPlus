@@ -1,0 +1,39 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: sdk
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test and package Windows x64
+        shell: pwsh
+        run: |
+          dotnet new globaljson --sdk-version "${{ steps.sdk.outputs.dotnet-version }}" --roll-forward disable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/build-windows.ps1 -OutputDirectory release-assets/ci
+      - name: Save unsigned test builds
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ClickShowPlusPlus-unsigned-win-x64-${{ github.sha }}
+          path: release-assets/ci/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

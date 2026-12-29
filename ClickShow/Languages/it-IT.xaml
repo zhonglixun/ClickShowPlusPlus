@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Nascondi a schermo intero senza bordi</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Nascondi gli effetti anche sulle finestre senza bordi che coprono la barra delle applicazioni (alcuni giochi)</sys:String>
     <sys:String x:Key="processSilence">Silenzia per programma</sys:String>
-    <sys:String x:Key="processSilenceHint">I programmi in elenco nascondono sempre l'effetto in primo piano</sys:String>
+    <sys:String x:Key="processSilenceHint">Gli effetti si nascondono quando un programma in elenco è in primo piano, anche in modalità finestra. Consigliamo di aggiungere i giochi con protezione anti-cheat.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ mostra gli effetti del mouse in una finestra separata senza modificare i dati del gioco. In modalità silenziosa rimane in esecuzione. Se il gioco richiede di chiuderlo, esci da ClickShow++ dall’area di notifica.</sys:String>
 <sys:String x:Key="processWhitelist">Eccezioni di silenziamento (whitelist)</sys:String>
 <sys:String x:Key="processWhitelistHint">Questi programmi mantengono gli effetti anche a schermo intero o nella lista di silenziamento sopra.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">Nessun programma di eccezione aggiunto</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Colori dei pulsanti</sys:String>
     <sys:String x:Key="layoutRemoveApp">Rimuovi dall’elenco delle app silenziate</sys:String>
     <sys:String x:Key="sideButtonsTitle">Rilevamento dei tasti laterali</sys:String>
-    <sys:String x:Key="sideButtonsHint">Nella figura X2 è in alto e X1 in basso. Se i colori delle onde sono invertiti, inverti X1 e X2. Indietro e Avanti vengono rilevati automaticamente. Puoi registrare altre assegnazioni.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Nella figura X2 è sopra X1. Scambiali se i colori sono invertiti. Indietro e Avanti vengono rilevati automaticamente. Se il driver assegna una scorciatoia al pulsante, puoi registrare la combinazione inviata dal mouse.</sys:String>
     <sys:String x:Key="sideButtonX1">Tasto laterale X1</sys:String>
     <sys:String x:Key="sideButtonX2">Tasto laterale X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Rilevamento automatico</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Cancella ricerca</sys:String>
     <sys:String x:Key="navScenes">Scene</sys:String>
     <sys:String x:Key="allEffects">Tutti gli effetti</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Mostra gli effetti nelle schermate e nelle registrazioni dello schermo</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Se disattivi questa opzione, continuerai a vedere gli effetti del mouse, ma le app compatibili non li acquisiranno.</sys:String>
     <sys:String x:Key="presentMode">Modalità presentazione</sys:String>
     <sys:String x:Key="presentHint">Mostra pulsanti del mouse, doppi clic, trascinamenti e direzione di scorrimento accanto al puntatore. I tasti modificatori appaiono solo nelle combinazioni. All’uscita torna l’aspetto abituale.</sys:String>
     <sys:String x:Key="focusBeacon">Alone luminoso</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Aspetto salvato per questa app.</sys:String>
     <sys:String x:Key="muteExitFailed">Il programma è chiuso o non accessibile.</sys:String>
     <sys:String x:Key="sceneTitle">Scene e scorciatoie</sys:String>
+    <sys:String x:Key="diagnosisTitle">Diagnostica</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">Il rapporto include dati di sistema, stato degli effetti e registri recenti. Resta sul PC e non viene caricato automaticamente.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Diagnostica dettagliata</sys:String>
+    <sys:String x:Key="diagnosisHint">Attivala prima di riprodurre il problema. Vengono raccolti solo dati sulle prestazioni, per un massimo di 5 minuti.</sys:String>
+    <sys:String x:Key="diagnosisActive">Registrazione delle prestazioni in corso per un massimo di 5 minuti. Riproduci il problema, poi esporta il rapporto.</sys:String>
+    <sys:String x:Key="diagnosisExport">Esporta rapporto diagnostico</sys:String>
+    <sys:String x:Key="diagnosisOpen">Apri cartella dei registri</sys:String>
+    <sys:String x:Key="diagnosisSaved">Rapporto salvato. Controllalo prima di condividerlo.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Impossibile salvare il rapporto. Prova a salvare il file ZIP in un’altra cartella.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Impossibile aprire la cartella dei registri.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">Non è stata registrata la chiusura regolare dell’ultima sessione. Non indica necessariamente un arresto anomalo.</sys:String>
 </ResourceDictionary>

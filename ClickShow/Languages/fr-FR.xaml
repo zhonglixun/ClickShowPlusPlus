@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Masquer en plein écran sans bordure</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Masque aussi les effets sur les fenêtres sans bordure qui recouvrent la barre des tâches (certains jeux)</sys:String>
     <sys:String x:Key="processSilence">Silence par programme</sys:String>
-    <sys:String x:Key="processSilenceHint">Les programmes listés masquent l'effet au premier plan (plein écran non requis)</sys:String>
+    <sys:String x:Key="processSilenceHint">Les effets sont masqués quand un programme de la liste est au premier plan, même en mode fenêtré. Nous recommandons d’ajouter les jeux dotés d’un système anti-triche.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ affiche les effets de souris dans une fenêtre distincte sans modifier les données du jeu. L’application reste active en mode silencieux. Si le jeu exige sa fermeture, quittez-la depuis la zone de notification.</sys:String>
 <sys:String x:Key="processWhitelist">Exceptions de silence (liste blanche)</sys:String>
 <sys:String x:Key="processWhitelistHint">Ces programmes conservent les effets même en plein écran ou dans la liste de silence ci-dessus.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">Aucune exception ajoutée</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Couleurs des boutons</sys:String>
     <sys:String x:Key="layoutRemoveApp">Retirer de la liste des applications en sourdine</sys:String>
     <sys:String x:Key="sideButtonsTitle">Détection des boutons latéraux</sys:String>
-    <sys:String x:Key="sideButtonsHint">Le schéma indique X2 en haut et X1 en bas. Si les couleurs des ondes sont inversées, inversez X1 et X2. Précédent et Suivant sont détectés automatiquement. Vous pouvez enregistrer les autres associations.</sys:String>
+    <sys:String x:Key="sideButtonsHint">Le schéma place X2 au-dessus de X1. Permutez-les si les couleurs sont inversées. Précédent et Suivant sont détectés automatiquement. Si le pilote attribue un raccourci au bouton, vous pouvez enregistrer la combinaison envoyée par la souris.</sys:String>
     <sys:String x:Key="sideButtonX1">Bouton latéral X1</sys:String>
     <sys:String x:Key="sideButtonX2">Bouton latéral X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Détection automatique</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Effacer la recherche</sys:String>
     <sys:String x:Key="navScenes">Scènes</sys:String>
     <sys:String x:Key="allEffects">Tous les effets</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Afficher les effets dans les captures et les enregistrements d’écran</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">Si vous désactivez cette option, vous verrez toujours les effets de la souris, mais les applications compatibles ne les captureront pas.</sys:String>
     <sys:String x:Key="presentMode">Mode présentation</sys:String>
     <sys:String x:Key="presentHint">Affiche les boutons de la souris, les doubles clics, les glissements et le sens du défilement près du pointeur. Les touches de modification ne s’affichent qu’en combinaison. À la sortie, l’apparence habituelle revient.</sys:String>
     <sys:String x:Key="focusBeacon">Halo du pointeur</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Apparence enregistrée pour cette appli.</sys:String>
     <sys:String x:Key="muteExitFailed">Le programme est fermé ou inaccessible.</sys:String>
     <sys:String x:Key="sceneTitle">Scènes et raccourcis</sys:String>
+    <sys:String x:Key="diagnosisTitle">Diagnostic</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">Le rapport contient des informations système, l’état des effets et les journaux récents. Il reste sur ce PC et n’est pas envoyé automatiquement.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Diagnostic détaillé</sys:String>
+    <sys:String x:Key="diagnosisHint">Activez cette option avant de reproduire le problème. Seules les données de performance sont relevées, pendant 5 minutes au maximum.</sys:String>
+    <sys:String x:Key="diagnosisActive">Mesure des performances en cours (5 minutes maximum). Reproduisez le problème, puis exportez le rapport.</sys:String>
+    <sys:String x:Key="diagnosisExport">Exporter le rapport de diagnostic</sys:String>
+    <sys:String x:Key="diagnosisOpen">Ouvrir le dossier des journaux</sys:String>
+    <sys:String x:Key="diagnosisSaved">Rapport enregistré. Vérifiez-le avant de le partager.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Impossible d’enregistrer le rapport. Essayez d’enregistrer le ZIP dans un autre dossier.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Impossible d’ouvrir le dossier des journaux.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">La fin de la dernière session n’a pas été enregistrée. Cela ne signifie pas forcément que l’application a planté.</sys:String>
 </ResourceDictionary>

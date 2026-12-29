@@ -382,6 +382,16 @@ namespace ClickShow.Settings
             }
         }
 
+        // Colour references use logical slots even when their own ripples are disabled.
+        internal string ResolveScrollColor()
+        {
+            string color = null;
+            if (ScrollFeedbackColorMode == "Custom") color = ScrollFeedbackColor;
+            else if (Enum.TryParse<MouseButtons>(ScrollFeedbackColorMode, true, out var button)
+                && MouseButtonSettings.TryGetValue(button, out var item)) color = item.Color;
+            return SettingsStore.IsValidColor(color) ? color : "#FF1E90FF";
+        }
+
         public Dictionary<MouseButtons, ButtonSetting> MouseButtonSettings
         {
             get => _mouseButtonSettings;
@@ -517,6 +527,7 @@ namespace ClickShow.Settings
         private bool _borderlessFullscreenHide = true;
         private bool _enableGlow = true;
         private bool _enableNotifications = true;
+        private bool _showEffectsInCapture = true;
         private bool _highContrastFeedback;
         private string[] _targetDisplays = Array.Empty<string>();
         internal const string DefaultToggleShortcut = "Ctrl+Alt+1";
@@ -556,6 +567,17 @@ namespace ClickShow.Settings
             {
                 if (_enableGlow == value) return;
                 _enableGlow = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool ShowEffectsInCapture
+        {
+            get => _showEffectsInCapture;
+            set
+            {
+                if (_showEffectsInCapture == value) return;
+                _showEffectsInCapture = value;
                 OnPropertyChanged();
             }
         }
@@ -866,6 +888,33 @@ namespace ClickShow.Settings
             || string.Equals(SideButton1Trigger, "X2", StringComparison.OrdinalIgnoreCase)
             || string.Equals(SideButton2Trigger, "X1", StringComparison.OrdinalIgnoreCase);
 
+        internal void ClearSideButton(int index)
+        {
+            if (index is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(index));
+            // A native calibration describes the pair, but a recorded chord belongs to one key.
+            if (index == 1 || MouseHook.SideButtonTrigger.IsNativeButton(SideButton1Trigger)) SideButton1Trigger = "";
+            if (index == 2 || MouseHook.SideButtonTrigger.IsNativeButton(SideButton2Trigger)) SideButton2Trigger = "";
+            SideButtonSwapNative = false;
+            SideButtonSwapOrder = false;
+        }
+
+        internal void RecordSideButton(int index, string trigger)
+        {
+            if (index is not (1 or 2)) throw new ArgumentOutOfRangeException(nameof(index));
+            if (MouseHook.SideButtonTrigger.IsNativeButton(trigger))
+            {
+                SideButtonSwapOrder = false;
+                int physical = string.Equals(trigger, "X1", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+                SideButtonSwapNative = index != physical;
+                if (index == 1 && MouseHook.SideButtonTrigger.IsNativeButton(SideButton2Trigger))
+                    SideButton2Trigger = SideButtonSwapNative ? "X1" : "";
+                if (index == 2 && MouseHook.SideButtonTrigger.IsNativeButton(SideButton1Trigger))
+                    SideButton1Trigger = SideButtonSwapNative ? "X2" : "";
+            }
+            if (index == 1) SideButton1Trigger = trigger;
+            else SideButton2Trigger = trigger;
+        }
+
         internal void SwapSideButtons()
         {
             var swapped = !SideButtonsSwapped;
@@ -948,6 +997,7 @@ namespace ClickShow.Settings
             {
                 EnableNotifications = EnableNotifications,
                 EnableGlow = EnableGlow,
+                ShowEffectsInCapture = ShowEffectsInCapture,
                 HighContrastFeedback = HighContrastFeedback,
                 TargetDisplays = TargetDisplays.ToArray(),
                 ToggleShortcut = ToggleShortcut,

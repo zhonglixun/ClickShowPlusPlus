@@ -9,10 +9,10 @@
 
 **Не знаете, что скачать? Выберите установщик полной версии.** В неё уже входит .NET. Если у вас установлен [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0), можно сэкономить место и выбрать Lite. Набор функций одинаковый.
 
-| 3.3.0 · Windows x64 | Установщик (.exe) | Архив (.zip) |
+| 3.4.0 · Windows x64 | Установщик (.exe) | Архив (.zip) |
 | --- | :---: | :---: |
-| Полная версия · .NET в комплекте | **[64,0 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63,6 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
-| Lite · без .NET | [2,4 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 КБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+| Полная версия · .NET в комплекте | **[64,1 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe)** | [63,6 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip) |
+| Lite · без .NET | [2,5 МБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe) | [555 КБ](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip) |
 
 - **Установщик Lite** проверит наличие среды выполнения. Если она не найдена, нажмите «Да», чтобы открыть страницу загрузки. Установите среду, затем снова запустите установщик Lite.
 - **Портативная версия:** распакуйте ZIP и запустите `ClickShow.exe`. Установленная и портативная версии используют один файл настроек: `%APPDATA%\ClickShow\setting.json`.
@@ -71,6 +71,7 @@ Windows 10 версии 1809 и новее или Windows 11 (x64).
 > На снимке показан однотонный фон неактивного окна. На совместимых устройствах с Windows 11 при включённых эффектах прозрачности Mica придаёт фону активного окна оттенки обоев рабочего стола.
 
 - **Покажите свои действия.** По умолчанию <kbd>Ctrl+Alt+2</kbd> включает «Режим презентации». Рядом с указателем отображаются нажатая кнопка, двойные щелчки, перетаскивание и направление прокрутки. Повторное нажатие вернёт привычное оформление.
+- **Оставьте эффекты только на своём экране.** В разделе «Сцены» отключите «Показывать эффекты на снимках и в записях экрана». Эффекты останутся видны на экране, но совместимые программы не будут их записывать. Требуется Windows 10 версии 2004 или новее.
 - **Приостановите эффекты.** По умолчанию <kbd>Ctrl+Alt+1</kbd> включает и выключает все эффекты. Чтобы они возобновились автоматически, выберите 10 или 30 минут в разделе **Сцены → Временная тишина**.
 - **Только на экране презентации.** Если у вас несколько экранов, выберите нужные в разделе **Сцены → Мониторы для эффектов**. Для каждого приложения можно сохранить своё оформление.
 - **Уберите лишнее.** «Адаптивная точка» появляется при движении мыши, плавно исчезает при остановке и уступает место волне при щелчке.
@@ -80,21 +81,23 @@ Windows 10 версии 1809 и новее или Windows 11 (x64).
 - **Боковые кнопки.** На схеме X2 находится сверху, а X1 снизу. Если цвета волн перепутаны, поменяйте X1 и X2 местами. Если драйвер переназначил кнопку, запишите нажатие или сочетание клавиш и сохраните правило для нужного приложения.
 - **Исключения для полного экрана.** Можно скрывать эффекты в полноэкранном режиме, в том числе без рамки, или в отдельных приложениях. Добавьте программу для презентаций в исключения, чтобы эффекты оставались видны.
 - **Уведомления на рабочем столе.** В разделе **Общие** можно отключить сообщения об обновлениях, неназначенных боковых кнопках и ошибках. Они не всплывают в полноэкранном режиме и при запрете уведомлений в Windows. Подсказки в окне настроек остаются.
+- **Если появились задержки.** В разделе «Общие → Диагностика» включите «Подробную диагностику», воспроизведите проблему и экспортируйте отчёт. Сбор данных длится не более 5 минут. Отчёт хранится на компьютере и не отправляется автоматически.
 
 <details>
 <summary>Сборка из исходного кода</summary>
 
-Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Windows · PowerShell 7.4+ · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
 ```powershell
-dotnet test ClickShow.sln -c Release
-dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+pwsh -NoProfile -File ./tools/build-windows.ps1
 ```
 
-Чтобы создать установщик, скомпилируйте `installer/ClickShow.iss` в Inno Setup.
+После успешного прохождения тестов установщики, переносимые ZIP-архивы и контрольные суммы для полной версии и Lite появятся в `release-assets/windows-*/packages/`. Команда не подписывает и не публикует файлы.
 
 </details>
 
 ---
+
+[Конфиденциальность](docs/privacy.md#english) (English / 中文)
 
 В основе проекта — [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow) под [лицензией MIT](LICENSE). При разработке движения светового следа и отрисовки с помощью полей расстояний использован опыт [lyfiiu/FluidCursor](https://github.com/lyfiiu/FluidCursor). [Лицензия MIT и авторские права на сторонний код](ClickShow/THIRD-PARTY-NOTICES.txt)

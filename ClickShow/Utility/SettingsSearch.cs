@@ -75,7 +75,9 @@ namespace ClickShow.Utility
             new SettingsSearchEntry("trail-shaping", "Appearance", "LayoutTrailSection", "trailShaping",
                 new[] { "trailShapingHint", "trailTitle" }, new[] { "smoothing", "轨迹塑形", "曲线" }),
             new SettingsSearchEntry("desktop-effects", "Scenes", "SceneStatusCard", "allEffects",
-                new[] { "sceneStatus", "statusDetails" }, new[] { "桌面特效", "全部特效", "诊断", "总开关", "status", "master" }),
+                new[] { "sceneStatus", "statusDetails" }, new[] { "桌面特效", "全部特效", "总开关", "status", "master" }),
+            new SettingsSearchEntry("capture", "Scenes", "CaptureRow", "showEffectsInCapture",
+                new[] { "showEffectsInCaptureHint" }, new[] { "截图", "截屏", "录屏", "屏幕录制", "隐藏", "screenshot", "screen recording" }),
             new SettingsSearchEntry("presentation", "Scenes", "PresentationCard", "presentMode",
                 new[] { "presentHint", "sceneSave" }, new[] { "演示", "操作提示", "按键显示", "badge" }),
             new SettingsSearchEntry("shortcuts", "Scenes", "SceneHotkeysCard", "globalKeys",
@@ -106,7 +108,7 @@ namespace ClickShow.Utility
                 new[] { "borderless", "game", "无边框", "游戏" }),
             new SettingsSearchEntry("silent-apps", "Silence", "ProcessSilenceCard", "processSilence",
                 new[] { "processSilenceHint" },
-                new[] { "process", "app", "program", "程序", "应用", "名单", "列表" }),
+                new[] { "process", "app", "program", "程序", "应用", "名单", "列表", "anti-cheat", "anticheat", "反作弊" }),
             new SettingsSearchEntry("whitelist", "Silence", "ProcessWhitelistCard", "processWhitelist",
                 new[] { "processWhitelistHint", "processWhitelistEmpty" },
                 new[] { "whitelist", "exception", "例外", "白名单" }),
@@ -146,7 +148,10 @@ namespace ClickShow.Utility
                 new[] { "onboarding", "guide", "wizard", "引导", "新手", "教程" }),
             new SettingsSearchEntry("side-buttons", "General", "SideButtonCard", "sideButtonsTitle",
                 new[] { "sideButtonsHint", "sideButtonX1", "sideButtonX2", "sideButtonSwap", "sideButtonRulesTitle" },
-                new[] { "side", "button", "x1", "x2", "mouse", "侧键", "鼠标宏", "映射" })
+                new[] { "side", "button", "x1", "x2", "mouse", "侧键", "鼠标宏", "映射" }),
+            new SettingsSearchEntry("diagnostics", "General", "DiagnosticsCard", "diagnosisTitle",
+                new[] { "diagnosisRecord", "diagnosisExport", "diagnosisOpen", "diagnosisHint" },
+                new[] { "logs", "report", "troubleshooting", "crash", "performance", "日志", "报错", "卡顿", "闪退", "崩溃", "性能" })
         };
 
         /// <summary>All whitespace-separated tokens must appear in the haystack.</summary>

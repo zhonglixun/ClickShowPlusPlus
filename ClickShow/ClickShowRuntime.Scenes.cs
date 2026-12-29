@@ -1,12 +1,12 @@
 using System;
 using System.Diagnostics;
-using System.Windows.Controls;
 using System.Windows.Threading;
 using ClickShow.MouseHook;
 using ClickShow.Settings;
 using ClickShow.Utility;
 using Cursor = System.Windows.Forms.Cursor;
 using Keys = System.Windows.Forms.Keys;
+using MouseButtons = System.Windows.Forms.MouseButtons;
 
 namespace ClickShow
 {
@@ -16,11 +16,10 @@ namespace ClickShow
         private ControlDoubleTap _controlTaps;
         private MouseShake _shake;
         private volatile bool _recordingShortcut;
-        private MenuItem _desktopItem, _presentItem, _resumeItem;
-        private long _nextTrayCheck;
         private DispatcherTimer _muteTimer;
         private Process _muteTarget;
         private bool _desktopEnabled = true, _presenting;
+        private bool _previewUsesSideButtons;
 
         // These are session overrides, not edits to the user's saved preferences.
         internal bool Muted => _muteTimer != null;
@@ -49,15 +48,28 @@ namespace ClickShow
             }
         }
 
-        private EffectStyle TrayAppearance =>
-            _effects?.Configured?.ForWindow(SilenceChecker.GetForegroundWindowHandle());
-
         internal string SceneStatus => !DesktopEnabled ? "statusOff" : !HookStarted ? "statusHook"
             : Muted ? "statusMuted" : _effects.Configured?.Describe(
                 SilenceChecker.GetForegroundWindowHandle(), Cursor.Position, TrayPauseRipples) ?? "statusReady";
 
         private void ConfigureEffects() =>
             _effects?.Configure(_setting, TrayPauseRipples, DesktopEnabled, Presenting, Muted);
+
+        // The settings preview still works with desktop effects off. Only a visible
+        // preview that can show a side-button ripple needs remapped mouse chords.
+        internal void SetPreview(IntPtr window, System.Drawing.Rectangle bounds, EffectStyle style)
+        {
+            if (_disposed) return;
+            _effects?.SetPreview(window, bounds, style);
+            bool needed = style != null && (style.TryColor(MouseButtons.XButton1, out _)
+                || style.TryColor(MouseButtons.XButton2, out _));
+            if (needed == _previewUsesSideButtons) return;
+            _previewUsesSideButtons = needed;
+            if (_effects?.Configured is { Active: false }) _input?.Invoke(RefreshRawInput);
+        }
+
+        private void RefreshRawInput() =>
+            _rawSideButtons?.SetEnabled(_effects.Configured?.Active == true || _previewUsesSideButtons);
 
         private void UpdateScene()
         {
@@ -80,6 +92,7 @@ namespace ClickShow
                 _ => null
             };
             _rawSideButtons.ControlInput = _controlTaps == null ? null : OnControlInput;
+            RefreshRawInput();
             _shake = mode == FocusActivation.Shake ? new MouseShake() : null;
             RefreshMouseTracking();
         }
@@ -131,29 +144,6 @@ namespace ClickShow
             }
         }
 
-        private void AddSceneMenuItems()
-        {
-            _desktopItem = new MenuItem { IsCheckable = true };
-            _desktopItem.Click += (_, _) => DesktopEnabled = _desktopItem.IsChecked;
-            _presentItem = new MenuItem { IsCheckable = true };
-            _presentItem.Click += (_, _) => Presenting = _presentItem.IsChecked;
-            _resumeItem = new MenuItem();
-            _resumeItem.Click += (_, _) => ResumeEffects();
-            _trayMenu.Items.Add(_desktopItem);
-            _trayMenu.Items.Add(_presentItem);
-            _trayMenu.Items.Add(_resumeItem);
-        }
-
-        private void RefreshSceneMenu()
-        {
-            _desktopItem.Header = L("allEffects");
-            _desktopItem.IsChecked = DesktopEnabled;
-            _presentItem.Header = L("presentMode");
-            _presentItem.IsChecked = Presenting;
-            _resumeItem.Header = L("muteResume");
-            _resumeItem.Visibility = Muted ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        }
-
         internal void MuteFor(int minutes)
         {
             if (minutes is not (10 or 30)) throw new ArgumentOutOfRangeException(nameof(minutes));
@@ -199,7 +189,7 @@ namespace ClickShow
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
             {
-                AppLog.Warn("Lost the temporary mute target.");
+                AppLog.Warn(LogEvent.MuteTargetLost);
             }
             ResumeEffects();
         }

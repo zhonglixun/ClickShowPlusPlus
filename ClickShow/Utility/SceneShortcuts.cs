@@ -116,7 +116,7 @@ namespace ClickShow.Utility
             {
                 _source?.Dispose();
                 _source = null;
-                AppLog.Warn("Global shortcuts are unavailable.", ex);
+                AppLog.Warn(LogEvent.ShortcutService, ex);
             }
         }
 
@@ -144,9 +144,15 @@ namespace ClickShow.Utility
                     && _issues[i] is "keyUnavailable" or "keyFailed") continue;
                 else if (_source == null) _issues[i] = "keyFailed";
                 else if (!RegisterHotKey(_source.Handle, i + 1, (uint)chord.Modifiers | NoRepeat, chord.Key))
-                    _issues[i] = Marshal.GetLastWin32Error() == 1409 ? "keyUnavailable" : "keyFailed";
+                {
+                    int error = Marshal.GetLastWin32Error();
+                    _issues[i] = error == 1409 ? "keyUnavailable" : "keyFailed";
+                    AppLog.Warn(error == 1409 ? LogEvent.ShortcutUnavailable : LogEvent.ShortcutFailed,
+                        win32: error, shortcut: (Command)i);
+                }
                 else
                 {
+                    if (_issues[i] != null) AppLog.Info(new(LogEvent.ShortcutRestored) { Shortcut = (Command)i });
                     _registered[i] = chord;
                     _issues[i] = null;
                 }

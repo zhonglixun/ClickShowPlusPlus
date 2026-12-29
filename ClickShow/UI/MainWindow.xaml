@@ -689,7 +689,7 @@
                                                    Foreground="{DynamicResource TextPrimary}" Text="{DynamicResource presentMode}" />
                                     </DockPanel>
                                 </DockPanel>
-                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.3.0"
+                                <TextBlock x:Name="SidebarVersion" Margin="12,12,0,0" FontSize="12" Text="v3.4.0"
                                            Foreground="{DynamicResource TextTertiary}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -2230,6 +2230,19 @@
                                                 <StackPanel x:Name="DisplayChoices" Margin="-6,0,0,0"
                                                             AutomationProperties.Name="{DynamicResource displayScope}" />
                                             </StackPanel>
+                                            <Border x:Name="CaptureRow" Margin="0,16,0,0" Padding="0,12,0,0"
+                                                    BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardBorder}">
+                                                <DockPanel>
+                                                    <CheckBox x:Name="CaptureSwitch" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                              AutomationProperties.Name="{DynamicResource showEffectsInCapture}"
+                                                              AutomationProperties.HelpText="{DynamicResource showEffectsInCaptureHint}"
+                                                              IsChecked="{Binding Setting.ShowEffectsInCapture, Mode=TwoWay}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource FieldLabel}" Text="{DynamicResource showEffectsInCapture}" />
+                                                        <TextBlock Style="{StaticResource SmallHint}" Margin="0,2,0,0" Text="{DynamicResource showEffectsInCaptureHint}" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
                                         </StackPanel>
                                     </ContentControl>
 
@@ -2674,6 +2687,8 @@
                                                     </TextBlock>
                                                 </Grid>
                                             </Border>
+                                            <TextBlock Margin="0,8,0,0" Style="{StaticResource SmallHint}"
+                                                       Text="{DynamicResource gameSilenceHint}" />
                                             <Button
                                                 x:Name="ProcessSilenceResetLink"
                                                 Margin="0,8,0,0"
@@ -2881,7 +2896,7 @@
                                             <StackPanel>
                                                 <DockPanel>
                                                     <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Update}" />
-                                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}" Text="ClickShow++ 3.3.0" />
+                                                    <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}" Text="ClickShow++ 3.4.0" />
                                                 </DockPanel>
                                                 <TextBlock
                                                     x:Name="UpdateSub"
@@ -3545,6 +3560,34 @@
                                         </StackPanel>
                                     </ContentControl>
 
+                                    <ContentControl x:Name="DiagnosticsCard" Style="{StaticResource Card}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <ContentControl Style="{StaticResource HeadingGlyph}" ContentTemplate="{StaticResource Glyph.Diagnostics}" />
+                                                <TextBlock Style="{StaticResource CardTitle}" TextWrapping="Wrap" Text="{DynamicResource diagnosisTitle}" />
+                                            </DockPanel>
+                                            <TextBlock Margin="29,4,0,0" Style="{StaticResource SmallHint}" Text="{DynamicResource diagnosisPrivacy}" />
+                                            <DockPanel Margin="29,14,0,0">
+                                                <CheckBox x:Name="DiagnosticsSwitch"
+                                                          DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Center"
+                                                          Click="DiagnosticsSwitch_Click" Style="{StaticResource SwitchCheckBox}"
+                                                          AutomationProperties.Name="{DynamicResource diagnosisRecord}"
+                                                          AutomationProperties.HelpText="{Binding Text, ElementName=DiagnosticsHint}" />
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource PreferenceTitle}" TextWrapping="Wrap" Text="{DynamicResource diagnosisRecord}" />
+                                                    <TextBlock x:Name="DiagnosticsHint" Margin="0,3,0,0" Style="{StaticResource SmallHint}"
+                                                               Text="{DynamicResource diagnosisHint}" AutomationProperties.LiveSetting="Polite" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <WrapPanel Margin="29,7,0,0">
+                                                <Button x:Name="ExportDiagnosticsButton" Margin="0,6,8,0" Click="ExportDiagnostics_Click"
+                                                        Style="{StaticResource GhostButton}" Content="{DynamicResource diagnosisExport}" />
+                                                <Button x:Name="OpenLogsButton" Margin="0,6,0,0" Click="OpenLogs_Click"
+                                                        Style="{StaticResource GhostButton}" Content="{DynamicResource diagnosisOpen}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </ContentControl>
+
                                     <ContentControl Style="{StaticResource Card}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -3589,7 +3632,7 @@
                                                 Grid.Column="2"
                                                 VerticalAlignment="Center"
                                                 Style="{StaticResource MetricText}"
-                                                Text="v3.3.0" />
+                                                Text="v3.4.0" />
                                         </Grid>
                                     </ContentControl>
                                 </StackPanel>

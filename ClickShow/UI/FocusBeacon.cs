@@ -1,7 +1,5 @@
 using System;
-using System.Buffers;
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace ClickShow
 {
@@ -67,7 +65,7 @@ namespace ClickShow
                         return Active;
                     }
                 }
-                catch (InvalidOperationException ex) { Utility.AppLog.Warn(ex.Message); }
+                catch (InvalidOperationException ex) { Utility.AppLog.Warn(Utility.LogEvent.FocusFallback, ex); }
                 _screenUnavailable = true;
             }
 
@@ -248,7 +246,7 @@ namespace ClickShow
 
         internal readonly record struct Sprite(Point Center, Rectangle Clip, float Dpi, byte Opacity, Light? Optics, float Travel)
         {
-            // Match NativeLayeredWindow's DIB alignment for a single contiguous copy.
+            // Round up to the same pixel grid for preview and desktop.
             internal int Size => ((int)MathF.Ceiling(Optics.HasValue && Travel == 0
                 ? 224 * Dpi : Math.Min(2 * FieldRadius * Dpi, MaxPixels)) + 31) & ~31;
             internal Rectangle Area => new(Center.X - Size / 2, Center.Y - Size / 2, Size, Size);
@@ -285,18 +283,7 @@ namespace ClickShow
                 {
                     _window.Present(area.X, area.Y, sprite.Opacity);
                 }
-                else
-                {
-                    int bytes = area.Width * area.Height * 4;
-                    var buffer = ArrayPool<byte>.Shared.Rent(bytes);
-                    try
-                    {
-                        sprite.Draw(MemoryMarshal.Cast<byte, uint>(buffer.AsSpan(0, bytes)));
-                        if (!_window.PresentPixels(buffer, area.Width, area.Height, area.X, area.Y, sprite.Opacity))
-                            return false;
-                    }
-                    finally { ArrayPool<byte>.Shared.Return(buffer); }
-                }
+                else if (!_window.PresentSprite(sprite)) return false;
                 _last = sprite;
                 return true;
             }
@@ -418,14 +405,19 @@ namespace ClickShow
         // Reveal the existing field rather than painting a dark stroke around the moving rim.
         private static void DrawShade(Span<uint> pixels, int size, float dpi, float travel)
         {
+            pixels.Clear();
             int half = size / 2;
             float edge = half / dpi - 1;
             float open = GlowMaterial.Smooth(0, 14, travel);
+            // A fully open wave also clears the region 72 DIP behind its front.
+            float inner = open == 1 ? Math.Max(54, 53 + travel - 72) : 54;
             for (int y = 0; y < half; y++)
             {
                 float py = (y + .5f) / dpi;
                 int top = (half - y - 1) * size, bottom = (half + y) * size;
-                for (int x = 0; x < half; x++)
+                int start = (int)(MathF.Sqrt(Math.Max(0, inner * inner - py * py)) * dpi);
+                int end = (int)MathF.Ceiling(MathF.Sqrt(Math.Max(0, edge * edge - py * py)) * dpi);
+                for (int x = start; x < end; x++)
                 {
                     float px = (x + .5f) / dpi;
                     float r = MathF.Sqrt(px * px + py * py);

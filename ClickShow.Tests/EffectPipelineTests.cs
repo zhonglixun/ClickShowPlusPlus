@@ -202,13 +202,43 @@ namespace ClickShow.Tests
         }
 
         [Fact]
+        public void InputWakesAnIdleRendererWithoutQueuingDuplicateOrStaleFrames()
+        {
+            var schedule = new FrameSchedule { Period = .01 };
+            Assert.False(schedule.TryBegin(1, out _));
+            Assert.True(schedule.Request(1));
+            Assert.True(schedule.TryBegin(1, out var start));
+            schedule.Finish(start, 1.002, 1.1, animating: false, pressed: false);
+            Assert.Equal(1.1, schedule.Due);
+            Assert.True(schedule.Request(1.003));
+            Assert.Equal(1.01, schedule.Due, 8);
+            Assert.False(schedule.Request(1.004));
+            Assert.False(schedule.TryBegin(1.005, out _));
+            Assert.True(schedule.TryBegin(1.01, out start));
+            schedule.Finish(start, 1.012, double.PositiveInfinity, animating: false, pressed: false);
+            Assert.Equal(0, schedule.Due);
+        }
+
+        [Fact]
+        public void HeldButtonsKeepTheirCheckButLateAnimationsSkipMissedFrames()
+        {
+            var schedule = new FrameSchedule { Period = .01 };
+            schedule.Finish(1, 1.002, 1.004, animating: false, pressed: true);
+            Assert.Equal(1.004, schedule.Due);
+            schedule.Finish(1, 1.002, 1.1, animating: false, pressed: true);
+            Assert.Equal(1.01, schedule.Due, 8);
+            schedule.Finish(1, 1.034, 1.004, animating: true, pressed: true);
+            Assert.Equal(1.04, schedule.Due, 8);
+        }
+
+        [Fact]
         public void FrameScheduleAvoidsIntegerMillisecondDriftAndSkipsMissedTicks()
         {
             var deadline = 10.0;
             for (int i = 0; i < 120; i++)
-                deadline = EffectRenderer.NextDeadline(deadline, 1.0 / 120, deadline + .001);
+                deadline = FrameSchedule.NextDeadline(deadline, 1.0 / 120, deadline + .001);
             Assert.Equal(11, deadline, 8);
-            var afterGap = EffectRenderer.NextDeadline(deadline, 1.0 / 120, 11.099);
+            var afterGap = FrameSchedule.NextDeadline(deadline, 1.0 / 120, 11.099);
             Assert.InRange(afterGap, 11.099, 11.1074);
         }
     }

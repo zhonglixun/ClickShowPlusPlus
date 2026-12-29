@@ -41,7 +41,8 @@
     <sys:String x:Key="borderlessFullscreenHide">Hide in borderless fullscreen</sys:String>
     <sys:String x:Key="borderlessFullscreenHideHint">Also hide effects over borderless windows that cover the taskbar (some games)</sys:String>
     <sys:String x:Key="processSilence">Per-program silence</sys:String>
-    <sys:String x:Key="processSilenceHint">Listed programs always hide the effect while in the foreground</sys:String>
+    <sys:String x:Key="processSilenceHint">Hide effects when a listed app is in the foreground, even in windowed mode. We recommend adding games that use anti-cheat software.</sys:String>
+    <sys:String x:Key="gameSilenceHint">ClickShow++ draws mouse effects in a separate window without changing game data. Silence keeps the app running. If a game requires you to close ClickShow++, exit from the system tray.</sys:String>
 <sys:String x:Key="processWhitelist">Silence exceptions (whitelist)</sys:String>
 <sys:String x:Key="processWhitelistHint">Programs here keep effects enabled even in fullscreen or if also listed under silence above.</sys:String>
 <sys:String x:Key="processWhitelistEmpty">No exception programs added</sys:String>
@@ -209,7 +210,7 @@
     <sys:String x:Key="layoutButtonColors">Button colors</sys:String>
     <sys:String x:Key="layoutRemoveApp">Remove from silence list</sys:String>
     <sys:String x:Key="sideButtonsTitle">Side button detection</sys:String>
-    <sys:String x:Key="sideButtonsHint">The diagram shows X2 above X1. If the ripple colors are reversed, swap X1 and X2. Back and Forward are detected automatically. Record other mappings.</sys:String>
+    <sys:String x:Key="sideButtonsHint">X2 is above X1 in the diagram. Swap them if the ripple colors are reversed. Back and Forward work automatically. If your mouse driver maps a button to a shortcut, record the keys sent by the mouse.</sys:String>
     <sys:String x:Key="sideButtonX1">Side button X1</sys:String>
     <sys:String x:Key="sideButtonX2">Side button X2</sys:String>
     <sys:String x:Key="sideButtonStatusAuto">Auto-detect</sys:String>
@@ -281,6 +282,8 @@
     <sys:String x:Key="searchClear">Clear search</sys:String>
     <sys:String x:Key="navScenes">Scenes</sys:String>
     <sys:String x:Key="allEffects">All effects</sys:String>
+    <sys:String x:Key="showEffectsInCapture">Show effects in screenshots and screen recordings</sys:String>
+    <sys:String x:Key="showEffectsInCaptureHint">When off, you still see mouse effects on screen, but supported capture apps leave them out.</sys:String>
     <sys:String x:Key="presentMode">Presentation mode</sys:String>
     <sys:String x:Key="presentHint">Shows mouse buttons, double-clicks, drags and scroll direction beside the pointer. Only modifier keys appear in combos. Your usual look returns on exit.</sys:String>
     <sys:String x:Key="lastSuppression">Last time effects were hidden:</sys:String>
@@ -366,4 +369,15 @@
     <sys:String x:Key="sceneAppSaved">Look saved for this app.</sys:String>
     <sys:String x:Key="muteExitFailed">The app has exited or can’t be accessed.</sys:String>
     <sys:String x:Key="sceneTitle">Scenes and shortcuts</sys:String>
+    <sys:String x:Key="diagnosisTitle">Troubleshooting</sys:String>
+    <sys:String x:Key="diagnosisPrivacy">Reports include system details, effect status and recent logs. They stay on this PC and are never uploaded automatically.</sys:String>
+    <sys:String x:Key="diagnosisRecord">Detailed diagnostics</sys:String>
+    <sys:String x:Key="diagnosisHint">Turn this on before reproducing a slowdown. Only performance statistics are collected, for up to 5 minutes.</sys:String>
+    <sys:String x:Key="diagnosisActive">Recording performance statistics for up to 5 minutes. Export the report after reproducing the issue.</sys:String>
+    <sys:String x:Key="diagnosisExport">Export diagnostic report</sys:String>
+    <sys:String x:Key="diagnosisOpen">Open log folder</sys:String>
+    <sys:String x:Key="diagnosisSaved">Report saved. Review it before sharing.</sys:String>
+    <sys:String x:Key="diagnosisFailed">Could not save the report. Try saving a ZIP file in another folder.</sys:String>
+    <sys:String x:Key="diagnosisOpenFailed">Could not open the log folder.</sys:String>
+    <sys:String x:Key="diagnosisPrevious">The last session has no clean exit record. This does not necessarily mean a crash.</sys:String>
 </ResourceDictionary>

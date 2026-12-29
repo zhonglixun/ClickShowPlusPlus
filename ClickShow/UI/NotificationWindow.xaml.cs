@@ -160,7 +160,7 @@ namespace ClickShow.UI
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Notification action failed.", ex);
+                AppLog.Warn(LogEvent.NotificationAction, ex);
             }
         }
 

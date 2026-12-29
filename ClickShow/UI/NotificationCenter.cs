@@ -157,7 +157,7 @@ namespace ClickShow.UI
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to create notification window.", ex);
+                AppLog.Warn(LogEvent.NotificationCreate, ex);
                 return;
             }
             window.Closed += (_, _) => OnWindowClosed(window);
@@ -170,7 +170,7 @@ namespace ClickShow.UI
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Failed to show notification window.", ex);
+                AppLog.Warn(LogEvent.NotificationShow, ex);
                 _visible.Remove(window);
                 try
                 {
@@ -184,7 +184,7 @@ namespace ClickShow.UI
             if (window.IsVisible && notice.Presented != null)
             {
                 try { notice.Presented(); }
-                catch (Exception ex) { AppLog.Warn("Notification acknowledgement failed.", ex); }
+                catch (Exception ex) { AppLog.Warn(LogEvent.NotificationAcknowledgement, ex); }
             }
         }
 

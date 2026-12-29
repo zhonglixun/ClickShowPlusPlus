@@ -9,10 +9,10 @@
 
 **不知道下哪个？选完整版安装包，装好就能用。** 如果电脑上已经装了 [.NET 8 桌面运行时（x64）](https://dotnet.microsoft.com/download/dotnet/8.0)，选 Lite 可以省点空间。两版功能一样。
 
-| 3.3.0 · Windows x64 | 安装包（.exe） | 便携包（.zip） |
+| 3.4.0 · Windows x64 | 安装包（.exe） | 便携包（.zip） |
 | --- | :---: | :---: |
-| 完整版 · 自带 .NET | **[64.0 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0.zip) |
-| Lite 精简版 · 不含 .NET | [2.4 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShow-Setup-3.3.0-lite.exe) | [528 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.3.0/ClickShowPlusPlus-Portable-3.3.0-lite.zip) |
+| 完整版 · 自带 .NET | **[64.1 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0.exe)** | [63.6 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0.zip) |
+| Lite 精简版 · 不含 .NET | [2.5 MB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShow-Setup-3.4.0-lite.exe) | [555 KB](https://github.com/zhonglixun/ClickShowPlusPlus/releases/download/v3.4.0/ClickShowPlusPlus-Portable-3.4.0-lite.zip) |
 
 - **Lite 安装包**会先检查运行时。没检测到时，点「是」打开下载页，装好运行时后再运行一次安装包。
 - **便携包**解压后运行 `ClickShow.exe`。安装版和便携版共用 `%APPDATA%\ClickShow\setting.json`。
@@ -71,6 +71,7 @@
 > 图中是窗口未激活时的纯色背景。在支持 Mica 的 Windows 11 设备上开启透明效果，激活窗口后，背景会映出桌面壁纸的色彩。
 
 - **录屏演示。** 默认按 <kbd>Ctrl+Alt+2</kbd> 开启「演示模式」，指针旁会标出按键、双击、拖动和滚动方向。再按一次，恢复日常外观。
+- **只让自己看到鼠标特效。** 在「场景」中关闭「截图和录屏中显示特效」，自己仍能看到特效，支持此功能的工具则不会录进去。需要 Windows 10 版本 2004 或更高版本。
 - **暂停特效。** 默认按 <kbd>Ctrl+Alt+1</kbd> 切换特效总开关。只想暂停一会儿，也可以在「场景 → 临时静默」里选 10 或 30 分钟，到时自动恢复。
 - **按屏幕或程序设置。** 多屏时，可以在「场景 → 特效显示范围」里只勾选演示屏。不同程序也可以用不同的外观。
 - **不想让浮标一直挡着内容？** 开启「自适应浮标」，移动时显示，停下后淡出，点击时给波纹让位。
@@ -80,21 +81,23 @@
 - **识别侧键。** 图示上键是 X2，下键是 X1。若按出的波纹颜色反了，点击「交换 X1 / X2」。驱动改过键位时，可录制实际按键或组合键，按应用保存规则。
 - **设置静默例外。** 可在全屏、无边框全屏或指定应用中隐藏特效。把演示软件加入白名单，即使全屏也能保留特效。
 - **控制桌面通知。** 在「通用」里可统一开启或关闭新版本、未绑定侧键和异常提醒。全屏或 Windows 限制通知时不弹窗，设置窗口内的提示照常显示。
+- **遇到卡顿时导出报告。** 在「通用 → 故障诊断」中开启「详细诊断」，复现问题后导出报告。最多记录 5 分钟，报告只保存在本机，不会自动上传。
 
 <details>
 <summary>从源码构建</summary>
 
-Windows · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+Windows · PowerShell 7.4+ · .NET 8 SDK · [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 
 ```powershell
-dotnet test ClickShow.sln -c Release
-dotnet publish ClickShow/ClickShow.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+pwsh -NoProfile -File ./tools/build-windows.ps1
 ```
 
-用 Inno Setup 编译 `installer/ClickShow.iss` 即可生成安装包。
+测试通过后，完整版和 Lite 的安装包、便携包及校验值会放在 `release-assets/windows-*/packages/`。此命令不签名、不发布。
 
 </details>
 
 ---
+
+[隐私说明](docs/privacy.md)
 
 基于 [cuiliang/ClickShow](https://github.com/cuiliang/ClickShow)，沿用 [MIT 许可](LICENSE)。彗星拖尾的运动与距离场渲染参考了 [lyfiiu/FluidCursor](https://github.com/lyfiiu/FluidCursor)。[第三方 MIT 许可与版权声明](ClickShow/THIRD-PARTY-NOTICES.txt)

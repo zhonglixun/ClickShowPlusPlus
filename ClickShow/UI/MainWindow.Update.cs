@@ -14,6 +14,29 @@ namespace ClickShow
 {
     public partial class MainWindow
     {
+        private Version _updateAvailable;
+        private bool _isDownloading;
+        // idle / found / downloading / downloadFailed / verifyFailed / latest / checkFailed
+        private string _updateStatus = "idle";
+        private string _updateTag = "";
+        private bool _checkingUpdate;
+
+        private void SyncUpdateFromRuntime()
+        {
+            if (_runtime.AvailableUpdateVersion == null)
+            {
+                _updateAvailable = null;
+                _updateStatus = _runtime.UpdateCheckCompleted ? "latest" : "idle";
+                ApplyUpdateTexts();
+                return;
+            }
+
+            _updateAvailable = _runtime.AvailableUpdateVersion;
+            _updateTag = _runtime.AvailableUpdateTag;
+            _updateStatus = "found";
+            ApplyUpdateTexts();
+        }
+
         private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
         {
             if (_checkingUpdate || _isDownloading)
@@ -52,7 +75,7 @@ namespace ClickShow
             }
             catch (Exception ex)
             {
-                AppLog.Warn("Manual update check failed.", ex);
+                AppLog.Warn(LogEvent.UpdateManual, ex);
                 _updateStatus = "checkFailed";
                 ApplyUpdateTexts();
             }
@@ -94,7 +117,7 @@ namespace ClickShow
                 ApplyUpdateTexts();
                 UpdateButton.IsEnabled = true;
                 UpdateProgressRow.Visibility = Visibility.Collapsed;
-                AppLog.Warn("Update download failed.", ex);
+                AppLog.Warn(LogEvent.UpdateDownload, ex);
             }
             finally
             {

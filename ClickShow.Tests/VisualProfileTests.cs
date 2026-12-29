@@ -21,6 +21,7 @@ namespace ClickShow.Tests
                 SettingsJson.Parse("""{"Light":{"EnableTrail":true},"Dark":{"EnableHoverDot":true}}""")
             })
             {
+                Assert.True(setting.ShowEffectsInCapture);
                 Assert.False(setting.HighContrastFeedback);
                 Assert.Empty(setting.TargetDisplays);
                 Assert.Equal("Ctrl+Alt+1", setting.ToggleShortcut);
@@ -99,6 +100,8 @@ namespace ClickShow.Tests
             setting.Light.DoubleClickEcho = true;
             setting.Light.DoubleClickStyle = DoubleClickStyle.Lens;
             setting.Light.DoubleClickStyle = DoubleClickStyle.Lens;
+            setting.ShowEffectsInCapture = false;
+            setting.ShowEffectsInCapture = false;
             setting.HighContrastFeedback = true;
             setting.TargetDisplays = new[] { @"\\.\DISPLAY1" };
             setting.ToggleShortcut = "";
@@ -118,7 +121,7 @@ namespace ClickShow.Tests
             profile.EnableGlow = true;
 
             Assert.Equal(new[] { "EnableTrailShaping", "AdaptiveHover", "DoubleClickEcho", "DoubleClickStyle",
-                "HighContrastFeedback", "TargetDisplays", "ToggleShortcut", "PresentationShortcut",
+                "ShowEffectsInCapture", "HighContrastFeedback", "TargetDisplays", "ToggleShortcut", "PresentationShortcut",
                 "EnableFocusBeacon", "FocusFullScreenDim", "FocusActivation", "FocusShortcut", "FocusColorMode", "FocusColor", "AppProfiles", "PresentationProfile", "Appearance", "EnableGlow" }, changes);
         }
 
@@ -127,6 +130,7 @@ namespace ClickShow.Tests
         {
             var source = new AppSetting
             {
+                ShowEffectsInCapture = false,
                 HighContrastFeedback = true, TargetDisplays = new[] { @"\\.\DISPLAY1", @"\\.\DISPLAY12" },
                 EnableFocusBeacon = true, FocusFullScreenDim = true, FocusActivation = FocusActivation.Shake,
                 ToggleShortcut = "", PresentationShortcut = "Ctrl+Shift+P", FocusShortcut = "", FocusColor = "#8010A0FF"
@@ -140,6 +144,7 @@ namespace ClickShow.Tests
             foreach (var copy in new[] { source.Clone(), SettingsJson.Parse(json) })
             {
                 Assert.Equal(json, MyJsonConverter.Serialize(copy));
+                Assert.False(copy.ShowEffectsInCapture);
                 Assert.True(copy.FocusFullScreenDim);
                 Assert.NotSame(source.TargetDisplays, copy.TargetDisplays);
                 Assert.NotSame(source.AppProfiles, copy.AppProfiles);
@@ -256,6 +261,7 @@ namespace ClickShow.Tests
             Reject(root => root["Language"] = "zh-CN");
             Reject(root => root["AppProfiles"] = new JsonObject());
             Reject(root => root["TargetDisplays"] = new JsonArray());
+            Reject(root => root["ShowEffectsInCapture"] = false);
             Reject(root => root["ToggleShortcut"] = "");
             Reject(root => root["FocusColor"] = "#FF000000");
             Reject(root => root["FocusColorMode"] = "Right");

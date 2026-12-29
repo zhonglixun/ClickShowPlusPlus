@@ -1,7 +1,8 @@
 #requires -Version 7.4
-# Build unsigned candidates only. Never modify the published update manifest.
+# Only a release build updates files in its disposable workspace.
 param(
-    [string]$OutputDirectory = "release-assets/windows-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
+    [string]$OutputDirectory = "release-assets/windows-$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
+    [string]$ReleaseVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,8 +18,24 @@ function Assert-Product([System.IO.FileInfo]$File) {
     }
 }
 
+function Test-Build {
+    dotnet test ClickShow.Tests/ClickShow.Tests.csproj -c Release --nologo `
+        --environment "CLICKSHOW_DATA_DIR=$build/test-profile" --environment CLICKSHOW_TEST_DESKTOP=0 `
+        --results-directory $build --logger 'trx;LogFileName=tests.trx'
+    $tests = [xml](Get-Content -LiteralPath "$build/tests.trx" -Raw)
+    if ([int]$tests.TestRun.ResultSummary.Counters.passed -lt 1) { throw 'No tests passed' }
+}
+
 Push-Location "$PSScriptRoot/.."
 try {
+    $release = $PSBoundParameters.ContainsKey('ReleaseVersion')
+    if ($release) {
+        if ($env:GITHUB_ACTIONS -ne 'true' -and (Test-Path -LiteralPath .git)) {
+            throw 'Use a disposable source copy without .git for a local release rehearsal.'
+        }
+        . "$PSScriptRoot/release-files.ps1"
+        Set-ReleaseVersion $ReleaseVersion
+    }
     $version = (Get-Content -LiteralPath version.txt -Raw).Trim()
     if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version.txt' }
     $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -29,12 +46,7 @@ try {
     $packages = (New-Item -ItemType Directory -Path "$build/packages").FullName
     New-Item -ItemType Directory -Path "$build/installer" | Out-Null
     Copy-Item -LiteralPath installer/ClickShow.iss, installer/ChineseSimplified.isl -Destination "$build/installer"
-
-    dotnet test ClickShow.Tests/ClickShow.Tests.csproj -c Release --nologo `
-        --environment "CLICKSHOW_DATA_DIR=$build/test-profile" --environment CLICKSHOW_TEST_DESKTOP=0 `
-        --results-directory $build --logger 'trx;LogFileName=tests.trx'
-    $tests = [xml](Get-Content -LiteralPath "$build/tests.trx" -Raw)
-    if ([int]$tests.TestRun.ResultSummary.Counters.passed -lt 1) { throw 'No tests passed' }
+    if (!$release) { Test-Build }
 
     foreach ($flavor in 'full', 'lite') {
         $full = $flavor -eq 'full'
@@ -70,6 +82,11 @@ try {
     if ($files.Count -ne 4) { throw 'Expected two installers and two portable packages' }
     $files | ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $($_.Name)" } |
         Set-Content -LiteralPath "$packages/SHA256SUMS.txt" -Encoding ascii
+    if ($release) {
+        # The repository tests require the real installer hashes, not placeholders.
+        Write-ReleaseFiles $packages
+        Test-Build
+    }
     Write-Host "Unsigned Windows x64 builds: $packages"
 } finally {
     Pop-Location

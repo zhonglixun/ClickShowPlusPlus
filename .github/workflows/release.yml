@@ -1,0 +1,88 @@
+name: Windows release
+run-name: ${{ inputs.publish && 'Publish' || 'Rehearse' }} ClickShow++ ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version (X.Y.Z, without v)'
+        required: true
+        type: string
+      publish:
+        description: 'Publish this version and update main (leave unchecked for a rehearsal)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    if: github.repository == 'zhonglixun/ClickShowPlusPlus' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.package.outputs.tree }}
+      artifact: ${{ steps.save.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: sdk
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build, generate release files and test the final manifest
+        id: package
+        shell: pwsh
+        env:
+          SDK_VERSION: ${{ steps.sdk.outputs.dotnet-version }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet new globaljson --sdk-version $env:SDK_VERSION --roll-forward disable
+          ./tools/test-release.ps1
+          ./tools/build-windows.ps1 -OutputDirectory release-assets/ci -ReleaseVersion $env:RELEASE_VERSION
+          . ./tools/release-files.ps1
+          "tree=$(Get-ReleaseTree)" >> $env:GITHUB_OUTPUT
+      - name: Keep the exact tested files
+        id: save
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-assets/ci/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: inputs.publish && github.repository == 'zhonglixun/ClickShowPlusPlus' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Require an exact build artifact and tested tree
+        if: needs.build.outputs.artifact == '' || needs.build.outputs.tree == ''
+        shell: pwsh
+        run: throw 'Missing release build outputs. No files will be published.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          digest-mismatch: error
+          path: release-assets/ci/packages/
+      - name: Verify the tested tree, publish four assets, then enable client updates
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_RELEASE: ${{ toJSON(inputs.publish) }}
+          TESTED_TREE: ${{ needs.build.outputs.tree }}
+        run: ./tools/publish-release.ps1

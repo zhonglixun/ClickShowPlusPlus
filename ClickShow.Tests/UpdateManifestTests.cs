@@ -345,23 +345,41 @@ namespace ClickShow.Tests
             var root = TestPaths.RepositoryRoot;
             var json = File.ReadAllText(Path.Combine(root, "docs", "latest.json"));
             var package = UpdateManifest.Parse(json, isLite: false);
+            using var document = JsonDocument.Parse(json);
 
-            // Omitting whatsNew is valid when a release has no highlights worth showing.
-            if (package.WhatsNew == null)
+            // Omission is deliberate; a malformed object silently dropped by the client is not.
+            if (!document.RootElement.TryGetProperty("whatsNew", out var news))
             {
+                Assert.Null(package.WhatsNew);
                 return;
             }
 
+            Assert.NotNull(package.WhatsNew);
+            var reference = news.GetProperty("zh-CN").GetProperty("highlights");
+            Assert.InRange(reference.GetArrayLength(), 1, 6);
             foreach (var language in Languages.Supported)
             {
-                Assert.True(
-                    package.WhatsNew.HasLanguage(language),
-                    $"whatsNew is missing required language: {language}");
+                var raw = news.GetProperty(language);
+                var items = raw.GetProperty("highlights");
+                Assert.True(package.WhatsNew.HasLanguage(language), language);
                 var content = package.WhatsNew.Resolve(language);
                 Assert.False(string.IsNullOrWhiteSpace(content.Title));
-                Assert.True(content.HasItems);
-                Assert.All(content.Items, item => Assert.False(string.IsNullOrWhiteSpace(item.Title)));
+                Assert.Equal(raw.GetProperty("title").GetString(), content.Title);
+                Assert.Equal(Optional(raw, "summary"), content.Summary);
+                Assert.Equal(reference.GetArrayLength(), items.GetArrayLength());
+                Assert.Equal(items.GetArrayLength(), content.Items.Count);
+                for (int i = 0; i < content.Items.Count; i++)
+                {
+                    var item = content.Items[i];
+                    Assert.Equal(items[i].GetProperty("title").GetString(), item.Title);
+                    Assert.Equal(Optional(items[i], "description"), item.Description);
+                    Assert.Equal(Optional(reference[i], "demo"), Optional(items[i], "demo"));
+                    Assert.Equal(items[i].TryGetProperty("demo", out _), item.HasDemo);
+                }
             }
+
+            static string Optional(JsonElement obj, string key) =>
+                obj.TryGetProperty(key, out var value) ? value.GetString() : "";
         }
     }
 }
